@@ -45,6 +45,7 @@ function storeNotesSeen() {
 }
 
 function initNotesDot() {
+    if (typeof isRemote === 'function' && isRemote()) return; // B-114: no dot in the remote (presenter.js)
     let seen;
     try {
         seen = localStorage.getItem(NOTES_SEEN_KEY);
