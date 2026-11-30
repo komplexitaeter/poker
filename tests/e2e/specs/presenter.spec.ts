@@ -17,17 +17,6 @@ async function openRemote(board: Page): Promise<Page> {
   return remote;
 }
 
-/* #remote_vote is markup of board.html (design branch); without it the line is added here, with it nothing happens */
-async function ensureVoteLine(remote: Page): Promise<void> {
-  await remote.evaluate(() => {
-    if (document.getElementById('remote_vote') !== null) return;
-    const line = document.createElement('p');
-    line.id = 'remote_vote';
-    line.setAttribute('aria-live', 'polite');
-    document.body.appendChild(line);
-  });
-}
-
 test('the remote votes, the board in presenter mode shows no own pick; closing the remote ends it', async ({ browser }) => {
   const board = await newPlayer(browser, { viewport: DESKTOP });
   const url = await createTeam(board, 'Presenter');
@@ -48,7 +37,6 @@ test('the remote votes, the board in presenter mode shows no own pick; closing t
   await expect(board.locator('html')).toHaveClass(/(^|\s)pk-presenter(\s|$)/);
   await expect(board.locator('html')).not.toHaveClass(/pk-remote/);
 
-  await ensureVoteLine(remote);
   await remote.locator('#remote_vote').evaluate(el => { el.textContent = ''; });
   await remote.evaluate(() => (window as unknown as { updateDao: (b: boolean) => void }).updateDao(false));
   await expect(remote.locator('#remote_vote')).toHaveText('No card yet');
@@ -67,6 +55,11 @@ test('the remote votes, the board in presenter mode shows no own pick; closing t
   await expect(tableCard(board, 'Pia')).toHaveAttribute('data-card', 'done001');
   await expect(deckCard(board, picked!)).toHaveClass(/selected/); // the state is there (hidden by style.css) ...
   await expect(board.locator('#deck_pick')).not.toBeVisible();
+  await expect(deckCard(board, picked!)).not.toBeVisible(); // the deck is gone in presenter mode
+  await expect(board.locator('#presenter_exit')).toBeVisible();
+  await expect(board.locator('#presenter_btn')).not.toBeVisible(); // the header is gone
+  await expect(remote.locator('#presenter_btn')).not.toBeVisible();
+  await expect(remote.locator('#presenter_exit')).not.toBeVisible();
   // ... but the board's letter keys pick nothing in presenter mode
   await board.keyboard.press('KeyW');
   await board.waitForTimeout(500);
@@ -96,10 +89,14 @@ test('Escape on the board closes the remote; the remote keeps working without it
   await closed;
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 
-  // "Exit presenter" (#presenter_exit, design branch) does the same as Escape: leavePresenter(true)
-  remote = await openRemote(board);
+  // the real buttons: #presenter_btn opens the remote, "Exit presenter" closes it like Escape
+  const popup = board.context().waitForEvent('page');
+  await board.locator('#presenter_btn').click();
+  remote = await popup;
+  await pageReady(remote);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
   const closed2 = remote.waitForEvent('close');
-  await board.evaluate(() => (window as unknown as { leavePresenter: (c: boolean) => void }).leavePresenter(true));
+  await board.locator('#presenter_exit').click();
   await closed2;
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 

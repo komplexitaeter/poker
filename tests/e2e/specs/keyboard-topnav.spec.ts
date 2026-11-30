@@ -17,8 +17,8 @@ test('keyboard: topic box opens with Enter, Escape closes it, timer panel by key
   const topicBtn = alice.locator('#topic_btn');
   const timerBtn = alice.locator('#timer_btn');
 
-  // Tab from the QR code button reaches the topic button, Enter opens the panel
-  await alice.locator('#show_qr_code').focus();
+  // Tab from the presenter button (right after the QR code button, B-114) reaches the topic button, Enter opens the panel
+  await alice.locator('#presenter_btn').focus();
   await alice.keyboard.press('Tab');
   await expect(topicBtn).toBeFocused();
   await alice.keyboard.press('Enter');
