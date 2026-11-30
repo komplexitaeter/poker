@@ -125,13 +125,15 @@ function openPresenter() {
     const url = new URL(location.pathname + '?t=' + encodeURIComponent(t), location.href).href; // the board link, no UID
     const win = window.open('', PRESENTER_WINDOW_PREFIX + id, PRESENTER_FEATURES);
     if (win === null) return; // blocked: the board stays as it is
-    let fresh;
+    let load;
     try {
-        fresh = win.location.href === 'about:blank'; // same origin: an empty new window, or our remote
+        // same origin: an empty new window, or our remote - load it unless it already shows this board (another
+        // team's board was opened in this tab meanwhile: its remote must not stay on the old team)
+        load = win.location.href === 'about:blank' || win.location.href !== url;
     } catch (e) {
-        fresh = false; // not readable: not ours to load
+        load = false; // not readable: not ours to load
     }
-    if (fresh) win.location.replace(url);
+    if (load) win.location.replace(url);
     else win.focus();
     gPresenterWin = win;
     if (gPresenterId !== id) {

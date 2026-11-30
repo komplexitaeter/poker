@@ -7435,7 +7435,8 @@ body.api-doc {
 
 /* computers only: not on phones (no room, nothing to share) nor on tablets (touch, the deck is a carousel) */
 @media (max-width: 799.98px), (hover: none), (pointer: coarse) {
-    #presenter_btn { display: none; }
+    #presenter_btn,
+    #presenter_reopen { display: none; }
 }
 
 .presenter-bar,
