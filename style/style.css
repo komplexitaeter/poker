@@ -7435,10 +7435,11 @@ body.api-doc {
 
 /* computers only: not on phones (no room, nothing to share) nor on tablets (touch, the deck is a carousel) */
 @media (max-width: 799.98px), (hover: none), (pointer: coarse) {
-    #presenter_btn { display: none; }
+    #presenter_btn,
+    #presenter_reopen { display: none; }
 }
 
-.presenter-exit,
+.presenter-bar,
 .remote-vote { display: none; }
 
 /* --- the shared board --- */
@@ -7471,29 +7472,40 @@ html.pk-presenter .controls .selected + .ctl-key { color: var(--muted); }
 html.pk-presenter .deck-dot.picked::before { background: none; border-color: var(--line-strong); }
 html.pk-presenter :is(.deck-bar-pick, .deck-pick) { display: none; }
 
-/* back: a quiet button in the bottom left corner (the column and the rail are on the right), above the table */
-html.pk-presenter .presenter-exit {
+/* the corner: "Exit presenter mode" and the reopen button (same icon as #presenter_btn), quiet, in the bottom left
+ * corner (the column and the rail are on the right), above the table. Never in the remote, never for observers
+ * (html.pk-solo: no deck to open) */
+html.pk-presenter:not(.pk-remote) .presenter-bar {
     position: fixed;
     left: calc(var(--space-3) + env(safe-area-inset-left));
     bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     z-index: calc(var(--z-side) + 1);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    display: flex;
+    gap: var(--space-2);
+}
+html.pk-solo .presenter-reopen { display: none; }
+
+.presenter-bar > button {
     min-height: var(--tap);
     box-sizing: border-box;
     margin: 0;
-    padding: 0 10px 0 8px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-m);
     background: var(--bg-2);
     box-shadow: var(--tray-shadow);
     color: var(--muted);
-    font: var(--fs-s) var(--font);
-    white-space: nowrap;
     cursor: pointer;
 }
+.presenter-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px 0 8px;
+    font: var(--fs-s) var(--font);
+    white-space: nowrap;
+}
 .presenter-exit .i { width: 16px; height: 16px; }
+.presenter-reopen .i { width: 18px; height: 18px; }
 /* the key, small like the deck's keys */
 .presenter-key {
     margin-left: 2px;
@@ -7503,9 +7515,9 @@ html.pk-presenter .presenter-exit {
     font: 10px/14px var(--font);
     color: var(--muted);
 }
-.presenter-exit:hover { border-color: var(--accent); color: var(--text); }
-.presenter-exit:hover .i { color: var(--accent); }
-.presenter-exit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.presenter-bar > button:hover { border-color: var(--accent); color: var(--text); }
+.presenter-bar > button:hover .i { color: var(--accent); }
+.presenter-bar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* --- the remote --- */
 /* the cards are the whole window: a little larger than the desktop deck, growing with a large window (up to 104px) */

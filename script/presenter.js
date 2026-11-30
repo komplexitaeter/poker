@@ -5,7 +5,10 @@
  * same time (html.pk-presenter: no menu bar, no controls, no own pick; style.css). Back to the normal board only by
  * "Exit presenter mode" (#presenter_exit) or Escape on the board; both close the remote too, if it is still open.
  * Closing the remote does not end presenter mode (Andreas, 2026-11-30): the board stays as it is, also after a
- * reload, without a remote (like observers below); nothing on the board shows the own pick in the meantime.
+ * reload, without a remote (like observers below); nothing on the board shows the own pick in the meantime. In
+ * presenter mode #presenter_reopen (bottom left, next to exit) does what #presenter_btn does: it opens the remote again
+ * or brings it to the front (openPresenter()). html.pk-solo marks presenter mode without a remote for observers
+ * (style.css hides #presenter_reopen then).
  *
  * Board and remote share a random id per presenter session (never the team id): the remote's window name is
  * "poker-remote-<id>" (it knows itself by it, also after a reload: html.pk-remote), the board keeps the id in
@@ -55,7 +58,8 @@ const gRemoteId = window.name.startsWith(PRESENTER_WINDOW_PREFIX) ? window.name.
 const gIsRemote = gRemoteId !== null;
 // the board: presenter mode survives its reload (sessionStorage of this tab)
 let gPresenterId = gIsRemote ? null : presenterStoredId();
-document.documentElement.classList.add(...(gIsRemote ? ['pk-remote'] : gPresenterId !== null ? ['pk-presenter'] : []));
+document.documentElement.classList.add(...(gIsRemote ? ['pk-remote'] : gPresenterId === null ? []
+    : gPresenterId === PRESENTER_SOLO ? ['pk-presenter', 'pk-solo'] : ['pk-presenter']));
 
 let gPresenterWin = null;     // the remote opened by this board (null: none, or the board was reloaded)
 let gPresenterChannel = null; // BroadcastChannel from the board to its remote ("close")
@@ -100,7 +104,11 @@ function boardChannel(id) {
     gPresenterChannel = presenterChannel(id);
 }
 
-/* the presenter button: open the remote (in the click, else popup blockers stop it) and switch the board */
+/* the presenter button (#presenter_btn) and, in presenter mode, #presenter_reopen: open the remote (in the click,
+ * else popup blockers stop it) and switch the board. A remote that is open comes to the front, one that was closed
+ * opens again - never a second one, also after a reload of the board: in presenter mode the remote keeps its id
+ * (window name), and window.open('', name) finds a window of that name (this tab opened it, so it is in reach)
+ * without loading it again, or opens an empty one, which then loads the board link. */
 function openPresenter() {
     if (gIsRemote || !gPresenterSeated) return;
     if (typeof gTouchQuery !== 'undefined' && gTouchQuery.matches) return; // computers only (Andreas)
@@ -112,14 +120,30 @@ function openPresenter() {
         presenterSolo();
         return;
     }
-    const id = presenterNewId();
-    const url = location.pathname + '?t=' + encodeURIComponent(t); // the board link, no UID
-    const win = window.open(url, PRESENTER_WINDOW_PREFIX + id, PRESENTER_FEATURES);
+    const reuse = presenterOn() && gPresenterId !== null && gPresenterId !== PRESENTER_SOLO;
+    const id = reuse ? gPresenterId : presenterNewId();
+    const url = new URL(location.pathname + '?t=' + encodeURIComponent(t), location.href).href; // the board link, no UID
+    const win = window.open('', PRESENTER_WINDOW_PREFIX + id, PRESENTER_FEATURES);
     if (win === null) return; // blocked: the board stays as it is
+    let load;
+    try {
+        // same origin: an empty new window, or our remote - load it unless it already shows this board (another
+        // team's board was opened in this tab meanwhile: its remote must not stay on the old team)
+        load = win.location.href === 'about:blank' || win.location.href !== url;
+    } catch (e) {
+        load = false; // not readable: not ours to load
+    }
+    if (load) win.location.replace(url);
+    else win.focus();
     gPresenterWin = win;
-    gPresenterId = id;
-    presenterStoreId(id);
-    boardChannel(id);
+    if (gPresenterId !== id) {
+        gPresenterId = id;
+        presenterStoreId(id);
+        boardChannel(id);
+    } else if (gPresenterChannel === null) {
+        boardChannel(id);
+    }
+    document.documentElement.classList.remove('pk-solo');
     presenterBoard();
 }
 
@@ -147,6 +171,7 @@ function presenterSolo() {
     gPresenterWin = null;
     gPresenterId = PRESENTER_SOLO;
     presenterStoreId(PRESENTER_SOLO);
+    document.documentElement.classList.add('pk-solo'); // no remote: style.css hides #presenter_reopen
     presenterBoard();
 }
 
@@ -158,7 +183,7 @@ function leavePresenter(withRemote = true) {
     gPresenterWin = null;
     gPresenterId = null;
     presenterStoreId(null);
-    document.documentElement.classList.remove('pk-presenter');
+    document.documentElement.classList.remove('pk-presenter', 'pk-solo');
 }
 
 /* the page title of the remote (setPageTitle() in reactions.js); the board keeps its own */
@@ -215,6 +240,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const btn = document.getElementById('presenter_btn');
     if (btn !== null) btn.addEventListener('click', openPresenter);
+    const reopen = document.getElementById('presenter_reopen'); // presenter mode: the header is gone (style.css)
+    if (reopen !== null) reopen.addEventListener('click', openPresenter);
     const exit = document.getElementById('presenter_exit');
     if (exit !== null) exit.addEventListener('click', () => leavePresenter(true));
     // Escape on the board in presenter mode: back (not when something else handled it, a dialog is open or the
