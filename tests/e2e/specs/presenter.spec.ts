@@ -3,9 +3,9 @@ import { newPlayer, createTeam, joinAsPlayer, pageReady, deckCard, selectedDeckC
 
 /* B-114 (Andreas, 2026-11-30): vote unseen while sharing the screen. The presenter button opens a small own window
  * (the remote, window name "poker-remote-<random id>", same person) with the deck; the board switches to presenter
- * mode (html.pk-presenter): no own pick, its letter keys pick nothing. Closing the remote, "Exit presenter mode" or
- * Escape on the board bring the normal board back (the last two close the remote). A reload of the board keeps
- * presenter mode (sessionStorage); board and remote talk over a BroadcastChannel. */
+ * mode (html.pk-presenter): no own pick, its letter keys pick nothing. Only "Exit presenter mode" or Escape on the
+ * board bring the normal board back (both close the remote); closing the remote keeps presenter mode (Andreas,
+ * 2026-11-30). A reload of the board keeps presenter mode (sessionStorage); "close" goes over a BroadcastChannel. */
 
 const DESKTOP = { width: 1400, height: 900 };
 
@@ -18,7 +18,7 @@ async function openRemote(board: Page): Promise<Page> {
   return remote;
 }
 
-test('the remote votes, the board in presenter mode shows no own pick; closing the remote ends it', async ({ browser }) => {
+test('the remote votes, the board in presenter mode shows no own pick; closing the remote keeps presenter mode', async ({ browser }) => {
   const board = await newPlayer(browser, { viewport: DESKTOP });
   const url = await createTeam(board, 'Presenter');
   await joinAsPlayer(board, url, 'Pia');
@@ -74,10 +74,17 @@ test('the remote votes, the board in presenter mode shows no own pick; closing t
   await deckCard(bob, 'eight01').click();
   await expect(remote.locator('#remote_vote')).toHaveText(/^Cards are revealed\. You voted .+\.$/);
 
-  // closing the remote: the board is normal again (within the 1 s poll)
+  // closing the remote: the board stays in presenter mode, the deck stays hidden
   await remote.close();
-  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/, { timeout: 5000 });
-  await board.keyboard.press('KeyQ'); // the board plays again
+  await board.waitForTimeout(1500);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await expect(deckCard(board, picked!)).not.toBeVisible();
+  await expect(board.locator('#presenter_exit')).toBeVisible();
+  // Escape ends it: the normal board, its keys play again
+  await board.keyboard.press('Escape');
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+  await expect(deckCard(board, picked!)).toBeVisible();
+  await board.keyboard.press('KeyQ');
   await expect(selectedDeckCards(board)).toHaveCount(1);
 });
 
@@ -139,13 +146,9 @@ test('a reload of the board stays in presenter mode; "Exit presenter mode" still
   await pageReady(board);
   await expect(deckCard(board, 'five001')).not.toBeVisible();
   await expect(board.locator('#presenter_exit')).toBeVisible();
-  // the remote answered the board's ping: still in presenter mode after the wait for an answer
-  await board.waitForTimeout(4500);
-  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
-  // a reload of the remote ("bye", then "hello") does not end it either
+  // a reload of the remote does not end it either
   await remote.reload();
   await pageReady(remote);
-  await board.waitForTimeout(3000);
   await expect(board.locator('html')).toHaveClass(/pk-presenter/);
 
   // without the window reference: the remote closes itself on "close"
@@ -159,7 +162,7 @@ test('a reload of the board stays in presenter mode; "Exit presenter mode" still
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 });
 
-test('after a reload of the board, closing the remote ends presenter mode', async ({ browser }) => {
+test('after a reload of the board, closing the remote keeps presenter mode; Escape ends it', async ({ browser }) => {
   const board = await newPlayer(browser, { viewport: DESKTOP });
   const url = await createTeam(board, 'Presenter Bye');
   await joinAsPlayer(board, url, 'Pia');
@@ -167,8 +170,16 @@ test('after a reload of the board, closing the remote ends presenter mode', asyn
   await board.reload();
   await pageReady(board);
   await expect(board.locator('html')).toHaveClass(/pk-presenter/);
-  await remote.close(); // "bye" and no "hello" after it
-  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/, { timeout: 6000 });
+  await remote.close();
+  await board.waitForTimeout(1500);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await board.reload();
+  await pageReady(board);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await expect(deckCard(board, 'five001')).not.toBeVisible();
+  await board.keyboard.press('Escape');
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+  await expect(deckCard(board, 'five001')).toBeVisible();
 });
 
 test('Escape with the column overlay open closes the overlay only', async ({ browser }) => {
@@ -214,11 +225,11 @@ test('observers: presenter mode without a remote, kept on reload, Escape ends it
   expect(board.context().pages()).toHaveLength(1); // no remote window
   await expect(board.locator('#presenter_exit')).toBeVisible();
 
-  // a reload stays in presenter mode (no remote to ask: no end after the wait for an answer)
+  // a reload stays in presenter mode
   await board.reload();
   await expect(board.locator('html')).toHaveClass(/pk-presenter/);
   await pageReady(board);
-  await board.waitForTimeout(4500);
+  await board.waitForTimeout(1000);
   await expect(board.locator('html')).toHaveClass(/pk-presenter/);
   await board.keyboard.press('Escape');
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
@@ -246,7 +257,7 @@ test('a player who becomes an observer in presenter mode: the remote closes, the
   // a reload keeps it, now without a remote
   await board.reload();
   await pageReady(board);
-  await board.waitForTimeout(4500);
+  await board.waitForTimeout(1000);
   await expect(board.locator('html')).toHaveClass(/pk-presenter/);
   await board.locator('#presenter_exit').click();
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
