@@ -225,6 +225,8 @@ test('observers: presenter mode without a remote, kept on reload, Escape ends it
   expect(board.context().pages()).toHaveLength(1); // no remote window
   await expect(board.locator('#presenter_exit')).toBeVisible();
   await expect(board.locator('html')).toHaveClass(/(^|\s)pk-solo(\s|$)/); // no reopen button (style.css)
+  await expect(board.locator('#presenter_reopen')).not.toBeVisible();
+  await expect(board.locator('#presenter_exit')).toBeVisible();
   await board.evaluate(() => (window as unknown as { openPresenter: () => void }).openPresenter());
   await board.waitForTimeout(300);
   expect(board.context().pages()).toHaveLength(1); // still none
@@ -269,8 +271,8 @@ test('a player who becomes an observer in presenter mode: the remote closes, the
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 });
 
-/* #presenter_reopen (design branch) calls openPresenter() like #presenter_btn */
-const reopen = (board: Page) => board.evaluate(() => (window as unknown as { openPresenter: () => void }).openPresenter());
+/* #presenter_reopen (bottom left in presenter mode) calls openPresenter() like #presenter_btn */
+const reopen = (board: Page) => board.locator('#presenter_reopen').click();
 
 test('the presenter button opens a closed remote again and never a second one, also after a reload of the board', async ({ browser }) => {
   const board = await newPlayer(browser, { viewport: DESKTOP });
@@ -279,6 +281,7 @@ test('the presenter button opens a closed remote again and never a second one, a
   let remote = await openRemote(board);
   const name = await remote.evaluate(() => window.name);
   await expect(board.locator('html')).not.toHaveClass(/pk-solo/);
+  await expect(board.locator('#presenter_reopen')).toBeVisible();
 
   // open: no second window, the remote is not loaded again
   await remote.evaluate(() => { (window as unknown as { pkMark: number }).pkMark = 1; });
