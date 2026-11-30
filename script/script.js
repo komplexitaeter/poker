@@ -911,6 +911,7 @@ function pickCardByKey(event) {
     if (n < 0 || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
         || (event.getModifierState && event.getModifierState('AltGraph'))) return;
     if (event.isComposing) return; // an input method is composing a character
+    if (presenterOn()) return; // B-114: the board in presenter mode plays nothing (the remote does, presenter.js)
     const target = event.target;
     if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], dialog')) return;
     if (target instanceof Element && target.closest('.tbl-pop')) return; // B-110: emoji bar, remove confirm
@@ -2053,6 +2054,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
     afterTableUpdate(); // B-110: popovers, tap hint
 
     updateSelectedC(myJson.selected_card_key);
+    updatePresenter(myJson); // B-114 (presenter.js)
 
     updateNewRoundBtn(myJson.one_ore_more_player_ready, myJson.all_players_ready);
 
@@ -2076,8 +2078,8 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
         showPage();
 
         // a new board opens "Board settings" by itself, without taking the focus (name input first);
-        // not on phones, where the sheet would cover the name input
-        if (myJson.needs_setup && !gPhoneQuery.matches) openMenu('cset', null, false);
+        // not on phones, where the sheet would cover the name input, nor in the remote (B-114)
+        if (myJson.needs_setup && !gPhoneQuery.matches && !isRemote()) openMenu('cset', null, false);
 
         updateDao(false);
     }
@@ -2117,7 +2119,7 @@ function loadBoard() {
     ensureUid().then(() => {
         updateDao(true); // B-34: cards.json and card_catalog.json load since script.js ran (gConfigReady)
         initializeWSConnection(t);
-        measureEvent("BOARD_ON_LOAD");
+        if (!isRemote()) measureEvent("BOARD_ON_LOAD"); // B-114: the remote is no second board view
     });
     generateQRCode(window.location.href);
     initWSReconnect();

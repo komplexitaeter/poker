@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=2.85" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=2.86" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -66,13 +66,14 @@
     <script defer src="script/script_custom.js?v=1.19" type="text/javascript"></script>
     <script defer src="script/sidebar.js?v=1.18" type="text/javascript"></script>
     <script defer src="script/topics.js?v=1.18" type="text/javascript"></script>
-    <script defer src="script/reactions.js?v=4" type="text/javascript"></script>
+    <script defer src="script/reactions.js?v=5" type="text/javascript"></script>
     <script defer src="script/timer.js?v=1" type="text/javascript"></script>
     <script defer src="script/connection.js?v=2" type="text/javascript"></script>
     <script defer src="script/api_keys.js?v=1" type="text/javascript"></script>
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
-    <script defer src="script/whats_new.js?v=53" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.51" type="text/javascript"></script>
+    <script defer src="script/whats_new.js?v=54" type="text/javascript"></script>
+    <script defer src="script/presenter.js?v=2" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.53" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -87,6 +88,8 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <!-- B-114: presenter mode – a screen and, beside it, the own card face down (style of #i-qr) -->
+    <symbol id="i-present" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M8.5 14v3.5M5.5 17.5h6"/><rect x="17" y="9" width="5" height="7.5" rx="1"/><path d="M18.5 12.75h2"/></symbol>
     <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3"/></symbol>
     <symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 14V10M10 3h4M12 3v4M18 7l1.5-1.5"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -140,6 +143,9 @@
     <p id="conn_hint_msg">Connection lost – reconnecting …</p>
 </div>
 
+<!-- B-114: back from the presenter mode (html.pk-presenter), a small button in a corner; handler in presenter.js -->
+<button type="button" id="presenter_exit" class="presenter-exit" aria-keyshortcuts="Escape"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Exit presenter mode</span><kbd class="presenter-key" aria-hidden="true">esc</kbd></button>
+
 <!-- B-46: page grid (style.css, "Board layout"): header / topic / table / card deck. -->
 <div class="container" onclick="void(0);">
 
@@ -158,6 +164,8 @@
                  Invite stays one click -->
             <button type="button" id="ai_btn" class="icon-btn ai-btn" aria-label="AI assistant" title="AI assistant" aria-haspopup="dialog" aria-controls="ai_dialog"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg></button>
             <button type="button" id="show_qr_code" class="icon-btn" onclick="showQRCode(true)" aria-label="Show QR code"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg></button>
+            <!-- B-114: presenter mode (computers only, style.css "Presenter (B-114)"); the handler comes from presenter.js -->
+            <button type="button" id="presenter_btn" class="icon-btn presenter-btn" aria-label="Presenter mode: share this board without showing your card. You vote in a small window." title="Presenter mode: share this board without showing your card. You vote in a small window."><svg class="i" aria-hidden="true"><use href="#i-present"/></svg></button>
         </div>
 
         <span class="head-fill"></span>
@@ -346,6 +354,8 @@
         <!-- B-75, touch phones: what you picked ("tap to pick a card" until then; players only), set by
              carouselFrame() in script.js (textContent) -->
         <p class="deck-pick" id="deck_pick" aria-live="polite"></p>
+        <!-- B-114: the remote (html.pk-remote): the own vote ("Your vote: 5" / "You have not voted yet."), textContent by presenter.js -->
+        <p class="remote-vote" id="remote_vote" aria-live="polite"></p>
 
         <!-- B-69: more cards to the left / right (chevron bars, shown by updateDeckRoom(), a click scrolls
              the deck: scrollDeckByBar() in script.js); keyboard users have the letter keys and scrolling -->

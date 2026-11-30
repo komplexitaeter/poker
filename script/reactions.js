@@ -409,6 +409,7 @@ function initNudgeAudio() {
 }
 
 function alertNudge() {
+    if (remoteQuiet()) return; // B-114: the board window rings, not the remote as well (presenter.js)
     if (nudgeSoundOn()) {
         playNudgeChime();
         // only after a tap on the page, else Chrome logs a blocked call
@@ -443,6 +444,7 @@ function playNudgeChime() {
 
 /* the page title; while it flashes, the new title is used from the next step on */
 function setPageTitle(title) {
+    title = presenterTitle(title); // B-114: the remote has its own title (presenter.js)
     gTitleBase = title;
     if (gTitleBlink === null || !document.title.startsWith(NUDGE_TITLE_PREFIX)) document.title = title;
     else document.title = NUDGE_TITLE_PREFIX + title;
