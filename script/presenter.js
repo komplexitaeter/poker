@@ -15,7 +15,9 @@
  * sessionStorage (a reload of the board stays in presenter mode, before the first frame). Over the BroadcastChannel
  * "poker-presenter-<id>" (two boards / teams never disturb each other) the board sends "close" on exit: the remote
  * closes itself, also when the board has no window reference any more (after its reload).
- * Closing the board window: the remote just keeps working.
+ * Closing the board tab closes the remote too (Andreas, 2026-11-30): the remote checks window.opener every second
+ * (null or closed: it closes itself). A reload of the board keeps the opener (same tab), so the remote stays; so it
+ * does when the board tab goes to another page (edge case). A remote without an opener from the start does not close.
  * Observers (Andreas, 2026-11-30): they have no cards, so the button only switches the board to presenter mode,
  * without a remote ("solo", kept in sessionStorage as PRESENTER_SOLO). Becoming an observer in presenter mode closes
  * the remote (the board stays in presenter mode); becoming a player in solo presenter mode ends it while no card from
@@ -74,7 +76,8 @@ function presenterOn() {
     return document.documentElement.classList.contains('pk-presenter');
 }
 
-/* the remote stays quiet (nudge sound, title blink) while its board window is still open: the board rings */
+/* the remote stays quiet (nudge sound, title blink) while its board tab is open: the board rings. Without the board
+ * it closes itself (remoteWatchOpener), so it rings only when it had no opener from the start. */
 function remoteQuiet() {
     if (!gIsRemote) return false;
     try {
@@ -223,6 +226,26 @@ function remoteVoteText(json) {
 }
 
 /* the remote closes itself on "close" (window.close() works: window.open opened it) */
+const REMOTE_OPENER_POLL_MS = 1000;
+
+/* the remote closes itself when its board tab is closed (window.opener null or closed); a background tab may check
+ * less often, closing a few seconds later is fine */
+function remoteWatchOpener() {
+    const gone = () => {
+        try {
+            return window.opener === null || window.opener.closed;
+        } catch (e) {
+            return false;
+        }
+    };
+    if (gone()) return; // no board from the start (should not happen): stays open
+    const timer = setInterval(() => {
+        if (!gone()) return;
+        clearInterval(timer);
+        window.close();
+    }, REMOTE_OPENER_POLL_MS);
+}
+
 function remoteListen() {
     gPresenterChannel = presenterChannel(gRemoteId);
     if (gPresenterChannel === null) return;
@@ -234,6 +257,7 @@ function remoteListen() {
 document.addEventListener('DOMContentLoaded', () => {
     if (gIsRemote) {
         document.title = REMOTE_TITLE;
+        remoteWatchOpener();
         remoteListen();
     } else if (gPresenterId !== null && gPresenterId !== PRESENTER_SOLO) {
         boardChannel(gPresenterId); // the board was reloaded in presenter mode: exit still closes its remote
