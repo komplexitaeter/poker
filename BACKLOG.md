@@ -86,6 +86,10 @@ Entscheidungen (Andreas, 2026-11-30):
   nicht öffentlich ablaufen soll. Kein Item, keine Notiz, keine Menüs; nur Karten, Kartenbeschreibung, eigene Wahl.
   Schließen beendet den Presenter-Modus nicht (nur Exit/Esc); das Presenter-Symbol (oben bzw. unten links neben Exit)
   öffnet sie wieder bzw. holt sie nach vorn. Beobachter: nur Presenter-Ansicht, keine Fernbedienung. Logo oben links.
+- **Versionshinweis** (Andreas, 2026-11-30, für den Rollout): Titel „Presenter mode“, Text „Switch the board to presenter
+  mode and pick your card in a small extra window.“ (bewusst kein Versprechen „niemand sieht es“ – beim Teilen des
+  ganzen Bildschirms sieht man die Fernbedienung), Find it in „the screen icon at the top of the board, next to the QR
+  code icon“, `asked`. Bild `r14-presenter` (1400×980, hell/dunkel) von Delia, liegt bei Kai bereit.
 Offen fürs Planning: Symbol und Tooltip (Delia), doppelter Nudge-Ton und Hinweis „What's new“ in der Fernbedienung
 aus, Verhalten wenn das Board-Fenster geschlossen wird, Release Note.
 
