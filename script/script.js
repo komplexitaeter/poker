@@ -2119,7 +2119,7 @@ function loadBoard() {
     ensureUid().then(() => {
         updateDao(true); // B-34: cards.json and card_catalog.json load since script.js ran (gConfigReady)
         initializeWSConnection(t);
-        measureEvent("BOARD_ON_LOAD");
+        if (!isRemote()) measureEvent("BOARD_ON_LOAD"); // B-114: the remote is no second board view
     });
     generateQRCode(window.location.href);
     initWSReconnect();

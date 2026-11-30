@@ -72,8 +72,8 @@
     <script defer src="script/api_keys.js?v=1" type="text/javascript"></script>
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
     <script defer src="script/whats_new.js?v=54" type="text/javascript"></script>
-    <script defer src="script/presenter.js?v=1" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.52" type="text/javascript"></script>
+    <script defer src="script/presenter.js?v=2" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.53" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -144,7 +144,7 @@
 </div>
 
 <!-- B-114: back from the presenter mode (html.pk-presenter), a small button in a corner; handler in presenter.js -->
-<button type="button" id="presenter_exit" class="presenter-exit" aria-keyshortcuts="Escape"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Exit presenter</span><kbd class="presenter-key" aria-hidden="true">esc</kbd></button>
+<button type="button" id="presenter_exit" class="presenter-exit" aria-keyshortcuts="Escape"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Exit presenter mode</span><kbd class="presenter-key" aria-hidden="true">esc</kbd></button>
 
 <!-- B-46: page grid (style.css, "Board layout"): header / topic / table / card deck. -->
 <div class="container" onclick="void(0);">
@@ -165,7 +165,7 @@
             <button type="button" id="ai_btn" class="icon-btn ai-btn" aria-label="AI assistant" title="AI assistant" aria-haspopup="dialog" aria-controls="ai_dialog"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg></button>
             <button type="button" id="show_qr_code" class="icon-btn" onclick="showQRCode(true)" aria-label="Show QR code"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg></button>
             <!-- B-114: presenter mode (computers only, style.css "Presenter (B-114)"); the handler comes from presenter.js -->
-            <button type="button" id="presenter_btn" class="icon-btn presenter-btn" aria-label="Presenter: vote in a small window, nobody sees your pick" title="Presenter: vote in a small window, nobody sees your pick"><svg class="i" aria-hidden="true"><use href="#i-present"/></svg></button>
+            <button type="button" id="presenter_btn" class="icon-btn presenter-btn" aria-label="Presenter mode: share this board without showing your card. You vote in a small window." title="Presenter mode: share this board without showing your card. You vote in a small window."><svg class="i" aria-hidden="true"><use href="#i-present"/></svg></button>
         </div>
 
         <span class="head-fill"></span>
@@ -354,7 +354,7 @@
         <!-- B-75, touch phones: what you picked ("tap to pick a card" until then; players only), set by
              carouselFrame() in script.js (textContent) -->
         <p class="deck-pick" id="deck_pick" aria-live="polite"></p>
-        <!-- B-114: the remote (html.pk-remote): the own vote ("Your vote: 5" / "No card yet"), textContent by presenter.js -->
+        <!-- B-114: the remote (html.pk-remote): the own vote ("Your vote: 5" / "You have not voted yet."), textContent by presenter.js -->
         <p class="remote-vote" id="remote_vote" aria-live="polite"></p>
 
         <!-- B-69: more cards to the left / right (chevron bars, shown by updateDeckRoom(), a click scrolls

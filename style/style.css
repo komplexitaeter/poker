@@ -7430,7 +7430,8 @@ body.api-doc {
  *                      which card you picked; #presenter_exit (bottom left) leads back (so does Esc).
  *   html.pk-remote     the small window (same board.html, about 420 x 560): the topic / item on top, the own deck
  *                      (the cards wrap, all in view, keys below them) and #remote_vote ("Your vote: 5").
- * Dialogs are never hidden here (a hidden modal dialog would leave the page inert); presenter.js keeps them shut. */
+ * Dialogs are never hidden here (a hidden modal dialog would leave the page inert): openPresenter() (presenter.js)
+ * closes an open menu, and the hidden header and controls open none. */
 
 /* computers only: not on phones (no room, nothing to share) nor on tablets (touch, the deck is a carousel) */
 @media (max-width: 799.98px), (hover: none), (pointer: coarse) {
