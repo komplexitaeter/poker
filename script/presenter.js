@@ -202,7 +202,9 @@ function updatePresenter(json) {
         const solo = gPresenterId === PRESENTER_SOLO;
         if (!gPresenterSeated) leavePresenter(true); // removed from the table: normal board
         else if (gPresenterObserver && !solo) presenterSolo(); // now an observer: no remote needed
-        else if (!gPresenterObserver && solo) leavePresenter(false); // now a player: the deck again
+        // now a player: the deck again - unless a card from before lies down (an observer keeps it), the deck would
+        // show it on the shared screen; then presenter mode stays until "Exit presenter mode" / Escape
+        else if (!gPresenterObserver && solo && !json.selected_card_key) leavePresenter(false);
     }
     const line = document.getElementById('remote_vote');
     if (line === null) return;
