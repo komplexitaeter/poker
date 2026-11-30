@@ -75,10 +75,13 @@ Entscheidungen (Andreas, 2026-11-30):
 - **Fernbedienung:** kleines eigenes Fenster (`window.open` mit Größe, gleiche Person/UID, keine Kopplung) nur mit dem
   eigenen Deck, Rückmeldung der eigenen Wahl und Thema/Item als Überschrift; Tastenkürzel wirken dort. Man schiebt es
   aus dem geteilten Bereich (Tab-/Fensterteilen) bzw. auf den zweiten Monitor.
-- **Board, solange die Fernbedienung offen ist:** zeigt keine eigene Auswahl mehr (keine Hervorhebung, kein
-  `#deck_pick`, kein Punkt im Karussell). Das Deck lässt sich zusätzlich **einklappen** → aufgeräumte
-  Präsentier-Ansicht; ausgeklappt bleibt es zum Erklären („hier klicken“) nutzbar.
-- Fernbedienung schließen → sofort wieder das normale Board. Kein URL-Parameter, kein neuer Weg aufs Board ohne Namen.
+- **Board im Presenter-Modus** (gleichzeitig mit der Fernbedienung, ein Knopf für alles): Menüleiste oben und
+  Controls unten ausgeblendet, Tisch und Seitenleiste haben den Platz; keine eigene Auswahl sichtbar. Kein echter
+  Browser-Vollbildmodus (verwirrt, verdeckt die Fernbedienung auf einem Monitor). Kein eigener Vollbild-Knopf.
+- **Zurück:** kleiner Knopf „Exit presenter“ in einer Ecke, `Esc` oder Schließen der Fernbedienung → normales Board,
+  Fernbedienung zu. Zum Erklären („hier klicken“) kurz raus; dass das Deck dann eine schon gelegte Wahl zeigt, ist
+  akzeptiert (Andreas, 2026-11-30: lieber wenige Knöpfe).
+- Kein URL-Parameter, kein neuer Weg aufs Board ohne Namen.
 Offen fürs Planning: Symbol und Tooltip (Delia), doppelter Nudge-Ton und Hinweis „What's new“ in der Fernbedienung
 aus, Verhalten wenn das Board-Fenster geschlossen wird, Release Note.
 
