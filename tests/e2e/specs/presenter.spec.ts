@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { newPlayer, createTeam, joinAsPlayer, pageReady, deckCard, selectedDeckCards, tableCard } from './helpers';
+import { newPlayer, createTeam, joinAsPlayer, pageReady, deckCard, selectedDeckCards, tableCard, asUser, getSid } from './helpers';
 
 /* B-114 (Andreas, 2026-11-30): vote unseen while sharing the screen. The presenter button opens a small own window
  * (the remote, window name "poker-remote-<random id>", same person) with the deck; the board switches to presenter
@@ -190,5 +190,64 @@ test('Escape with the column overlay open closes the overlay only', async ({ bro
   const closed = remote.waitForEvent('close');
   await board.keyboard.press('Escape');
   await closed;
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+});
+
+/* the role changes elsewhere (another device, an AI assistant): name.php as the same person */
+async function setRole(page: Page, url: string, name: string, type: 'player' | 'observer'): Promise<void> {
+  const t = new URL(url).searchParams.get('t')!;
+  const res = await page.request.post(`/api/name.php?type=${type}&name=${encodeURIComponent(name)}&t=${encodeURIComponent(t)}`,
+    asUser(await getSid(page)));
+  expect(res.ok()).toBeTruthy();
+}
+
+test('observers: presenter mode without a remote, kept on reload, Escape ends it; becoming a player ends it', async ({ browser }) => {
+  const board = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(board, 'Presenter Observer');
+  await board.locator('#nameinput').fill('Olga');
+  await board.locator('#become_observer_btn').click();
+  await expect(board.locator('#overlay_name_input')).toHaveClass(/hidden/);
+
+  await board.locator('#presenter_btn').click();
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await board.waitForTimeout(500);
+  expect(board.context().pages()).toHaveLength(1); // no remote window
+  await expect(board.locator('#presenter_exit')).toBeVisible();
+
+  // a reload stays in presenter mode (no remote to ask: no end after the wait for an answer)
+  await board.reload();
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await pageReady(board);
+  await board.waitForTimeout(4500);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await board.keyboard.press('Escape');
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+  await board.reload();
+  await pageReady(board);
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+
+  // in presenter mode, Olga becomes a player elsewhere: the board ends presenter mode (she needs her deck)
+  await board.locator('#presenter_btn').click();
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await setRole(board, url, 'Olga', 'player');
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+  await expect(deckCard(board, 'five001')).toBeVisible();
+});
+
+test('a player who becomes an observer in presenter mode: the remote closes, the board stays in presenter mode', async ({ browser }) => {
+  const board = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(board, 'Presenter Role');
+  await joinAsPlayer(board, url, 'Pia');
+  const remote = await openRemote(board);
+  const closed = remote.waitForEvent('close');
+  await setRole(board, url, 'Pia', 'observer');
+  await closed;
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  // a reload keeps it, now without a remote
+  await board.reload();
+  await pageReady(board);
+  await board.waitForTimeout(4500);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await board.locator('#presenter_exit').click();
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 });

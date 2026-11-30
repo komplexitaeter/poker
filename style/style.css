@@ -7508,13 +7508,17 @@ html.pk-presenter .presenter-exit {
 .presenter-exit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* --- the remote --- */
-html.pk-remote { --deck-w: 60px; } /* a little larger than the desktop deck: the cards are the whole window */
+/* the cards are the whole window: a little larger than the desktop deck, growing with a large window (up to 104px) */
+html.pk-remote { --deck-w: clamp(60px, min(8vw, 11vh), 104px); }
 
 html.pk-remote .container {
     display: flex;
     flex-direction: column;
+    padding-bottom: var(--space-2);
 }
 
+/* any window size: one column (the board's grid from 800px does not apply), the topic, the note and the tray
+ * centred and never wider than is comfortable */
 /* everything but the topic / item, the note and the deck */
 html.pk-remote :is(.container > .head, .side-rail, .side-grip, .side-hint, #presenter_exit),
 html.pk-remote .sidebar > :not(.topic-bar),
@@ -7526,6 +7530,10 @@ html.pk-remote .sidebar { display: contents; }
 
 html.pk-remote .topic-bar {
     flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px;
+    align-self: center;
     padding-top: var(--space-1);
 }
 
@@ -7533,17 +7541,23 @@ html.pk-remote .topic-bar {
 html.pk-remote .table {
     flex: none;
     overflow: visible;
+    margin-bottom: var(--space-2);
     padding: 0 var(--space-2);
 }
 html.pk-remote .board-note { margin-top: var(--space-2); }
 html.pk-remote .board-note-text { --note-lines: 2; }
 
-/* the deck: a tray filling the rest of the window, the cards wrap into rows, all in view, centred */
+/* the deck: a tray as high as its cards, centred in the rest of the window (shrinks and scrolls when the window is
+ * too low); the cards wrap into rows, all in view, centred */
 html.pk-remote .down-container {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--space-2));
+    max-width: 1100px;
+    align-self: center; /* the board's tray (from 800px) sits at the end */
     justify-content: center;
-    margin: var(--space-2);
+    margin: auto var(--space-2);
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: var(--radius-l);
     box-shadow: var(--tray-shadow);
@@ -7558,8 +7572,43 @@ html.pk-remote .controls {
     flex: 0 1 auto;
     min-height: 0;
     padding: 14px var(--space-2) 6px;
-    overflow: hidden auto; /* a very long deck scrolls up and down (the info line above the tray stays unclipped) */
+    overflow: hidden auto; /* a very long deck scrolls up and down */
 }
+
+/* the info line of the card pointed at / focused (#deck_info, B-99 F3): on the board it floats above the tray,
+ * here in the flow between the cards and the own vote. Its room is always kept (one line; three for decks with
+ * descriptions, #ctl.deck-texts), so nothing moves while the pointer goes over the cards; a longer text ends with
+ * an ellipsis. Plain text, no box: it sits in the tray. Only while pointing / focusing (script.js clears it then). */
+html.pk-remote .deck-info,
+html.pk-remote .deck-info[hidden] {
+    --info-lines: 1;
+    position: static;
+    order: 1;
+    transform: none;
+    display: flex;
+    justify-content: center;
+    align-self: center;
+    flex: none;
+    width: auto;
+    max-width: min(640px, calc(100% - 2 * var(--space-3)));
+    height: calc(var(--info-lines) * 20px + 8px);
+    margin: 0;
+    padding: 4px 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--fs-s);
+}
+html.pk-remote .deck-info[hidden] { visibility: hidden; }
+html.pk-remote .down-container:has(.deck-texts) .deck-info { --info-lines: 3; }
+html.pk-remote .deck-info-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--info-lines);
+    overflow: hidden;
+}
+html.pk-remote .remote-vote { order: 2; }
 
 html.pk-remote .controls .ctl,
 html.pk-remote .ctl-slot { flex: none; }
@@ -7582,6 +7631,8 @@ html.pk-remote .ctl-slot { flex: none; }
     }
     html.pk-remote .controls .selected + .ctl-key { color: var(--accent); }
     html.pk-remote .ctl_as_guest .ctl-key { visibility: hidden; }
+    /* from 800px the board fades the keys out while pointing at them (to show its hint, which the remote has not) */
+    html.pk-remote .down-container.hint-off:has(.ctl-key:hover) .ctl-key { opacity: 1; }
 }
 
 /* the own vote below the cards, in the console voice: "> Your vote: 5" (the room is kept, nothing jumps) */
