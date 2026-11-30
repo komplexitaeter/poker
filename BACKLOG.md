@@ -59,18 +59,28 @@ Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe 
 ## Offen: Produkt & Ideen
 
 ### B-114 Verdeckt wählen beim Bildschirmteilen
-Status: refined. Roadmap „Secret selecting for presenters“ (Stand 2026-11-05: 7 👍, 0 👎).
-Problem: Wer den Bildschirm teilt (oft Scrum Master/Moderation), verrät beim Abstimmen die eigene Wahl (Karte im Deck
-hervorgehoben, am eigenen Platz offen). Zwei Tabs derselben Person funktionieren heute schon (gleiche User-ID).
-Entscheidungen (Andreas, 2026-11-05):
-- Reine **Präsentier-Ansicht** in einem zweiten Tab: eigene Karte am Tisch verdeckt bis zum Aufdecken, kein Deck,
-  keine Controls (Deck, Round-Button), Menüs weitgehend weg; dort ein Knopf „Return to user view“. Abgestimmt wird
-  im normalen Tab. Vermutlich kleiner Aufwand (Frontend).
-- Zugang nur für einen in diesem Team bereits registrierten Spieler/Beobachter (User-ID im Browser); sonst normale
-  Ansicht mit Namensabfrage. Kein neuer Weg aufs Board ohne Namen.
-- Lieber kein Parameter in der URL (kopierte Links bleiben normale Links). Vorschlag Kai: Tab per
-  `window.open(url, 'poker-presenter')` öffnen, `window.name` markiert die Ansicht (übersteht Reloads).
-Offen: was genau die Präsentier-Ansicht vom Panel zeigt (folgt B-113), Handy.
+Status: refined, Lösung neu entschieden (Andreas, 2026-11-30). Roadmap „Secret selecting for presenters“ (Stand
+2026-11-05: 7 👍, 0 👎). Nutzerwunsch: „It would be cool if someone is sharing their screen, that he can vote without
+others see what he picks.“
+Problem: Wer den Bildschirm teilt (oft Scrum Master/Moderation), verrät die eigene Wahl über das **Deck** (Karte
+hervorgehoben, `#deck_pick`, Punkt/Balken im Karussell) und den Mauszeiger beim Klicken. Am eigenen Platz liegt die
+Karte vor dem Aufdecken nicht offen (`getDao()` schickt auch für einen selbst nur „gelegt“, Fred 2026-11-30).
+Eine Webseite kann Elemente nicht vom Bildschirmteilen ausnehmen (nur native Apps), und sie erkennt nicht, ob geteilt
+wird – die Umschaltung ist also immer manuell. Verworfen: Schalter im selben Tab (Klick bleibt sichtbar), Handy als
+Fernbedienung (Kopplung mit Geheimnis, Aufwand L), Präsentier-Ansicht als zweiter Tab (schützt beim Teilen des ganzen
+Bildschirms nicht, Board taugt dann nicht mehr zum Erklären).
+Entscheidungen (Andreas, 2026-11-30):
+- **Presenter-Symbol** oben neben dem QR-Code-Knopf, nur am Computer (nicht auf Handys, nicht auf Tablets). Es
+  aktiviert alles Folgende.
+- **Fernbedienung:** kleines eigenes Fenster (`window.open` mit Größe, gleiche Person/UID, keine Kopplung) nur mit dem
+  eigenen Deck, Rückmeldung der eigenen Wahl und Thema/Item als Überschrift; Tastenkürzel wirken dort. Man schiebt es
+  aus dem geteilten Bereich (Tab-/Fensterteilen) bzw. auf den zweiten Monitor.
+- **Board, solange die Fernbedienung offen ist:** zeigt keine eigene Auswahl mehr (keine Hervorhebung, kein
+  `#deck_pick`, kein Punkt im Karussell). Das Deck lässt sich zusätzlich **einklappen** → aufgeräumte
+  Präsentier-Ansicht; ausgeklappt bleibt es zum Erklären („hier klicken“) nutzbar.
+- Fernbedienung schließen → sofort wieder das normale Board. Kein URL-Parameter, kein neuer Weg aufs Board ohne Namen.
+Offen fürs Planning: Symbol und Tooltip (Delia), doppelter Nudge-Ton und Hinweis „What's new“ in der Fernbedienung
+aus, Verhalten wenn das Board-Fenster geschlossen wird, Release Note.
 
 ### B-44 Startseite Light-Mode: Logo ohne Schriftzug
 Status: neu. Beim B-36-Review gefunden (Delia, 2026-10-23): Auf `init.html` zeigt das Logo im Light-Mode nur das
