@@ -225,7 +225,6 @@ function remoteVoteText(json) {
     return name !== '' ? 'Your vote: ' + name : 'You have not voted yet.';
 }
 
-/* the remote closes itself on "close" (window.close() works: window.open opened it) */
 const REMOTE_OPENER_POLL_MS = 1000;
 
 /* the remote closes itself when its board tab is closed (window.opener null or closed); a background tab may check
@@ -246,6 +245,7 @@ function remoteWatchOpener() {
     }, REMOTE_OPENER_POLL_MS);
 }
 
+/* the remote closes itself on "close" (window.close() works: window.open opened it) */
 function remoteListen() {
     gPresenterChannel = presenterChannel(gRemoteId);
     if (gPresenterChannel === null) return;
