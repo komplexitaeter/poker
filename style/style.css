@@ -7426,9 +7426,9 @@ body.api-doc {
 
 /* ---------- Presenter (B-114) ----------
  * One button in the header (#presenter_btn, next to the QR code) switches two things at once (presenter.js):
- *   html.pk-presenter  the shared board: no header, no deck; the table and the column take the room; nothing shows
- *                      which card you picked; #presenter_exit (bottom left) leads back (so does Esc).
- *   html.pk-remote     the small window (same board.html, about 420 x 560): the topic / item on top, the own deck
+ *   html.pk-presenter  the shared board: of the header only the logo, no deck; the table and the column take the
+ *                      room; nothing shows which card you picked; #presenter_exit (bottom left) leads back (so does Esc).
+ *   html.pk-remote     the small window (same board.html, about 420 x 560): only the deck (no item, no note)
  *                      (the cards wrap, all in view, keys below them) and #remote_vote ("Your vote: 5").
  * Dialogs are never hidden here (a hidden modal dialog would leave the page inert): openPresenter() (presenter.js)
  * closes an open menu, and the hidden header and controls open none. */
@@ -7519,17 +7519,35 @@ html.pk-solo .presenter-reopen { display: none; }
 .presenter-bar > button:hover .i { color: var(--accent); }
 .presenter-bar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* the logo stays (the board is shared in the call): the header row keeps only the logo, top left as on the normal
- * board; no line, the column's tone runs up to the top (a stripe as wide as the column, or the rail, collapsed).
+/* the logo stays (the board is shared in the call): top left, as on the normal board, in a header row that only the
+ * table column has. The column (open, the rail, the overlay, pinned) and the menu panel reach up to the top: the
+ * page grid has four rows here, the column's four parts sit in them as before, the status line level with the logo.
  * Only a sign: no click (a stray click would open the tools page in the shared tab). */
 html.pk-presenter:not(.pk-remote) .container > .head {
     display: flex;
     border-bottom: 0;
-    background: linear-gradient(to left, var(--bg-2) var(--side-col, var(--col-w)), transparent 0);
+    background: none;
     pointer-events: none;
 }
 html.pk-presenter:not(.pk-remote) .head > :not(.brand) { display: none; }
 html.pk-presenter:not(.pk-remote) .head .brand { border-right: 0; }
+
+@media (min-width: 800px) {
+    html.pk-presenter:not(.pk-remote) .container {
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "head  status"
+            "table topic"
+            "table side"
+            "table dock";
+    }
+
+    html.pk-presenter:not(.pk-remote) :is(.sidebar, .side-rail, .side-grip, .side-hint[data-at="grip"], .container > .menu) {
+        grid-row: 1 / -1;
+    }
+
+    html.pk-presenter:not(.pk-remote) .side-hint { grid-row: 1; }
+}
 
 /* --- the remote --- */
 /* the cards are the whole window: a little larger than the desktop deck, growing with a large window (up to 104px) */
@@ -7541,35 +7559,13 @@ html.pk-remote .container {
     padding-bottom: var(--space-2);
 }
 
-/* any window size: one column (the board's grid from 800px does not apply), the topic, the note and the tray
- * centred and never wider than is comfortable */
-/* everything but the topic / item, the note and the deck */
+/* any window size: one column (the board's grid from 800px does not apply), the tray centred and never wider than
+ * is comfortable */
+/* only the deck: no item, no note, no table (Andreas, 2026-11-30) */
 html.pk-remote :is(.container > .head, .side-rail, .side-grip, .side-hint, #presenter_exit),
-html.pk-remote .sidebar > :not(.topic-bar),
-html.pk-remote .table > :not(.board-note),
-html.pk-remote #cbox,
-html.pk-remote :is(.topic-edit, .board-note-edit, .deck-more, .deck-hint, .deck-dots, .deck-pick) { display: none; }
-
-html.pk-remote .sidebar { display: contents; }
-
-html.pk-remote .topic-bar {
-    flex: none;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 760px;
-    align-self: center;
-    padding-top: var(--space-1);
-}
-
-/* the note: two lines (more unfolds it), no scrolling table */
-html.pk-remote .table {
-    flex: none;
-    overflow: visible;
-    margin-bottom: var(--space-2);
-    padding: 0 var(--space-2);
-}
-html.pk-remote .board-note { margin-top: var(--space-2); }
-html.pk-remote .board-note-text { --note-lines: 2; }
+html.pk-remote .sidebar,
+html.pk-remote .table,
+html.pk-remote :is(.deck-more, .deck-hint, .deck-dots, .deck-pick) { display: none; }
 
 /* the deck: a tray as high as its cards, centred in the rest of the window (shrinks and scrolls when the window is
  * too low); the cards wrap into rows, all in view, centred */
