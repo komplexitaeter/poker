@@ -1,4 +1,11 @@
 {"releases": [
+  {"number": "2026.14", "date": "2026-11-30", "items": [
+    {"title": "Presenter mode",
+     "text": "Switch the board to presenter mode and pick your card in a small extra window.",
+     "where": "the screen icon at the top of the board, next to the QR code icon",
+     "asked": true,
+     "image": {"name": "r14-presenter", "w": 1400, "h": 980, "alt": "Top: the board's header with the screen icon next to the QR code icon highlighted. Below: the board in presenter mode with one card ready and four players thinking, and in front of it a small extra window with your cards, the 5 picked and the line \"Your vote: 5\""}}
+  ]},
   {"number": "2026.13", "date": "2026-11-28", "items": [
     {"title": "Release notes: see what's new",
      "text": "Find out what has changed with each update. You can open these notes any time from the Feedback menu.",

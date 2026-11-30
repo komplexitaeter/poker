@@ -7423,3 +7423,249 @@ body.api-doc {
     box-shadow: 0 4px 14px -6px var(--shadow-color);
 }
 .wn-foot { margin: var(--space-4) 0 0; font-size: var(--fs-s); color: var(--muted); }
+
+/* ---------- Presenter (B-114) ----------
+ * One button in the header (#presenter_btn, next to the QR code) switches two things at once (presenter.js):
+ *   html.pk-presenter  the shared board: of the header only the logo, no deck; the table and the column take the
+ *                      room; nothing shows which card you picked; #presenter_exit (bottom left) leads back (so does Esc).
+ *   html.pk-remote     the small window (same board.html, about 420 x 560): only the deck (no item, no note)
+ *                      (the cards wrap, all in view, keys below them) and #remote_vote ("Your vote: 5").
+ * Dialogs are never hidden here (a hidden modal dialog would leave the page inert): openPresenter() (presenter.js)
+ * closes an open menu, and the hidden header and controls open none. */
+
+/* computers only: not on phones (no room, nothing to share) nor on tablets (touch, the deck is a carousel) */
+@media (max-width: 799.98px), (hover: none), (pointer: coarse) {
+    #presenter_btn,
+    #presenter_reopen { display: none; }
+}
+
+.presenter-bar,
+.remote-vote { display: none; }
+
+/* --- the shared board --- */
+html.pk-presenter .container > .head,
+html.pk-presenter .down-container,
+html.pk-presenter .c .delete { display: none; }
+
+/* the last row of cards can scroll clear of #presenter_exit */
+html.pk-presenter .table { padding-bottom: calc(var(--tap) + 2 * var(--space-3)); }
+
+/* the table reaches down to the bottom edge, next to the round actions (the deck's row is empty) */
+@media (min-width: 800px) {
+    html.pk-presenter .container {
+        grid-template-areas:
+            "head  head"
+            "table status"
+            "table topic"
+            "table side"
+            "table dock";
+    }
+}
+
+/* nothing marks the own pick, should the deck ever be in view (belt and braces: it is hidden above) */
+html.pk-presenter .controls .selected .dkc {
+    transform: none;
+    border: 1px solid var(--line-strong);
+    outline: none;
+}
+html.pk-presenter .controls .selected + .ctl-key { color: var(--muted); }
+html.pk-presenter .deck-dot.picked::before { background: none; border-color: var(--line-strong); }
+html.pk-presenter :is(.deck-bar-pick, .deck-pick) { display: none; }
+
+/* the corner: "Exit presenter mode" and the reopen button (same icon as #presenter_btn), quiet, in the bottom left
+ * corner (the column and the rail are on the right), above the table. Never in the remote, never for observers
+ * (html.pk-solo: no deck to open) */
+html.pk-presenter:not(.pk-remote) .presenter-bar {
+    position: fixed;
+    left: calc(var(--space-3) + env(safe-area-inset-left));
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    z-index: calc(var(--z-side) + 1);
+    display: flex;
+    gap: var(--space-2);
+}
+html.pk-solo .presenter-reopen { display: none; }
+
+.presenter-bar > button {
+    min-height: var(--tap);
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-2);
+    box-shadow: var(--tray-shadow);
+    color: var(--muted);
+    cursor: pointer;
+}
+.presenter-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px 0 8px;
+    font: var(--fs-s) var(--font);
+    white-space: nowrap;
+}
+.presenter-exit .i { width: 16px; height: 16px; }
+.presenter-reopen .i { width: 18px; height: 18px; }
+/* the key, small like the deck's keys */
+.presenter-key {
+    margin-left: 2px;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    font: 10px/14px var(--font);
+    color: var(--muted);
+}
+.presenter-bar > button:hover { border-color: var(--accent); color: var(--text); }
+.presenter-bar > button:hover .i { color: var(--accent); }
+.presenter-bar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the logo stays (the board is shared in the call): top left, as on the normal board, in a header row that only the
+ * table column has. The column (open, the rail, the overlay, pinned) and the menu panel reach up to the top: the
+ * page grid has four rows here, the column's four parts sit in them as before, the status line level with the logo.
+ * Only a sign: no click (a stray click would open the tools page in the shared tab). */
+html.pk-presenter:not(.pk-remote) .container > .head {
+    display: flex;
+    border-bottom: 0;
+    background: none;
+    pointer-events: none;
+}
+html.pk-presenter:not(.pk-remote) .head > :not(.brand) { display: none; }
+html.pk-presenter:not(.pk-remote) .head .brand { border-right: 0; }
+
+@media (min-width: 800px) {
+    html.pk-presenter:not(.pk-remote) .container {
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "head  status"
+            "table topic"
+            "table side"
+            "table dock";
+    }
+
+    html.pk-presenter:not(.pk-remote) :is(.sidebar, .side-rail, .side-grip, .side-hint[data-at="grip"], .container > .menu) {
+        grid-row: 1 / -1;
+    }
+
+    html.pk-presenter:not(.pk-remote) .side-hint { grid-row: 1; }
+}
+
+/* --- the remote --- */
+/* the cards are the whole window: a little larger than the desktop deck, growing with a large window (up to 104px) */
+html.pk-remote { --deck-w: clamp(60px, min(8vw, 11vh), 104px); }
+
+html.pk-remote .container {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--space-2);
+}
+
+/* any window size: one column (the board's grid from 800px does not apply), the tray centred and never wider than
+ * is comfortable */
+/* only the deck: no item, no note, no table (Andreas, 2026-11-30) */
+html.pk-remote :is(.container > .head, .side-rail, .side-grip, .side-hint, #presenter_exit),
+html.pk-remote .sidebar,
+html.pk-remote .table,
+html.pk-remote :is(.deck-more, .deck-hint, .deck-dots, .deck-pick) { display: none; }
+
+/* the deck: a tray as high as its cards, centred in the rest of the window (shrinks and scrolls when the window is
+ * too low); the cards wrap into rows, all in view, centred */
+html.pk-remote .down-container {
+    flex: 0 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--space-2));
+    max-width: 1100px;
+    align-self: center; /* the board's tray (from 800px) sits at the end */
+    justify-content: center;
+    margin: auto var(--space-2);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--radius-l);
+    box-shadow: var(--tray-shadow);
+}
+
+html.pk-remote .controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    row-gap: var(--space-3);
+    width: 100%;
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 14px var(--space-2) 6px;
+    overflow: hidden auto; /* a very long deck scrolls up and down */
+}
+
+/* the info line of the card pointed at / focused (#deck_info, B-99 F3): on the board it floats above the tray,
+ * here in the flow between the cards and the own vote. Its room is always kept (one line; three for decks with
+ * descriptions, #ctl.deck-texts), so nothing moves while the pointer goes over the cards; a longer text ends with
+ * an ellipsis. Plain text, no box: it sits in the tray. Only while pointing / focusing (script.js clears it then). */
+html.pk-remote .deck-info,
+html.pk-remote .deck-info[hidden] {
+    --info-lines: 1;
+    position: static;
+    order: 1;
+    transform: none;
+    display: flex;
+    justify-content: center;
+    align-self: center;
+    flex: none;
+    width: auto;
+    max-width: min(640px, calc(100% - 2 * var(--space-3)));
+    height: calc(var(--info-lines) * 20px + 8px);
+    margin: 0;
+    padding: 4px 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--fs-s);
+}
+html.pk-remote .deck-info[hidden] { visibility: hidden; }
+html.pk-remote .down-container:has(.deck-texts) .deck-info { --info-lines: 3; }
+html.pk-remote .deck-info-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--info-lines);
+    overflow: hidden;
+}
+html.pk-remote .remote-vote { order: 2; }
+
+html.pk-remote .controls .ctl,
+html.pk-remote .ctl-slot { flex: none; }
+
+/* the letter keys below the cards, as on a large screen (they pick the cards in this window too) */
+@media (hover: hover) and (pointer: fine) {
+    html.pk-remote .ctl-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    html.pk-remote .ctl-key {
+        display: block;
+        min-height: 1em;
+        margin-top: 5px;
+        font-size: 10px;
+        line-height: 1;
+        color: var(--muted);
+        text-transform: lowercase;
+    }
+    html.pk-remote .controls .selected + .ctl-key { color: var(--accent); }
+    html.pk-remote .ctl_as_guest .ctl-key { visibility: hidden; }
+    /* from 800px the board fades the keys out while pointing at them (to show its hint, which the remote has not) */
+    html.pk-remote .down-container.hint-off:has(.ctl-key:hover) .ctl-key { opacity: 1; }
+}
+
+/* the own vote below the cards, in the console voice: "> Your vote: 5" (the room is kept, nothing jumps) */
+html.pk-remote .remote-vote {
+    display: block;
+    flex: none;
+    min-height: 1.25rem;
+    margin: 0;
+    padding: var(--space-1) var(--space-3) var(--space-3);
+    font-size: var(--fs-s);
+    line-height: 1.25rem;
+    text-align: center;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+html.pk-remote .remote-vote:not(:empty)::before { content: "> "; color: var(--muted); }

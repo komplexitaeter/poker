@@ -59,18 +59,39 @@ Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe 
 ## Offen: Produkt & Ideen
 
 ### B-114 Verdeckt wählen beim Bildschirmteilen
-Status: refined. Roadmap „Secret selecting for presenters“ (Stand 2026-11-05: 7 👍, 0 👎).
-Problem: Wer den Bildschirm teilt (oft Scrum Master/Moderation), verrät beim Abstimmen die eigene Wahl (Karte im Deck
-hervorgehoben, am eigenen Platz offen). Zwei Tabs derselben Person funktionieren heute schon (gleiche User-ID).
-Entscheidungen (Andreas, 2026-11-05):
-- Reine **Präsentier-Ansicht** in einem zweiten Tab: eigene Karte am Tisch verdeckt bis zum Aufdecken, kein Deck,
-  keine Controls (Deck, Round-Button), Menüs weitgehend weg; dort ein Knopf „Return to user view“. Abgestimmt wird
-  im normalen Tab. Vermutlich kleiner Aufwand (Frontend).
-- Zugang nur für einen in diesem Team bereits registrierten Spieler/Beobachter (User-ID im Browser); sonst normale
-  Ansicht mit Namensabfrage. Kein neuer Weg aufs Board ohne Namen.
-- Lieber kein Parameter in der URL (kopierte Links bleiben normale Links). Vorschlag Kai: Tab per
-  `window.open(url, 'poker-presenter')` öffnen, `window.name` markiert die Ansicht (übersteht Reloads).
-Offen: was genau die Präsentier-Ansicht vom Panel zeigt (folgt B-113), Handy.
+Status: auf `release` (#333, 2026-11-30), Lösung neu entschieden (Andreas, 2026-11-30). Roadmap „Secret selecting for presenters“ (Stand
+2026-11-05: 7 👍, 0 👎). Nutzerwunsch: „It would be cool if someone is sharing their screen, that he can vote without
+others see what he picks.“
+Problem: Wer den Bildschirm teilt (oft Scrum Master/Moderation), verrät die eigene Wahl über das **Deck** (Karte
+hervorgehoben, `#deck_pick`, Punkt/Balken im Karussell) und den Mauszeiger beim Klicken. Am eigenen Platz liegt die
+Karte vor dem Aufdecken nicht offen (`getDao()` schickt auch für einen selbst nur „gelegt“, Fred 2026-11-30).
+Eine Webseite kann Elemente nicht vom Bildschirmteilen ausnehmen (nur native Apps), und sie erkennt nicht, ob geteilt
+wird – die Umschaltung ist also immer manuell. Verworfen: Schalter im selben Tab (Klick bleibt sichtbar), Handy als
+Fernbedienung (Kopplung mit Geheimnis, Aufwand L), Präsentier-Ansicht als zweiter Tab (schützt beim Teilen des ganzen
+Bildschirms nicht, Board taugt dann nicht mehr zum Erklären).
+Entscheidungen (Andreas, 2026-11-30):
+- **Presenter-Symbol** oben neben dem QR-Code-Knopf, nur am Computer (nicht auf Handys, nicht auf Tablets). Es
+  aktiviert alles Folgende.
+- **Fernbedienung:** kleines eigenes Fenster (`window.open` mit Größe, gleiche Person/UID, keine Kopplung) nur mit dem
+  eigenen Deck, Rückmeldung der eigenen Wahl und Thema/Item als Überschrift; Tastenkürzel wirken dort. Man schiebt es
+  aus dem geteilten Bereich (Tab-/Fensterteilen) bzw. auf den zweiten Monitor.
+- **Board im Presenter-Modus** (gleichzeitig mit der Fernbedienung, ein Knopf für alles): Menüleiste oben und
+  Controls unten ausgeblendet, Tisch und Seitenleiste haben den Platz; keine eigene Auswahl sichtbar. Kein echter
+  Browser-Vollbildmodus (verwirrt, verdeckt die Fernbedienung auf einem Monitor). Kein eigener Vollbild-Knopf.
+- **Zurück:** kleiner Knopf „Exit presenter“ in einer Ecke, `Esc` oder Schließen der Fernbedienung → normales Board,
+  Fernbedienung zu. Zum Erklären („hier klicken“) kurz raus; dass das Deck dann eine schon gelegte Wahl zeigt, ist
+  akzeptiert (Andreas, 2026-11-30: lieber wenige Knöpfe).
+- Kein URL-Parameter, kein neuer Weg aufs Board ohne Namen.
+- **Grundsatz Fernbedienung** (Andreas, 2026-11-30): Sie ist nur zum Auswählen der eigenen Karte da – der Teil, der
+  nicht öffentlich ablaufen soll. Kein Item, keine Notiz, keine Menüs; nur Karten, Kartenbeschreibung, eigene Wahl.
+  Schließen beendet den Presenter-Modus nicht (nur Exit/Esc); das Presenter-Symbol (oben bzw. unten links neben Exit)
+  öffnet sie wieder bzw. holt sie nach vorn. Beobachter: nur Presenter-Ansicht, keine Fernbedienung. Logo oben links.
+- **Versionshinweis** (Andreas, 2026-11-30, für den Rollout): Titel „Presenter mode“, Text „Switch the board to presenter
+  mode and pick your card in a small extra window.“ (bewusst kein Versprechen „niemand sieht es“ – beim Teilen des
+  ganzen Bildschirms sieht man die Fernbedienung), Find it in „the screen icon at the top of the board, next to the QR
+  code icon“, `asked`. Bild `r14-presenter` (1400×980, hell/dunkel) von Delia, liegt bei Kai bereit.
+Offen fürs Planning: Symbol und Tooltip (Delia), doppelter Nudge-Ton und Hinweis „What's new“ in der Fernbedienung
+aus, Verhalten wenn das Board-Fenster geschlossen wird, Release Note.
 
 ### B-44 Startseite Light-Mode: Logo ohne Schriftzug
 Status: neu. Beim B-36-Review gefunden (Delia, 2026-10-23): Auf `init.html` zeigt das Logo im Light-Mode nur das
@@ -625,7 +646,7 @@ nur für den QR-Code im Invite. Erst beim Öffnen von Invite nachladen (Skript-T
 währenddessen ruhiger Platzhalter, bei Fehler Hinweis statt QR-Code). Kein Nachbau der QR-Kodierung.
 
 ### B-159 MCP: Hinweise aus den Reviews (nicht priorisiert)
-Status: neu (Kai, 2026-11-27). Aus Sinas Reviews der MCP-PRs, alles nicht blockierend; zur Entscheidung durch Andreas
+Status: teilweise live R13 (2026-11-28, #323, poker-msg #17), Rest offen (Kai, 2026-11-27). Aus Sinas Reviews der MCP-PRs, alles nicht blockierend; zur Entscheidung durch Andreas
 („keine Limits auf Verdacht“ beachten):
 - Nudge-Ratenlimit: alle anonymen MCP-Nudges eines Teams teilen sich ein Limit (poker-msg, Schlüssel `<hash>:0`);
   Alternative: Limit je echter mkey, ausgeliefert weiter mit `from = 0`.
@@ -655,7 +676,7 @@ Status: neu (Kai, 2026-11-27). Aus Sinas Reviews der MCP-PRs, alles nicht blocki
   besser Items. Mehrere Agenten mit gleichem Modell schätzen fast identisch – kein Ersatz für unabhängige Meinungen.
 
 ### B-164 „Was ist neu“ (Release Notes im Board)
-Status: in Umsetzung (Andreas, 2026-11-28). Entschieden: Versionshinweise wie bei Tesla – je Release Nummer
+Status: live R13 (2026-11-28), #327, #328, #330, #331 und Textcommits auf `release`; erste Ausgabe 2026.13. Entschieden: Versionshinweise wie bei Tesla – je Release Nummer
 `YYYY.Rollout` (2026.1 = R1) und Datum, kurze Stichpunkte mit Nutzen und „Find it in“, teils Screenshots (hell und
 dunkel, nach Farbmodus des Nutzers); Einstieg oben im `:feedback`-Panel, Vollbild-Overlay halbtransparent; roter Punkt
 am `:feedback`-Menü bei neuer Version nur für Wiederkehrer (Erstbesucher bekommen den Stand still als gelesen); Inhalt als
@@ -665,7 +686,7 @@ Einträgen. Quelle: eigene Nutzertexte je Rollout (nicht die `MILESTONES` aus `s
 nächste Web-Sprechstunde in den Tagen davor. Noch genau zu überlegen.
 
 ### B-165 Feedback-Menü verständlicher
-Status: in Umsetzung – Variante C aus Delias Mockup (eine Seite: oben „Tell the makers“, darunter Tabelle mit Filter
+Status: live R13 (2026-11-28), #326 – Variante C aus Delias Mockup (eine Seite: oben „Tell the makers“, darunter Tabelle mit Filter
 Open | Done), Menüpunkt bleibt `:feedback` (Andreas, 2026-11-28). Feedback Lars: Menüpunkt „Feedback“, Begriff „Roadmap“, die 👍/👎 und das Einreichen
 waren unklar. Ideen: Begriffe („Ideas & Bugs“, „Wishlist“), Liste als Tabelle (Idee | 👍 | 👎 | Status, eigene Stimme
 markiert), Melden und Abstimmen klar trennen. Vorsicht: dort kommt gerade so viel Feedback wie nie – Ablauf nicht
@@ -682,7 +703,7 @@ Sprache eingeschlichen. Alle Texte einmal von Rita (`reader`, liest nur die Text
 prüfen lassen, Funde gesammelt umsetzen (Delia/Fred). Danach Regel: neue Texte vor dem Livegang durch Rita.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
-Status: in Review (Ben, 2026-11-28, Branch `feature/B-163-anon-handles`: Handles je Runde, Würfe bleiben möglich), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
+Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
 Aufdecken weiter die echte `mkey` je Karte (nur der Name wird `******`); vor dem Aufdecken ist mkey → Name sichtbar.
 Wer sich das merkt (DevTools reichen), ordnet jede Karte einer Person zu. REST/MCP setzen fremde mkeys schon auf `null`
 (`lib_core_board.php`). Vorschlag (Aufwand S–M, Ben + Fred): fremde Karten bekommen bei anonym + aufgedeckt einen
