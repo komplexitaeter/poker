@@ -88,7 +88,7 @@ test('the remote votes, the board in presenter mode shows no own pick; closing t
   await expect(selectedDeckCards(board)).toHaveCount(1);
 });
 
-test('Escape on the board closes the remote; the remote keeps working without its board', async ({ browser }) => {
+test('Escape on the board closes the remote; closing the board tab closes it too', async ({ browser }) => {
   const board = await newPlayer(browser, { viewport: DESKTOP });
   const url = await createTeam(board, 'Presenter Esc');
   await joinAsPlayer(board, url, 'Pia');
@@ -111,15 +111,23 @@ test('Escape on the board closes the remote; the remote keeps working without it
   await closed2;
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 
-  // the board window goes: the remote still votes
+  // a reload of the remote keeps it (window name) and its board; a reload of the board keeps the remote
   remote = await openRemote(board);
-  await board.close();
   await deckCard(remote, 'three01').click();
   await expect(deckCard(remote, 'three01')).toHaveClass(/selected/);
-  await remote.reload(); // a reload keeps the remote (window name)
+  await remote.reload();
   await pageReady(remote);
   await expect(remote.locator('html')).toHaveClass(/pk-remote/);
   await expect(deckCard(remote, 'three01')).toHaveClass(/selected/);
+  await board.reload();
+  await pageReady(board);
+  await board.waitForTimeout(2500); // more than the remote's check of its board (1 s)
+  expect(remote.isClosed()).toBe(false);
+
+  // the board tab goes: the remote closes itself
+  const gone = remote.waitForEvent('close', { timeout: 10_000 });
+  await board.close();
+  await gone;
 });
 
 test('no presenter mode before joining', async ({ browser }) => {
