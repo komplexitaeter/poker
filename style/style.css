@@ -7519,30 +7519,17 @@ html.pk-solo .presenter-reopen { display: none; }
 .presenter-bar > button:hover .i { color: var(--accent); }
 .presenter-bar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* the logo stays (the board is shared in the call): the header shrinks to it, small in the bottom right corner of
- * the table, opposite the presenter bar and level with it, left of the column (or of the rail, collapsed). Below
- * the peeking column (--z-side). Only a sign: no click (a stray click would open the tools page in the shared tab). */
+/* the logo stays (the board is shared in the call): the header row keeps only the logo, top left as on the normal
+ * board; no line, the column's tone runs up to the top (a stripe as wide as the column, or the rail, collapsed).
+ * Only a sign: no click (a stray click would open the tools page in the shared tab). */
 html.pk-presenter:not(.pk-remote) .container > .head {
-    position: fixed;
-    right: calc(var(--side-col, var(--col-w)) + var(--space-3) + env(safe-area-inset-right));
-    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-    z-index: var(--z-nav);
     display: flex;
-    min-height: var(--tap);
-    padding: 0;
-    border: 0;
-    background: none;
+    border-bottom: 0;
+    background: linear-gradient(to left, var(--bg-2) var(--side-col, var(--col-w)), transparent 0);
     pointer-events: none;
 }
 html.pk-presenter:not(.pk-remote) .head > :not(.brand) { display: none; }
-html.pk-presenter:not(.pk-remote) .head .brand {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0.85;
-}
-html.pk-presenter:not(.pk-remote) .head #brand { display: block; height: 20px; }
-html.pk-presenter:not(.pk-remote) .head #brand_icon { display: none; }
+html.pk-presenter:not(.pk-remote) .head .brand { border-right: 0; }
 
 /* --- the remote --- */
 /* the cards are the whole window: a little larger than the desktop deck, growing with a large window (up to 104px) */
