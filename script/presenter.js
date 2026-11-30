@@ -2,32 +2,28 @@
  * The presenter button (#presenter_btn, next to the QR code; computers only) opens a small own window, the remote
  * (window.open, the board link ?t=, same person: the UID comes from localStorage as on any board page, never in the
  * URL). The remote shows the own deck and the own vote (#remote_vote); the board switches to presenter mode at the
- * same time (html.pk-presenter: no menu bar, no controls, no own pick; style.css). Back to the normal board: "Exit
- * presenter mode" (#presenter_exit), Escape on the board or closing the remote; the first two close the remote too.
+ * same time (html.pk-presenter: no menu bar, no controls, no own pick; style.css). Back to the normal board only by
+ * "Exit presenter mode" (#presenter_exit) or Escape on the board; both close the remote too, if it is still open.
+ * Closing the remote does not end presenter mode (Andreas, 2026-11-30): the board stays as it is, also after a
+ * reload, without a remote (like observers below); nothing on the board shows the own pick in the meantime.
  *
  * Board and remote share a random id per presenter session (never the team id): the remote's window name is
  * "poker-remote-<id>" (it knows itself by it, also after a reload: html.pk-remote), the board keeps the id in
- * sessionStorage (a reload of the board stays in presenter mode, before the first frame) and both talk over the
- * BroadcastChannel "poker-presenter-<id>" (two boards / teams never disturb each other):
- *   remote → board  "hello" (on load and as answer to "ping"), "bye" (pagehide: closed or reloading)
- *   board → remote  "ping" (after a reload of the board: is the remote still there?), "close" (exit: it closes itself)
- * With its window reference (not after a reload) the board also watches remote.closed (1 s).
- * A "bye" ends presenter mode only when no "hello" follows within PRESENTER_BYE_MS (a reload of the remote); an
- * unanswered "ping" after a reload of the board ends it as well (the remote was closed meanwhile).
+ * sessionStorage (a reload of the board stays in presenter mode, before the first frame). Over the BroadcastChannel
+ * "poker-presenter-<id>" (two boards / teams never disturb each other) the board sends "close" on exit: the remote
+ * closes itself, also when the board has no window reference any more (after its reload).
  * Closing the board window: the remote just keeps working.
  * Observers (Andreas, 2026-11-30): they have no cards, so the button only switches the board to presenter mode,
- * without a remote ("solo", kept in sessionStorage as PRESENTER_SOLO, no ping after a reload). Becoming an observer
- * in presenter mode closes the remote (the board stays in presenter mode); becoming a player in solo presenter mode
- * ends it (no remote to vote in, and opening one without a click would be blocked).
+ * without a remote ("solo", kept in sessionStorage as PRESENTER_SOLO). Becoming an observer in presenter mode closes
+ * the remote (the board stays in presenter mode); becoming a player in solo presenter mode ends it while no card from
+ * before lies down (no remote to vote in, and opening one without a click would be blocked). A player whose remote
+ * was closed keeps the id (not "solo"): presenter mode stays.
  * A classic defer script before script.js: on the top level it reads nothing of other files. */
 
 const PRESENTER_WINDOW_PREFIX = 'poker-remote-';
 const PRESENTER_CHANNEL_PREFIX = 'poker-presenter-';
 const PRESENTER_STORE_KEY = 'PRESENTER_ID';
 const PRESENTER_FEATURES = 'popup,width=420,height=560';
-const PRESENTER_POLL_MS = 1000;
-const PRESENTER_BYE_MS = 2500;   // a reloading remote says "hello" again within this time
-const PRESENTER_PING_MS = 4000;  // after a reload of the board: the remote answers within this time, or is gone
 const PRESENTER_SOLO = 'solo';     // stored instead of an id: presenter mode without a remote (observers)
 const REMOTE_TITLE = 'Your cards – Agile Poker';
 
@@ -62,9 +58,7 @@ let gPresenterId = gIsRemote ? null : presenterStoredId();
 document.documentElement.classList.add(...(gIsRemote ? ['pk-remote'] : gPresenterId !== null ? ['pk-presenter'] : []));
 
 let gPresenterWin = null;     // the remote opened by this board (null: none, or the board was reloaded)
-let gPresenterPoll = null;    // interval that notices the remote being closed (with the window reference)
-let gPresenterChannel = null; // BroadcastChannel between board and remote
-let gPresenterBye = null;     // timer: a "bye" without a following "hello" ends presenter mode
+let gPresenterChannel = null; // BroadcastChannel from the board to its remote ("close")
 let gPresenterSeated = false; // the person is at the table (player or observer), set by updatePresenter()
 let gPresenterObserver = false; // ... as an observer (no remote), set by updatePresenter()
 
@@ -100,21 +94,10 @@ function presenterPost(message) {
     try { gPresenterChannel.postMessage(message); } catch (e) { /* closed */ }
 }
 
-/* the board listens to its remote */
-function boardListen(id) {
+/* the board's line to its remote */
+function boardChannel(id) {
     if (gPresenterChannel !== null) gPresenterChannel.close();
     gPresenterChannel = presenterChannel(id);
-    if (gPresenterChannel === null) return;
-    gPresenterChannel.onmessage = event => {
-        if (!presenterOn()) return;
-        if (event.data === 'hello') {
-            clearTimeout(gPresenterBye);
-            gPresenterBye = null;
-        } else if (event.data === 'bye' && gPresenterWin === null) { // with the reference the poll decides
-            clearTimeout(gPresenterBye);
-            gPresenterBye = setTimeout(() => leavePresenter(false), PRESENTER_BYE_MS);
-        }
-    };
 }
 
 /* the presenter button: open the remote (in the click, else popup blockers stop it) and switch the board */
@@ -136,12 +119,8 @@ function openPresenter() {
     gPresenterWin = win;
     gPresenterId = id;
     presenterStoreId(id);
-    boardListen(id);
+    boardChannel(id);
     presenterBoard();
-    clearInterval(gPresenterPoll);
-    gPresenterPoll = setInterval(() => {
-        if (gPresenterWin === null || gPresenterWin.closed) leavePresenter(false);
-    }, PRESENTER_POLL_MS);
 }
 
 /* the board side of presenter mode */
@@ -159,12 +138,9 @@ function closeRemote() {
     presenterPost('close');
 }
 
-/* presenter mode without a remote (observers): the remote, if any, closes; the board stays in presenter mode */
+/* presenter mode without a remote (observers): the remote, if any, closes; the board stays in presenter mode.
+ * Only an observer gets here, so "solo" means: an observer started it or became one meanwhile (see updatePresenter) */
 function presenterSolo() {
-    clearInterval(gPresenterPoll);
-    gPresenterPoll = null;
-    clearTimeout(gPresenterBye);
-    gPresenterBye = null;
     closeRemote();
     if (gPresenterChannel !== null) gPresenterChannel.close();
     gPresenterChannel = null;
@@ -176,10 +152,6 @@ function presenterSolo() {
 
 /* back to the normal board; withRemote: close the remote too ("Exit presenter mode", Escape) */
 function leavePresenter(withRemote = true) {
-    clearInterval(gPresenterPoll);
-    gPresenterPoll = null;
-    clearTimeout(gPresenterBye);
-    gPresenterBye = null;
     if (withRemote) closeRemote();
     if (gPresenterChannel !== null) gPresenterChannel.close();
     gPresenterChannel = null;
@@ -225,16 +197,13 @@ function remoteVoteText(json) {
     return name !== '' ? 'Your vote: ' + name : 'You have not voted yet.';
 }
 
-/* the remote: says hello, answers pings, says bye when it goes, closes itself on "close" */
+/* the remote closes itself on "close" (window.close() works: window.open opened it) */
 function remoteListen() {
     gPresenterChannel = presenterChannel(gRemoteId);
     if (gPresenterChannel === null) return;
     gPresenterChannel.onmessage = event => {
-        if (event.data === 'ping') presenterPost('hello');
-        else if (event.data === 'close') window.close();
+        if (event.data === 'close') window.close();
     };
-    window.addEventListener('pagehide', () => presenterPost('bye'));
-    window.addEventListener('pageshow', () => presenterPost('hello')); // also back from the bfcache
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -242,10 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.title = REMOTE_TITLE;
         remoteListen();
     } else if (gPresenterId !== null && gPresenterId !== PRESENTER_SOLO) {
-        // the board was reloaded in presenter mode: is its remote still there?
-        boardListen(gPresenterId);
-        presenterPost('ping');
-        gPresenterBye = setTimeout(() => leavePresenter(false), PRESENTER_PING_MS);
+        boardChannel(gPresenterId); // the board was reloaded in presenter mode: exit still closes its remote
     }
     const btn = document.getElementById('presenter_btn');
     if (btn !== null) btn.addEventListener('click', openPresenter);
