@@ -82,6 +82,10 @@ Entscheidungen (Andreas, 2026-11-30):
   Fernbedienung zu. Zum Erklären („hier klicken“) kurz raus; dass das Deck dann eine schon gelegte Wahl zeigt, ist
   akzeptiert (Andreas, 2026-11-30: lieber wenige Knöpfe).
 - Kein URL-Parameter, kein neuer Weg aufs Board ohne Namen.
+- **Grundsatz Fernbedienung** (Andreas, 2026-11-30): Sie ist nur zum Auswählen der eigenen Karte da – der Teil, der
+  nicht öffentlich ablaufen soll. Kein Item, keine Notiz, keine Menüs; nur Karten, Kartenbeschreibung, eigene Wahl.
+  Schließen beendet den Presenter-Modus nicht (nur Exit/Esc); das Presenter-Symbol (oben bzw. unten links neben Exit)
+  öffnet sie wieder bzw. holt sie nach vorn. Beobachter: nur Presenter-Ansicht, keine Fernbedienung. Logo oben links.
 Offen fürs Planning: Symbol und Tooltip (Delia), doppelter Nudge-Ton und Hinweis „What's new“ in der Fernbedienung
 aus, Verhalten wenn das Board-Fenster geschlossen wird, Release Note.
 
