@@ -59,7 +59,7 @@ Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe 
 ## Offen: Produkt & Ideen
 
 ### B-114 Verdeckt wählen beim Bildschirmteilen
-Status: refined, Lösung neu entschieden (Andreas, 2026-11-30). Roadmap „Secret selecting for presenters“ (Stand
+Status: auf `release` (#333, 2026-11-30), Lösung neu entschieden (Andreas, 2026-11-30). Roadmap „Secret selecting for presenters“ (Stand
 2026-11-05: 7 👍, 0 👎). Nutzerwunsch: „It would be cool if someone is sharing their screen, that he can vote without
 others see what he picks.“
 Problem: Wer den Bildschirm teilt (oft Scrum Master/Moderation), verrät die eigene Wahl über das **Deck** (Karte
