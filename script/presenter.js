@@ -15,6 +15,10 @@
  * A "bye" ends presenter mode only when no "hello" follows within PRESENTER_BYE_MS (a reload of the remote); an
  * unanswered "ping" after a reload of the board ends it as well (the remote was closed meanwhile).
  * Closing the board window: the remote just keeps working.
+ * Observers (Andreas, 2026-11-30): they have no cards, so the button only switches the board to presenter mode,
+ * without a remote ("solo", kept in sessionStorage as PRESENTER_SOLO, no ping after a reload). Becoming an observer
+ * in presenter mode closes the remote (the board stays in presenter mode); becoming a player in solo presenter mode
+ * ends it (no remote to vote in, and opening one without a click would be blocked).
  * A classic defer script before script.js: on the top level it reads nothing of other files. */
 
 const PRESENTER_WINDOW_PREFIX = 'poker-remote-';
@@ -24,6 +28,7 @@ const PRESENTER_FEATURES = 'popup,width=420,height=560';
 const PRESENTER_POLL_MS = 1000;
 const PRESENTER_BYE_MS = 2500;   // a reloading remote says "hello" again within this time
 const PRESENTER_PING_MS = 4000;  // after a reload of the board: the remote answers within this time, or is gone
+const PRESENTER_SOLO = 'solo';     // stored instead of an id: presenter mode without a remote (observers)
 const REMOTE_TITLE = 'Your cards – Agile Poker';
 
 function presenterNewId() {
@@ -35,7 +40,7 @@ function presenterNewId() {
 function presenterStoredId() {
     try {
         const id = sessionStorage.getItem(PRESENTER_STORE_KEY);
-        return id !== null && /^[0-9a-f]{16}$/.test(id) ? id : null;
+        return id !== null && (id === PRESENTER_SOLO || /^[0-9a-f]{16}$/.test(id)) ? id : null;
     } catch (e) {
         return null;
     }
@@ -61,6 +66,7 @@ let gPresenterPoll = null;    // interval that notices the remote being closed (
 let gPresenterChannel = null; // BroadcastChannel between board and remote
 let gPresenterBye = null;     // timer: a "bye" without a following "hello" ends presenter mode
 let gPresenterSeated = false; // the person is at the table (player or observer), set by updatePresenter()
+let gPresenterObserver = false; // ... as an observer (no remote), set by updatePresenter()
 
 function isRemote() {
     return gIsRemote;
@@ -119,35 +125,62 @@ function openPresenter() {
         gPresenterWin.focus();
         return;
     }
+    if (gPresenterObserver) { // no cards, no remote: only the board's presenter mode
+        presenterSolo();
+        return;
+    }
     const id = presenterNewId();
     const url = location.pathname + '?t=' + encodeURIComponent(t); // the board link, no UID
     const win = window.open(url, PRESENTER_WINDOW_PREFIX + id, PRESENTER_FEATURES);
     if (win === null) return; // blocked: the board stays as it is
-    if (typeof closeMenu === 'function') closeMenu(false); // dialogs stay shut in presenter mode (style.css)
     gPresenterWin = win;
     gPresenterId = id;
     presenterStoreId(id);
     boardListen(id);
-    document.documentElement.classList.add('pk-presenter');
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // no focus on a hidden control
+    presenterBoard();
     clearInterval(gPresenterPoll);
     gPresenterPoll = setInterval(() => {
         if (gPresenterWin === null || gPresenterWin.closed) leavePresenter(false);
     }, PRESENTER_POLL_MS);
 }
 
-/* back to the normal board; closeRemote: close the remote too ("Exit presenter mode", Escape) */
-function leavePresenter(closeRemote = true) {
+/* the board side of presenter mode */
+function presenterBoard() {
+    if (typeof closeMenu === 'function') closeMenu(false); // dialogs stay shut in presenter mode (style.css)
+    document.documentElement.classList.add('pk-presenter');
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // no focus on a hidden control
+}
+
+/* close the remote: by its window reference, else it closes itself on "close" (board reloaded meanwhile) */
+function closeRemote() {
+    if (gPresenterWin !== null && !gPresenterWin.closed) {
+        try { gPresenterWin.close(); } catch (e) { /* already gone */ }
+    }
+    presenterPost('close');
+}
+
+/* presenter mode without a remote (observers): the remote, if any, closes; the board stays in presenter mode */
+function presenterSolo() {
     clearInterval(gPresenterPoll);
     gPresenterPoll = null;
     clearTimeout(gPresenterBye);
     gPresenterBye = null;
-    if (closeRemote) {
-        if (gPresenterWin !== null && !gPresenterWin.closed) {
-            try { gPresenterWin.close(); } catch (e) { /* already gone */ }
-        }
-        presenterPost('close'); // without the reference (board reloaded): the remote closes itself
-    }
+    closeRemote();
+    if (gPresenterChannel !== null) gPresenterChannel.close();
+    gPresenterChannel = null;
+    gPresenterWin = null;
+    gPresenterId = PRESENTER_SOLO;
+    presenterStoreId(PRESENTER_SOLO);
+    presenterBoard();
+}
+
+/* back to the normal board; withRemote: close the remote too ("Exit presenter mode", Escape) */
+function leavePresenter(withRemote = true) {
+    clearInterval(gPresenterPoll);
+    gPresenterPoll = null;
+    clearTimeout(gPresenterBye);
+    gPresenterBye = null;
+    if (withRemote) closeRemote();
     if (gPresenterChannel !== null) gPresenterChannel.close();
     gPresenterChannel = null;
     gPresenterWin = null;
@@ -164,13 +197,21 @@ function presenterTitle(title) {
 /* from updateDom() in script.js: who sits at the table, and the vote in the remote (#remote_vote, textContent) */
 function updatePresenter(json) {
     gPresenterSeated = json.player_type === 'PLAYER' || json.player_type === 'OBSERVER';
-    if (!gPresenterSeated && presenterOn()) leavePresenter(true); // removed from the table: normal board
+    gPresenterObserver = json.player_type === 'OBSERVER';
+    if (!gIsRemote && presenterOn()) {
+        const solo = gPresenterId === PRESENTER_SOLO;
+        if (!gPresenterSeated) leavePresenter(true); // removed from the table: normal board
+        else if (gPresenterObserver && !solo) presenterSolo(); // now an observer: no remote needed
+        else if (!gPresenterObserver && solo) leavePresenter(false); // now a player: the deck again
+    }
     const line = document.getElementById('remote_vote');
     if (line === null) return;
     const text = remoteVoteText(json);
     if (line.textContent !== text) line.textContent = text;
 }
 
+/* the remote shows its deck only to players; an observer sees it only when the role changed elsewhere while its board
+ * window was gone (the board closes its remote on that change) */
 function remoteVoteText(json) {
     if (json.player_type !== 'PLAYER') return 'You are an observer, so you have no cards.';
     const key = json.selected_card_key;
@@ -198,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (gIsRemote) {
         document.title = REMOTE_TITLE;
         remoteListen();
-    } else if (gPresenterId !== null) {
+    } else if (gPresenterId !== null && gPresenterId !== PRESENTER_SOLO) {
         // the board was reloaded in presenter mode: is its remote still there?
         boardListen(gPresenterId);
         presenterPost('ping');
