@@ -18,6 +18,14 @@ $show_card_changes = ($show_card_changes_param === '0' || $show_card_changes_par
 // through MCP: switched off, /mcp refuses every call of the team (ai_not_allowed); the notify wakes waiting views
 $allow_ai_param = $_GET['allow_ai'] ?? null;
 $allow_ai = ($allow_ai_param === '0' || $allow_ai_param === '1') ? (int)$allow_ai_param : null;
+// B-169: game_mode = poker | magic; magic_stroke_limit = '' (no limit) or 1..99. Anything else: 400 {error: invalid}
+$game_mode_param = $_GET['game_mode'] ?? null;
+if ($game_mode_param !== null && !in_array($game_mode_param, GAME_MODES, true)) topic_fail(null, 400, 'game_mode');
+$limit_param = $_GET['magic_stroke_limit'] ?? null;
+if ($limit_param !== null && $limit_param !== ''
+    && !(is_string($limit_param) && ctype_digit($limit_param) && (int)$limit_param >= 1 && (int)$limit_param <= MAGIC_STROKE_LIMIT_MAX)) {
+    topic_fail(null, 400, 'magic_stroke_limit');
+}
 
 $link = db_init();
 require_team($t, $link);
@@ -25,7 +33,8 @@ require_team($t, $link);
 /* B-151: the logic is core_team_settings_patch() (lib_core_team.php), shared with MCP board_settings: one transaction,
    team row locked first; anonymous mode and "See changed cards" (B-115) apply at once while no card is down, else
    with the next round. All boards of the team reload if something changed (B-81). Answer as before: 200 empty,
-   unknown team 403. */
+   unknown team 403; B-169: 409 {error: magic_unfinished} for game_mode=poker while items lie on the table, 400
+   {error: game_mode|magic_stroke_limit} for a bad value. */
 $fields = array();
 if (strlen($name) > 0) $fields['name'] = $name;
 if ($anonymous_request_toggle != null and $anonymous_request_toggle >= 0 and $anonymous_request_toggle <= 1) {
@@ -34,6 +43,8 @@ if ($anonymous_request_toggle != null and $anonymous_request_toggle >= 0 and $an
 if ($show_tips !== null) $fields['show_tips'] = $show_tips === 1;
 if ($show_card_changes !== null) $fields['show_card_changes'] = $show_card_changes === 1;
 if ($allow_ai !== null) $fields['allow_ai'] = $allow_ai === 1;
+if ($game_mode_param !== null) $fields['game_mode'] = $game_mode_param;
+if ($limit_param !== null) $fields['magic_stroke_limit'] = $limit_param === '' ? null : (int)$limit_param;
 
 topic_core_call(fn(): array => array(core_team_settings_patch($link, ['team_id' => $t], $fields)));
 $link->close();

@@ -240,6 +240,8 @@ function topic_core_call(callable $core): array
             'item_not_open' => 'not_open',          // B-151: core_item_move()
             'no_single_result' => 'perspectives',   // B-151: core_item_result_set(), core_item_next()
             'invalid_card' => 'card',
+            'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
+            'magic_unfinished' => 'magic_unfinished',   // B-169: update_team.php game_mode=poker with items on the table
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
         topic_fail(null, $e->status, $error);
@@ -401,6 +403,7 @@ function set_topic_item_maturity($link, string $t, int $id, ?int $maturity): voi
 /* deletes an item for good; false if the team has no such item */
 function delete_topic_item($link, string $t, int $id): bool
 {
+    magic_delete_place($link, $t, $id); // B-169: its place in a magic estimation round goes with it
     return topic_items_write($link, $t, "delete from pok_topic_items_tbl where id = ? and team_id = ?",
                              'is', $id, $t)->affected_rows > 0;
 }
@@ -415,6 +418,8 @@ function set_topic_item_result($link, string $t, int $id, ?string $card_key, int
 /* "Next item" / "Finish item": the item is done with its final result (done_date = now, out of the open order) */
 function finish_topic_item($link, string $t, int $id, ?string $card_key, int $auto): void
 {
+    magic_delete_place($link, $t, $id); // B-169: no place or strokes of a magic round stay with a done item
+    magic_reset_needs_talk($link, $t, $id); // the magic finish sets it again after this call
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'done', done_date = current_timestamp, position = 0
                                         ,result_card_key = ?, result_auto = ?
@@ -422,9 +427,29 @@ function finish_topic_item($link, string $t, int $id, ?string $card_key, int $au
                       'siis', $card_key, $auto, $id, $t);
 }
 
+/* B-169: 1 = the item reached the stroke limit in the magic estimation round that gave its value */
+function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = ? where id = ? and team_id = ?",
+                      'iis', $needs_talk, $id, $t);
+}
+
+/* B-169: needs_talk back to 0 (reopened item, finished in planning poker); missing column: nothing */
+function magic_reset_needs_talk($link, string $t, int $id): void
+{
+    try {
+        topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0 where id = ? and team_id = ? and needs_talk <> 0",
+                          'is', $id, $t);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
+}
+
 /* a done item is open again (at index $index of the open order); an automatic result is computed again */
 function reopen_topic_item($link, string $t, int $id, int $index): void
 {
+    magic_delete_place($link, $t, $id); // B-169: reopened items start at the edge with 0 strokes
+    magic_reset_needs_talk($link, $t, $id);
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'open', done_date = null
                                         ,result_card_key = if(result_auto = 1, null, result_card_key)

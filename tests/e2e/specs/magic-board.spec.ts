@@ -1,0 +1,210 @@
+import { test, expect, Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { newPlayer, createTeam, joinAsPlayer, pageReady, asUser, getSid } from './helpers';
+
+/**
+ * B-169 step 3 (frontend): Magic Estimation on the board. In magic mode (html.pk-magic) the table shows the open items
+ * at the edge and the deck's values as buckets; items move with the mouse or the keys (grab, drop / release), the other
+ * boards follow; "Finish round" asks whether the values go to the items. Nothing in the UI sets the mode yet (step 6):
+ * the test sets game_mode in the database.
+ */
+
+const DESKTOP = { width: 1400, height: 900 };
+const DB_USER = ['-h127.0.0.1', '-upok_e2e', '-ppok_e2e'];
+
+function sql(statement: string): string {
+  return execFileSync('mysql', [...DB_USER, 'pok_e2e', '-N', '-B', '-r', '-e', statement],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function teamOf(url: string): string {
+  const t = new URL(url).searchParams.get('t')!;
+  expect(t).toMatch(/^[A-Za-z0-9_-]+$/); // safe for the SQL below
+  return t;
+}
+
+async function addItem(page: Page, t: string, key: string, heading: string): Promise<number> {
+  const res = await page.request.post(`/api/topic_item_add.php?t=${encodeURIComponent(t)}`,
+    asUser(await getSid(page), { form: { heading, ext_id: key } }));
+  expect(res.status(), await res.text()).toBe(200);
+  return (await res.json()).item_id as number;
+}
+
+/* magic mode for the team (no UI before step 6); the boards follow on their next load */
+function magicMode(t: string, limit: number | null = null): void {
+  sql(`update pok_teams_tbl set game_mode = 'magic', magic_stroke_limit = ${limit === null ? 'null' : limit},
+       magic_rev = magic_rev + 1 where id = '${t}'`);
+}
+
+const item = (page: Page, key: string) => page.locator('#magic .mg-item').filter({ has: page.locator('.mg-key', { hasText: new RegExp(`^${key}$`) }) });
+const bucket = (page: Page, cardKey: string) => page.locator(`#magic [data-mg-bucket="${cardKey}"]`);
+const edge = (page: Page) => page.locator('#magic .mg-rail');
+
+async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>): Promise<void> {
+  const from = (await item(page, key).boundingBox())!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await expect(target).toHaveClass(/target/);
+  await page.mouse.up();
+}
+
+async function setup(browser: any, name: string) {
+  const alice = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(alice, name);
+  await joinAsPlayer(alice, url, 'Alice');
+  const t = teamOf(url);
+  await addItem(alice, t, 'TIX-1', 'Password reset via email');
+  await addItem(alice, t, 'TIX-2', 'Login with SSO');
+  await addItem(alice, t, 'TIX-3', 'Export as CSV');
+  return { alice, url, t };
+}
+
+test('magic mode: the edge and the scale; mouse and keys move items, the other board follows', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Board');
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  await joinAsPlayer(bob, url, 'Bob');
+
+  // planning poker as before: no magic table
+  await expect(alice.locator('#magic')).toBeHidden();
+  await expect(alice.locator('html')).not.toHaveClass(/pk-magic/);
+
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await expect(alice.locator('#magic')).toBeVisible();
+  await expect(alice.locator('#cbox')).toBeHidden();
+  await expect(alice.locator('#ctl')).toBeHidden(); // the deck
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
+  await expect(edge(alice).locator('.mg-sl')).toHaveText('not estimated · 3');
+  // the buckets: the value cards of the deck on the scale, the control cards in their own section
+  await expect(bucket(alice, 'five001')).toBeVisible();
+  await expect(alice.locator('#magic .mg-controls .mg-bucket').first()).toBeVisible();
+  await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
+  // the letter keys of the deck pick nothing here
+  await alice.keyboard.press('KeyQ');
+
+  // mouse: drag TIX-1 into 5
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await expect(item(alice, 'TIX-1')).toHaveAttribute('aria-label', /in bucket 5/);
+  await expect(alice.locator('#magic_side')).toContainText('1/3 on the scale');
+  // the other board follows (pull, magic_rev)
+  await bob.reload(); // Bob's board loaded before the mode changed; afterwards it follows by itself
+  await pageReady(bob);
+  await expect(bucket(bob, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+
+  // moving it on to 8 gives a stroke; Bob sees it without reloading
+  await dragTo(alice, 'TIX-1', bucket(alice, 'eight01'));
+  await expect(bucket(bob, 'eight01').locator('.mg-item')).toHaveText(/TIX-1/);
+  await expect(item(bob, 'TIX-1').locator('.mg-tally')).toHaveCount(1);
+  await expect(item(bob, 'TIX-1')).toHaveAttribute('aria-label', /moved 1 time/);
+
+  // keys: Enter picks, the arrows choose the bucket, Enter puts it there
+  const order = await alice.locator('#magic [data-mg-bucket]').evaluateAll(els => els.map(el => (el as HTMLElement).dataset.mgBucket));
+  expect(order[0]).toBe(''); // the edge first, then the values, then the control cards
+  await item(alice, 'TIX-2').focus();
+  await alice.keyboard.press('Enter');
+  await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+  await alice.keyboard.press('ArrowRight');
+  await alice.keyboard.press('ArrowRight');
+  await expect(alice.locator(`#magic [data-mg-bucket="${order[2]}"]`)).toHaveClass(/target/);
+  await alice.keyboard.press('Enter');
+  await expect(alice.locator(`#magic [data-mg-bucket="${order[2]}"] .mg-item`)).toHaveText(/TIX-2/);
+  await expect(bucket(bob, order[2]!).locator('.mg-item')).toHaveText(/TIX-2/);
+
+  // Escape cancels a pick: nothing moves, the item is free again
+  await item(alice, 'TIX-3').focus();
+  await alice.keyboard.press('Enter');
+  await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
+  await alice.keyboard.press('ArrowRight');
+  await alice.keyboard.press('Escape');
+  await expect(item(alice, 'TIX-3')).not.toHaveClass(/picked/);
+  await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-3/]);
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+
+  // click, then a bucket
+  await item(alice, 'TIX-3').click();
+  await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
+  await bucket(alice, 'three01').click({ position: { x: 10, y: 80 } });
+  await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveText(/TIX-3/);
+  await expect(alice.locator('#magic_side')).toContainText('3/3 on the scale');
+});
+
+test('observers do not move items', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Observer');
+  magicMode(t);
+  const olga = await newPlayer(browser, { viewport: DESKTOP });
+  await olga.goto(url);
+  await olga.locator('#nameinput').fill('Olga');
+  await olga.locator('#become_observer_btn').click();
+  await expect(olga.locator('html')).toHaveClass(/pk-magic/);
+  await expect(olga.locator('#magic .mg-banner')).toContainText('You are observing');
+  await item(olga, 'TIX-1').click();
+  await expect(olga.locator('#toast')).toContainText('only players move items');
+  await expect(item(olga, 'TIX-1')).not.toHaveClass(/picked/);
+  await item(olga, 'TIX-1').focus();
+  await olga.keyboard.press('Enter');
+  await expect(item(olga, 'TIX-1')).not.toHaveClass(/picked/);
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
+});
+
+test('Finish round asks: write the values to the items, or not', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Finish');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+
+  // don't write: the item goes back to the edge, stays open
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await alice.locator('#magic_finish_btn').click();
+  await expect(alice.locator('#magic_finish')).toBeVisible();
+  await alice.locator('#magic_finish').getByRole('button', { name: 'Cancel' }).click();
+  await expect(alice.locator('#magic_finish')).toBeHidden();
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await alice.locator('#magic_finish_btn').click();
+  await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
+  await expect(alice.locator('#magic_results')).toContainText('not written');
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
+  expect(sql(`select count(*) from pok_topic_items_tbl where team_id = '${t}' and status = 'open'`)).toBe('3');
+
+  // write: the item with a value goes to Done, the one at the edge stays
+  await dragTo(alice, 'TIX-2', bucket(alice, 'eight01'));
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(1);
+  await alice.locator('#magic_finish_btn').click();
+  await alice.locator('#magic_finish').getByRole('button', { name: 'Write the values to the items' }).click();
+  await expect(alice.locator('#magic_results')).toContainText('written to Topics');
+  await expect(alice.locator('#magic_results li')).toContainText(['TIX-2']);
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(2);
+  await expect(alice.locator('#magic .mg-item')).toHaveCount(2);
+  expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-2'`))
+    .toBe('done eight01');
+});
+
+test('a pick that waits lets the item go: another player can take it', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Pick Idle');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  await joinAsPlayer(bob, url, 'Bob');
+  await expect(bob.locator('html')).toHaveClass(/pk-magic/);
+
+  await alice.evaluate('gMagicPickIdleMs = 1500'); // test hook: 30 s in the app
+  await item(alice, 'TIX-1').click();
+  await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+  // Alice holds it: Bob cannot take it (a grab does not notify; the live view of holds comes with step 5)
+  await item(bob, 'TIX-1').click();
+  await expect(bob.locator('#toast')).toContainText('moving TIX-1 right now');
+  await expect(item(bob, 'TIX-1')).not.toHaveClass(/picked/);
+
+  // nothing happens: Alice's pick lets go, Bob can move the item
+  await expect(alice.locator('#toast')).toContainText('TIX-1 was put back');
+  await expect(item(alice, 'TIX-1')).not.toHaveClass(/picked/);
+  await dragTo(bob, 'TIX-1', bucket(bob, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+});

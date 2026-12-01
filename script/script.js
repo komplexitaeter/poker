@@ -911,6 +911,7 @@ function pickCardByKey(event) {
     if (n < 0 || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
         || (event.getModifierState && event.getModifierState('AltGraph'))) return;
     if (event.isComposing) return; // an input method is composing a character
+    if (magicOn()) return; // B-169: no deck in magic estimation (magic.js has its own keys)
     if (presenterOn()) return; // B-114: the board in presenter mode plays nothing (the remote does, presenter.js)
     const target = event.target;
     if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], dialog')) return;
@@ -2055,6 +2056,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
 
     updateSelectedC(myJson.selected_card_key);
     updatePresenter(myJson); // B-114 (presenter.js)
+    updateMagic(myJson); // B-169: magic estimation (magic.js), after setTeamDeck (the buckets follow the deck)
 
     updateNewRoundBtn(myJson.one_ore_more_player_ready, myJson.all_players_ready);
 
