@@ -8009,13 +8009,14 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 /* narrow buckets (Fit all): the end of the key ("…X-11") stays in view, the lock without its words, no strokes */
 @container (max-width: 104px) {
     .magic .mg-bucket .mg-k { min-width: 0; }
-    .magic .mg-bucket .mg-key { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; flex: 1 1 auto; }
+    .magic .mg-bucket .mg-key { min-width: 0; overflow: hidden; white-space: nowrap; }
     .magic .mg-bucket .mg-need { font-size: 0; justify-content: center; }
     .magic .mg-bucket .mg-need .i { width: 13px; height: 13px; }
 }
 @container (max-width: 64px) {
     .magic .mg-bucket .mg-item { padding: 2px 3px; }
     .magic .mg-bucket .mg-tally { display: none; }
+    .magic .mg-bucket .mg-key { display: flex; justify-content: flex-end; flex: 1 1 auto; } /* the end of the key ("…X-11") */
     .magic .mg-bucket .mg-kp { display: none; } /* only the number of the key ("12") */
     .magic .mg-bucket .mg-bh { padding: 5px 2px; }
     .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
@@ -8054,4 +8055,18 @@ html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
 .mg-who .delete:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: none), (pointer: coarse) {
     :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open) .delete { opacity: 0; pointer-events: none; }
+/* ---------- Magic estimation: symbol cards in the small card of a bucket (Delia) ----------
+ * cardFace(card, 'mini') gives either an svg symbol (.mot: numbers, faces, T-shirt, control cards) or the value as text
+ * (.tv: custom cards; the Animals example set are emoji). The text sat small in the top left corner: now it is centred
+ * in the card and sized like the symbols (one emoji large, two or three smaller, long text small). */
+.mg-mc .mini { display: grid; place-items: center; }
+.mg-mc .mini > .tv { font-size: var(--fs-s); line-height: 1; font-weight: bold; color: var(--text); white-space: nowrap; }
+.mg-mc .mini > .tv-emoji { font-size: 24px; font-weight: normal; }
+.mg-mc .mini > .tv-emoji.tv-n2 { font-size: 14px; }
+.mg-mc .mini > .tv-emoji.tv-n3 { font-size: 10px; }
+.mg-mc .mini > .tv-long { font-size: 9px; }
+.mg-bucket.ctrl .mg-mc .mini > .tv-emoji { font-size: 20px; }
+@container (max-width: 64px) {
+    .magic .mg-bucket .mg-mc .mini > .tv-emoji { font-size: 17px; }
+    .magic .mg-bucket .mg-mc .mini > .tv { font-size: 10px; }
 }
