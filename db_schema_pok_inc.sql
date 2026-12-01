@@ -1386,3 +1386,71 @@ deallocate prepare b163_stmt;
 select column_name, column_type from information_schema.columns
  where table_schema = database() and table_name = 'pok_players_tbl' and column_name = 'anon_kept_round';
 /* end B-163 anon kept cards */
+
+/* B-169 magic: Magic Estimation (silent estimation), step 1 - schema only, nothing writes it yet.
+   (1) pok_teams_tbl.game_mode: 'poker' (planning poker, as today) | 'magic' (magic estimation); stays until changed,
+       like the deck. magic_stroke_limit: strokes per item at which it stops ("needs a talk"), null = no limit.
+       magic_rev: +1 with every change of the magic state, the board loads api/magic_state.php only when it changed.
+   (2) pok_magic_places_tbl: one row per open topic item that was moved in the running magic round. No row = at the
+       edge with 0 strokes. bucket_key null = back at the edge (strokes stay). strokes: +1 whenever the bucket changes
+       (also back to the edge), the first move from the edge is free. placed_time orders the items in a bucket.
+       held_by/held_until: the item is being moved by that person (UID, never sent out) until held_until (lock with
+       expiry, e.g. lost connection). Rows of items that are no longer open are ignored. No foreign keys (items may be
+       deleted).
+   (3) pok_topic_items_tbl.needs_talk: 1 = the item reached the stroke limit in the magic round that gave its value.
+   Additive (new columns with defaults, algorithm = instant; new table), idempotent, before or after deploying the
+   code (dao.php and magic_state.php fall back to planning poker without the schema). If MySQL refuses algorithm =
+   instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none". The lock wait timeout makes an ALTER
+   give up after 5 s instead of queueing dao.php calls: just run it again.
+   Run only this block: sed -n '/^\/\* B-169 magic:/,/^\/\* end B-169 magic/p' db_schema_pok_inc.sql */
+select table_name, column_name, column_type from information_schema.columns
+ where table_schema = database()
+   and ((table_name = 'pok_teams_tbl' and column_name in ('game_mode', 'magic_stroke_limit', 'magic_rev'))
+        or (table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk')
+        or table_name = 'pok_magic_places_tbl');
+
+set session lock_wait_timeout = 5;
+set @b169_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'game_mode') = 0,
+  'alter table pok_teams_tbl
+     add column game_mode varchar(5) character set ascii collate ascii_bin not null default ''poker''
+       comment ''B-169: poker | magic'',
+     add column magic_stroke_limit tinyint unsigned null default null
+       comment ''B-169: strokes per item at which it stops, null = no limit'',
+     add column magic_rev int not null default 0
+       comment ''B-169: +1 with every change of the magic state'',
+     algorithm = instant',
+  'select ''already done'' as b169_teams');
+prepare b169_stmt from @b169_sql;
+execute b169_stmt;
+deallocate prepare b169_stmt;
+
+set @b169_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk') = 0,
+  'alter table pok_topic_items_tbl
+     add column needs_talk tinyint not null default 0
+       comment ''B-169: 1 = reached the stroke limit in the magic round that gave its value'',
+     algorithm = instant',
+  'select ''already done'' as b169_items');
+prepare b169_stmt from @b169_sql;
+execute b169_stmt;
+deallocate prepare b169_stmt;
+
+create table if not exists pok_magic_places_tbl (
+  item_id int unsigned not null primary key comment 'pok_topic_items_tbl.id',
+  team_id varchar(80) character set utf8mb3 collate utf8mb3_general_ci not null,
+  bucket_key varchar(7) character set ascii collate ascii_bin null comment 'card key of the bucket, null = the edge',
+  strokes smallint unsigned not null default 0,
+  placed_time timestamp(3) not null default current_timestamp(3) comment 'order of the items in a bucket',
+  held_by varchar(16) character set ascii collate ascii_bin null comment 'UID of the person moving the item',
+  held_until timestamp(3) null comment 'the hold expires at this time',
+  key ix_magic_places_team (team_id)
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_0900_ai_ci
+  comment 'B-169: places of the items in the running magic estimation round';
+
+select table_name, column_name, column_type from information_schema.columns
+ where table_schema = database()
+   and ((table_name = 'pok_teams_tbl' and column_name in ('game_mode', 'magic_stroke_limit', 'magic_rev'))
+        or (table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk')
+        or table_name = 'pok_magic_places_tbl');
+/* end B-169 magic */

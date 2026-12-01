@@ -43,6 +43,9 @@ export interface myJsonType {
     one_ore_more_player_ready: boolean;
     anonymous_mode: boolean;
     anonymous_request_toggle: boolean;
+    game_mode: 'poker' | 'magic'; // B-169: planning poker (default) or magic estimation
+    magic_rev: number; // B-169: changes with every change of the magic state; load magic_state.php when it differs
+    magic_stroke_limit: number | null; // B-169: strokes per item at which it stops ("needs a talk"), null = no limit
     show_tips: number; // B-96: 1 = show the tips in #round_tip, 0 = hidden for the whole team
     show_card_changes: number; // B-115: team setting, 1 = keep the first card when changed after the reveal (B-104)
     round_show_card_changes: number; // B-115: the running round's copy; 0 = original_card_key is always null
@@ -156,6 +159,25 @@ interface TopicItemsSummary {
     topics_rev: number;          // changes with every change of any item; load get_topics.php when it differs
     round_counts: boolean;       // B-52 S1d: the running round counts for the active item (false: it started before
                                  // the item became active - no live distribution, no proposal from the table)
+}
+
+/* B-169: api/magic_state.php?t=.. (api/lib_magic.php magic_state()) */
+export interface MagicStateJsonType {
+    game_mode: 'poker' | 'magic';
+    magic_rev: number;
+    stroke_limit: number | null;
+    places: MagicPlace[];        // only items moved in the running round; every other open item: edge, 0 strokes
+}
+
+interface MagicPlace {
+    item_id: number;
+    bucket: string | null;       // card key of the bucket, null = back at the edge (strokes stay)
+    strokes: number;
+    locked: boolean;             // strokes reached the limit: "needs a talk"
+    rank: number | null;         // 1.. order within the bucket, null at the edge (backlog order there)
+    held: boolean;               // somebody is moving it right now
+    held_by_me: boolean;
+    held_by: string | null;      // mkey of the person moving it; null in anonymous mode, for oneself or not held
 }
 
 /* B-52 S1b: api/get_topics.php?t=..[&done=1&done_offset=0&done_limit=50] (api/lib_topics.php topic_lists()) */
