@@ -702,6 +702,15 @@ Status: neu (Andreas, 2026-11-28). In Menüs, Hinweisen, Dialogen, Fehlermeldung
 Sprache eingeschlichen. Alle Texte einmal von Rita (`reader`, liest nur die Texte, kennt keinen Code) aus Nutzersicht
 prüfen lassen, Funde gesammelt umsetzen (Delia/Fred). Danach Regel: neue Texte vor dem Livegang durch Rita.
 
+
+### B-168 MCP: `play_card` ohne `action` legt die Karte
+Status: neu (Andreas, 2026-12-01). Erste echte MCP-Nutzung auf Live (2026-12-01, zwei Teams: join, get_board, Items,
+60× wait_for_change, Emojis, sauberes end_session). Ein Fehler: `play_card` mit Karte, aber ohne `action` →
+`missing_param`; der Assistent hat sich beim nächsten Aufruf selbst korrigiert (`play_card:play` ok).
+Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne `card` weiter `missing_param`
+(Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
+nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
+
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
 Aufdecken weiter die echte `mkey` je Karte (nur der Name wird `******`); vor dem Aufdecken ist mkey → Name sichtbar.
