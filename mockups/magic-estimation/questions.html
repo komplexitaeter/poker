@@ -7,59 +7,69 @@
 <title>Agile Poker – magic estimation: decisions and open questions (B-169)</title>
 <style>
     body { font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; padding: 2rem; background: #0c0e12; color: #d9dee8; }
-    main { max-width: 60rem; }
+    main { max-width: 62rem; }
     h1 { font-size: 20px; margin: 0 0 .3rem; } h1::before { content: "$ "; color: #5af78e; }
     h2 { font-size: 15px; margin: 1.8rem 0 .4rem; color: #8b94a5; } h2::before { content: "## "; color: #586174; }
     p, li { color: #b9c0cc; } li { margin: .45rem 0; } b { color: #d9dee8; }
-    .q { color: #ffb547; } .ok { color: #5af78e; }
+    .ok::marker { color: #5af78e; }
     a { color: #84cbff; }
     small { color: #8b94a5; }
 </style>
 </head>
 <body>
 <main>
-<h1>Magic estimation – decisions and open questions (B-169)</h1>
+<h1>Magic estimation – decisions and open questions (B-169), V2</h1>
 <p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
 
-<h2>Already decided (Andreas, 2026-12-01)</h2>
+<h2>Decided (Andreas, 2026-12-01) – and where to see it</h2>
 <ul>
-    <li class="ok"><b>Strokes:</b> every time an item is taken out of a bucket it gets a stroke (tally mark on the item, visible to everyone).
-        A limit per item is optional (mockup: side bar “Strokes · Per item”: no limit / stop at 3 / stop at 5). At the limit the item
-        stops (lock, “talk”, amber) and nobody can move it any more. <small>See <a href="./?state=live&amp;max=3">live with limit 3</a>.</small></li>
-    <li class="ok"><b>Start / stop:</b> like a round on the board today – “New round” starts, “Finish round” ends it (no new concept).</li>
-    <li class="ok"><b>Items still at the edge</b> when the round ends get no estimate and are not done: they stay open in the item list.</li>
+    <li class="ok"><b>Strokes:</b> a stroke whenever the bucket changes – also back to the edge. The first move from the edge onto the scale is free.
+        Back at the edge an item goes to its backlog place.</li>
+    <li class="ok"><b>Limit (optional, board settings):</b> at the limit the item stops (amber, lock, “needs a talk”). Anyone can unlock it – the
+        “unlock” button at the item and in the side bar (“// needs a talk”); the strokes stay, the limit counts again from there.
+        When the round ends it still gets the value of its bucket and keeps the mark (results: lock icon).
+        <small><a href="./?state=live&amp;max=3&amp;sim=off">live, limit 3</a> · <a href="./?state=done">done</a></small></li>
+    <li class="ok"><b>Start / finish:</b> like a round on the board today (“New round”, “Finish round”); anyone may finish.</li>
+    <li class="ok"><b>Observers</b> don’t move items: a calm hint in the banner, a click shows “You are observing – only players move items.”
+        <small><a href="./?state=live&amp;role=observer">observer</a></small></li>
+    <li class="ok"><b>Edge:</b> not estimated items stay open when the round ends. Backlog order; the next ones lie open (as many as fit), the rest is a
+        <b>stack</b> – its top item can be taken, the counter shows how many are below. <small><a href="./?state=many">many (32 items)</a></small></li>
+    <li class="ok"><b>? and ☕</b> stay as buckets (own section “can’t estimate yet”); items there keep no value.</li>
+    <li class="ok"><b>Mode:</b> in the board settings (Game: Planning Poker | Magic Estimation), stays until someone changes it, like the card set.
+        <small><a href="./?state=settings">board settings</a></small></li>
+    <li class="ok"><b>Phones:</b> drag with a finger at the grip ⠿ (the rest of the item scrolls the page); the page scrolls along near the edges.
+        Fallback: tap an item, then a bucket – or one of the “put on” cards in the bottom bar. <small>Make the window narrow, <a href="./?state=many">many</a>.</small></li>
+    <li class="ok"><b>Live movement</b> with the meeple at the card stays as in V1.</li>
 </ul>
 
-<h2>Open questions</h2>
+<h2>New in V2 (proposals)</h2>
+<ul>
+    <li><b>Big decks and many items:</b> the scale takes as many columns as fit (about 96 px each) and wraps into rows that share the height
+        (1280 × 800: 2 rows of 6, 1920 × 1080: one row of 12). A full bucket first gets compact (one line per item), then scrolls with a soft fade.</li>
+    <li><b>Anonymous:</b> all meeples look alike (grey, no names, no colours); you stay “you”. A move still shows a grey meeple at the card with
+        “someone” and the lock; at the seats nothing shows who is moving. Reactions rise from the group, not from a head.
+        <small><a href="./?state=anon">anonymous</a></small></li>
+    <li><b>Presenter mode:</b> no remote here. The presenter symbol only switches to the clean view: logo top left, no menu bar, “Exit presenter mode
+        esc” bottom left; the table and the side bar (progress, Finish round) stay. <small><a href="./?state=presenter">presenter</a></small></li>
+</ul>
+
+<h2>Still open</h2>
 <ol>
-    <li><b>Which moves count as a stroke?</b> Mockup: every move <i>out of</i> a bucket (bucket → bucket and bucket → edge);
-        the first move from the edge onto the scale is free. Or only bucket → bucket? (Then “back to the edge and in again” would not count.)</li>
-    <li><b>What happens at the limit?</b> Mockup: the item stays in its current bucket and is locked (“talk”). After “Finish round”: does it get
-        that value anyway, or does it stay open and wait for a normal poker round? Can someone unlock it (e.g. after the talk) – and who?</li>
-    <li><b>Who may finish the round?</b> Everyone (like “New round” today), or should we ask once when items are still moving / still at the edge?</li>
-    <li><b>Can observers move items?</b> In the mockup they only watch (outlined meeple). In magic estimation a Product Owner often sorts along.</li>
-    <li><b>? and ☕ buckets:</b> items there get no value and stay open (like the edge) – should they get a mark in Topics (e.g. “question”)?
-        Does ☕ as a bucket make sense at all, or only ? (and maybe ∞ “too big”) in the control section?</li>
-    <li><b>Order and amount at the edge:</b> in Topics order, newest first, or shuffled? With 30+ items: does the edge get a search / page,
-        or do we cap a round (e.g. 15 items)?</li>
-    <li><b>Relation to the normal poker round:</b> a mode per board (“Poker / Magic estimation” switch next to the deck), or one magic round
-        and then back to poker automatically? Which deck sets make sense (only number sets; T-shirt sizes too)?</li>
-    <li><b>Phones:</b> on narrow screens the scale becomes a list (see the narrow width) and dragging competes with scrolling.
-        Is “tap an item, tap a bucket” enough there (works in the mockup), or do we leave phones at watching?</li>
+    <li><b>Unlocking:</b> does unlock give the item another full set of strokes (mockup), or remove the limit for this item for the rest of the round?</li>
+    <li><b>Stack:</b> may you take only the top item, or also look through the stack (e.g. open it as a list)? And when an item goes back to the edge
+        and its backlog place is deep in the stack – fine that it disappears in there?</li>
+    <li><b>Anonymous and the seat:</b> in the mockup the seat of the moving person shows nothing. Fine – or is the dashed outline at a nameless seat
+        still OK (it hints at who it is if the order is stable)?</li>
+    <li><b>Presenter and moving:</b> may the presenter still drag items on the shared screen (mockup: yes, like everyone)?</li>
+    <li><b>Card sets:</b> which sets offer magic estimation – only number sets, or T-shirt sizes too? Do the extra values 0, ½ and ∞ stay buckets?</li>
+    <li><b>Many items:</b> is there an upper limit per round (e.g. 40), or a hint like “30 items – that takes a while”?</li>
 </ol>
 
-<h2>Design notes</h2>
+<h2>Technical note (for cutting with Ben and Fred)</h2>
 <ul>
-    <li>People become small <b>meeples</b> (board-game pieces) in their own colour; “you” in the accent colour like the name label on the board.
-        Away: faded with the board’s “no connection” sign. Observers: an outlined meeple behind “// observing”. Reactions pop up over the head.</li>
-    <li>While someone moves a card, <b>their meeple rides on the card’s corner</b> with name and lock; at their seat a dashed outline stays
-        with “→ TIX-7”. The bucket under the card gets a dashed border in their colour. Clicking that card shakes it: “Ben is moving this one”.</li>
-    <li>Buckets are headed by the <b>real card</b> (symbol and colour from the deck), the count next to it. From 5 items a bucket gets compact
-        (one line per item, full title on hover), then scrolls.</li>
-    <li>Moving works with mouse and finger (drag), with a click (click an item, then a bucket) and with keys (Tab to an item, Enter, ← →, Enter;
-        Esc cancels).</li>
-    <li>Technically this needs live positions while dragging (WebSocket messages like the emoji throws, a few per second) and a lock per item
-        on the server. To be cut with Ben and Fred before planning.</li>
+    <li>Live positions while dragging (poker-msg messages, a few per second per person, like the emoji throws) and a lock per item on the server;
+        positions and strokes in the database, the values go to the items when the round ends.</li>
+    <li>The column fit and “compact when full” need a little measuring in JS (the mockup does it in <code>fitScale()</code>); the rest is CSS.</li>
 </ul>
 </main>
 </body>
