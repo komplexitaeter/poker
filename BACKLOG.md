@@ -772,6 +772,11 @@ Plan (Ben/Fred, 2026-12-01; jeder Schritt einzeln deploybar, bis Schritt 6 für 
 5. Live-Bewegung der anderen – Fred, L
 6. Game-Tab (Modus wählbar), Presenter ohne Fernbedienung, MCP Stufe 1, Release Note – Fred/Ben, S–M
 7. optional: Statistik – Ben, S
+Für Schritt 3 (Sina, Review Schritt 1/2): Schreib-Endpunkte mit `require_post()`, `require_member()`, `item_id`/
+`bucket_key` über `get_id_param()` bzw. int, Item gehört zum Team und ist offen, `notify_team()` erst nach Erfolg.
+`held_by` speichert die UID: „Delete my data“ und Team-Aufräumen müssen `pok_magic_places_tbl` erfassen, abgelaufene
+Halte `held_by` wieder auf NULL setzen. Fallback auf fehlende Tabelle auch in `magic_state()` (halb eingespielte DDL).
+Frontend: im anonymen Modus `drag:` mit `who=0` senden (sonst gibt das Relay die mkey heraus) – testen.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
