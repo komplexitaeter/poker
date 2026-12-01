@@ -777,6 +777,10 @@ Für Schritt 3 (Sina, Review Schritt 1/2): Schreib-Endpunkte mit `require_post()
 `held_by` speichert die UID: „Delete my data“ und Team-Aufräumen müssen `pok_magic_places_tbl` erfassen, abgelaufene
 Halte `held_by` wieder auf NULL setzen. Fallback auf fehlende Tabelle auch in `magic_state()` (halb eingespielte DDL).
 Frontend: im anonymen Modus `drag:` mit `who=0` senden (sonst gibt das Relay die mkey heraus) – testen.
+Für Schritt 4 (Delia/Fred, Review Schritt 3): Anzahl offener Items am Rand messen statt `innerHeight - 330`
+(`magicOpenAtEdge`); angewähltes oberstes Item am Rand nicht abschneiden; Ergebnisse nach „Finish round“ über dem
+Knopf bzw. einklappbar und für alle Boards (Serverzustand); Grab benachrichtigt nicht – „X…“ an gehaltenen Items sieht
+man erst mit der Live-Anzeige (Schritt 5).
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
