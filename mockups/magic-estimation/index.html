@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Agile Poker – magic estimation mockup V2 (B-169)</title>
+<title>Agile Poker – magic estimation mockup V3 (B-169)</title>
 <link rel="icon" href="../../src/favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../style/cards.css?v=7">
-<link rel="stylesheet" href="magic.css?v=2">
+<link rel="stylesheet" href="magic.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -55,12 +55,14 @@
             </section>
             <div class="scale-wrap">
                 <section class="scale" id="scale" aria-label="Scale"></section>
+                <p class="info" id="info" role="status" hidden></p>
                 <section class="controls" aria-labelledby="ctrlTitle">
                     <h2 class="sl" id="ctrlTitle">can’t estimate yet</h2>
                     <div class="ctrl-row" id="ctrl"></div>
                 </section>
             </div>
         </div>
+        <div class="poker-veil" aria-hidden="true"><b>Planning Poker</b><span>The table shows the players’ cards again, as today. Nothing else changes.</span></div>
     </main>
     <aside class="sidebar" id="sidebar" aria-label="Round"></aside>
     <section class="panel" id="panel" aria-labelledby="pTitle" hidden></section>
@@ -77,18 +79,19 @@
 <button class="mock-handle" id="mockHandle" aria-expanded="false" aria-controls="mockPanel" title="Mockup states (key M)">mock (M)</button>
 <div class="mock-panel" id="mockPanel" role="dialog" aria-label="Mockup states" hidden>
     <div class="mp-row"><span>State</span><span class="grp" data-m="state"><button data-val="start">start</button><button data-val="live">live</button><button data-val="many">many (32)</button><button data-val="done">done</button></span></div>
-    <div class="mp-row"><span>Deck</span><span class="grp" data-m="deck"><button data-val="short">1–21</button><button data-val="full">Fibonacci 0–∞</button></span></div>
+    <div class="mp-row"><span>Deck</span><span class="grp" data-m="deck"><button data-val="short">1–21</button><button data-val="full">Fibonacci 0–∞</button><button data-val="delegation">Delegation</button><button data-val="consent">Consent</button></span></div>
     <div class="mp-row"><span>Limit</span><span class="grp" data-m="max"><button data-val="off">no limit</button><button data-val="3">3</button><button data-val="5">5</button></span></div>
     <div class="mp-row"><span>Me</span><span class="grp" data-m="role"><button data-val="player">player</button><button data-val="observer">observer</button></span></div>
     <div class="mp-row"><span>Names</span><span class="grp" data-m="anon"><button data-val="off">shown</button><button data-val="on">anonymous</button></span></div>
     <div class="mp-row"><span>View</span><span class="grp" data-m="presenter"><button data-val="off">board</button><button data-val="on">presenter</button></span></div>
     <div class="mp-row"><span>Panel</span><span class="grp" data-m="panel"><button data-val="none">closed</button><button data-val="settings">board settings</button></span></div>
+    <div class="mp-row"><span>Game tab</span><span class="grp" data-m="game"><button data-val="poker">Planning Poker</button><button data-val="magic">Magic Estimation</button></span></div>
     <div class="mp-row"><span>Others</span><span class="grp" data-m="sim"><button data-val="on">moving</button><button data-val="off">still</button></span></div>
     <div class="mp-row"><span>Mode</span><span class="grp" data-m="mode"><button data-val="dark">dark</button><button data-val="light">light</button></span></div>
     <p class="mp-foot">Drag with the mouse, with a finger at the grip ⠿, or click/tap an item and then a bucket. Keys: Tab to an item, Enter, ← →, Enter (Esc cancels).</p>
     <p class="mp-foot"><a href="../">all mockups</a> · <a href="questions.html">open questions</a> · <a href="#" id="mpLink">link to this state</a></p>
 </div>
 
-<script src="magic.js?v=2"></script>
+<script src="magic.js?v=3"></script>
 </body>
 </html>

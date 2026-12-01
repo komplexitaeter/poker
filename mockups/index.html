@@ -21,20 +21,21 @@
 <p>Static design mockups for discussion. Not part of the app, no data is sent anywhere. Older mockups (board,
     topic list, rail) are implemented and removed; they remain in the git history.</p>
 
-<h2>Magic estimation (B-169) – separate mockup, V2</h2>
+<h2>Magic estimation (B-169) – separate mockup, V3</h2>
 <p>Silent estimation: the deck’s values lie on the table as buckets, everyone drags the items onto the scale at the same time.
     People are little meeples; whoever moves a card carries it, and nobody else can take it meanwhile. Clickable, fake
     team that moves on its own.</p>
 <ul>
     <li><a href="magic-estimation/?state=start">1 Start – new round, all items at the edge</a> · <a href="magic-estimation/?state=start&amp;mode=light">light</a></li>
-    <li><a href="magic-estimation/?state=live">2 Live – the others move items (meeple at the card), strokes per move</a> · <a href="magic-estimation/?state=live&amp;mode=light">light</a> · <a href="magic-estimation/?state=live&amp;max=3">limit 3 strokes, unlock</a> · <a href="magic-estimation/?state=live&amp;role=observer">as observer</a></li>
+    <li><a href="magic-estimation/?state=live">2 Live – the others move items (meeple at the card), strokes per move</a> · <a href="magic-estimation/?state=live&amp;mode=light">light</a> · <a href="magic-estimation/?state=live&amp;max=3">limit 3 strokes (locked until the end)</a> · <a href="magic-estimation/?state=live&amp;role=observer">as observer</a></li>
     <li><a href="magic-estimation/?state=many">3 Many – 32 items, Fibonacci 0–∞, stack at the edge</a> · <a href="magic-estimation/?state=many&amp;mode=light">light</a> (try 1280 × 800, 1920 × 1080 and a narrow window)</li>
     <li><a href="magic-estimation/?state=done">4 Done – values at the items, results, what stays open, “needs a talk”</a> · <a href="magic-estimation/?state=done&amp;mode=light">light</a></li>
     <li><a href="magic-estimation/?state=anon">5 Anonymous – meeples without names, moves still visible</a> · <a href="magic-estimation/?state=anon&amp;mode=light">light</a></li>
     <li><a href="magic-estimation/?state=presenter">6 Presenter – clean view, exit bottom left</a> · <a href="magic-estimation/?state=presenter&amp;mode=light">light</a></li>
-    <li><a href="magic-estimation/?state=settings">7 Board settings – Game: Planning Poker | Magic Estimation</a> · <a href="magic-estimation/?state=settings&amp;mode=light">light</a></li>
+    <li><a href="magic-estimation/?state=settings&amp;game=magic">7 Board settings – tabs Deck | Game | Team, Game: Magic Estimation</a> · <a href="magic-estimation/?state=settings&amp;game=poker">Game: Planning Poker</a> · <a href="magic-estimation/?state=settings&amp;tab=deck">Deck</a> · <a href="magic-estimation/?state=settings&amp;game=magic&amp;mode=light">light</a></li>
+    <li><a href="magic-estimation/?state=live&amp;deck=delegation">8 Rich cards – Delegation Poker (title + description per bucket)</a> · <a href="magic-estimation/?state=live&amp;deck=consent">Consent decision</a> · <a href="magic-estimation/?state=live&amp;deck=consent&amp;mode=light">light</a></li>
 </ul>
-<p><small>Magic estimation parameters: state (start|live|many|done|anon|presenter|settings), mode, role (player|observer), deck (short|full), max (off|3|5), sim (on|off), freeze=1, clean=1.</small></p>
+<p><small>Magic estimation parameters: state (start|live|many|done|anon|presenter|settings), mode, role (player|observer), deck (short|full|delegation|consent), game (poker|magic), tab (deck|game|team), max (off|3|5), sim (on|off), freeze=1, clean=1.</small></p>
 <p><a href="magic-estimation/questions.html">Decisions and open questions →</a></p>
 
 <h2>Session planner (B-129 / B-52) – separate mockup</h2>
