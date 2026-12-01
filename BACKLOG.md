@@ -781,6 +781,11 @@ Für Schritt 4 (Delia/Fred, Review Schritt 3): Anzahl offener Items am Rand mess
 (`magicOpenAtEdge`); angewähltes oberstes Item am Rand nicht abschneiden; Ergebnisse nach „Finish round“ über dem
 Knopf bzw. einklappbar und für alle Boards (Serverzustand); Grab benachrichtigt nicht – „X…“ an gehaltenen Items sieht
 man erst mit der Live-Anzeige (Schritt 5).
+Skala (Andreas, 2026-12-01, nach Mockup V4): **immer eine Reihe** links → rechts, Buckets schmaler bis ~116 px, dann
+seitlich scrollen (Pfeile mit Anzahl, Auto-Scroll beim Ziehen, Rand-Hinweis bei fremden Zügen außerhalb der Sicht).
+Zoom „Comfortable“ (Start) / „Fit all“ (immer angeboten, schmale Buckets zeigen nur Schlüssel/Nummer, Titel im
+Tooltip), jede Person merkt sich ihre Stufe (localStorage). Kein Umbruch in Reihen. Handy: senkrechte Liste. Teil von
+Schritt 4.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
