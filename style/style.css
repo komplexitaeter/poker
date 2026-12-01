@@ -7840,7 +7840,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 @media (max-width: 799.98px) {
     .magic { flex: none; }
     .mg-field { display: flex; flex-direction: column; gap: 12px; }
-    .mg-rail .mg-drop { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .mg-rail .mg-drop { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
     .mg-rail .mg-item { width: 190px; }
     .mg-pile { margin: 0 14px 6px 0; width: 190px; }
     .mg-scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; }
@@ -7884,13 +7884,13 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 @media (min-width: 800px) {
     .mg-scale-wrap > .mg-hs { flex: 1; display: flex; min-height: 0; }
     .mg-scale-wrap > .mg-hs > .mg-scale { flex: 1; }
-    .magic .mg-scale { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity;
+    .magic .mg-scale { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity;
         padding-bottom: 6px; grid-auto-rows: auto; align-content: stretch; }
     .magic .mg-scale > .mg-bucket { flex: 1 0 116px; min-width: 116px; scroll-snap-align: start; }
     .magic.mg-zoom-fit .mg-scale > .mg-bucket { flex: 1 1 0; min-width: 0; }
     .magic.mg-zoom-fit .mg-scale { scroll-snap-type: none; }
     .magic .mg-scale > .mg-bucket .mg-drop { max-height: none; }
-    .magic .mg-ctrl-row { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 6px; height: 84px; }
+    .magic .mg-ctrl-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 6px; height: 84px; }
     .magic .mg-ctrl-row > .mg-bucket { flex: 1 0 200px; min-height: 0; }
     .magic.mg-zoom-fit .mg-ctrl-row > .mg-bucket { flex: 1 1 0; min-width: 0; }
     .magic .mg-bucket.ctrl .mg-drop { max-height: none; overflow: auto; }
@@ -8025,3 +8025,6 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 
 /* the results of the last round: a long list scrolls, "Finish round" below it stays in view */
 .mg-results .mg-list { max-height: 34vh; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+
+/* B-169: a two-finger swipe at the end of a scrolling scale must not become the browser's back/forward gesture */
+html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
