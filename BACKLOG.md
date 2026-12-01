@@ -743,6 +743,10 @@ Mockup V2 (Delia, 2026-12-01) auf release. Antworten (Andreas, 2026-12-01): anon
 (Fred schätzt). Offen: „unlock“ – Tendenz: nimmt alle Striche weg; aber ohne Bindung an eine neue Runde kann jeder am
 Ende folgenlos entsperren. Vorschlag Kai: kein Unlock-Knopf in der laufenden Runde, gesperrte Items bleiben bis zum
 Beenden gesperrt (Wert + Markierung); erst „New round“ setzt die Striche zurück.
+Einstellungen (Andreas, 2026-12-01): nicht doppeln. Board settings: Tab „Results“ wird „Game“; oben „Planning Poker |
+Magic Estimation“, darunter je nach Spielart die passenden Optionen (Poker: die heutigen vier; Magic: Namen/anonym –
+dieselbe gespeicherte Einstellung – und Striche-Limit). Kartenset bleibt im Tab Deck und gilt für beide. Rich Cards
+(Titel/Beschreibung) müssen in den Buckets sichtbar sein. Mockup V3 (Delia) in Arbeit.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
