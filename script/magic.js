@@ -55,6 +55,7 @@ const gMagic = {
     pick: null,          // picked by click or key: {id, grab, target}
     renew: null,         // interval that renews the hold
     pickIdle: null,      // timer: the pick lets go after gMagicPickIdleMs without an action
+    renderKey: '',       // what the table shows now (renderMagic builds it again only when this changes)
     results: null,       // the answer of the last own "Finish round": {write, list} (until the server has last_result)
     resultsClosed: '',   // the results shown folded (their key), per page
     zoom: magicStoredZoom(),
@@ -362,6 +363,16 @@ function renderMagic() {
     const parts = magicSkeleton();
     if (parts === null || !gMagic.on) return;
     if (gMagic.items === null || gMagic.state === null) return; // first load: nothing half-built
+    // only when something it shows changed: every dao load (pulls, heartbeats, own writes) calls this, and building the
+    // table again would replace the elements under the pointer, the focus and a drag for nothing
+    const json = gMagic.json || {};
+    const key = JSON.stringify([gMagic.state, gMagic.items, [...gMagic.pending].map(([id, e]) => [id, e.bucket]),
+        gMagic.pick !== null ? gMagic.pick.id : null, gMagic.drag !== null && gMagic.drag.on ? gMagic.drag.id : null,
+        gMagic.zoom, typeof gDeck === 'object' && gDeck !== null ? gDeck.rev : null, magicIsPlayer(), gMagic.results,
+        gMagic.resultsClosed, MAGIC_NARROW.matches, json.anonymous_mode,
+        (Array.isArray(json.players) ? json.players : []).concat(Array.isArray(json.observers) ? json.observers : []).map(p => [p.mkey, p.name])]);
+    if (key === gMagic.renderKey && document.getElementById('magic_body').childElementCount > 0) return;
+    gMagic.renderKey = key;
     const { root, body } = parts;
     const focusedId = document.activeElement instanceof HTMLElement && document.activeElement.closest('#magic .mg-item')
         ? Number(document.activeElement.dataset.id) : null;
