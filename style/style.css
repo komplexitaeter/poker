@@ -7793,7 +7793,10 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .mg-talk .i { width: 13px; height: 13px; }
 .mg-dock { display: flex; flex-direction: column; gap: 8px; }
 .mg-dock small { color: var(--muted); font-size: var(--fs-xs); }
-.mg-finish-btn { width: 100%; }
+.mg-finish-btn { width: 100%; max-width: none; min-height: var(--tap); font-size: var(--fs-m); }
+/* the main action like "New round" (#newroundbtn.primary): accent fill, the outline on hover */
+:is(.mg-finish-btn, .magic-finish .btn).primary:enabled { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: bold; }
+:is(.mg-finish-btn, .magic-finish .btn).primary:enabled:hover { background: transparent; color: var(--accent); }
 .mg-results-x .i { width: 16px; height: 16px; }
 
 /* "Finish round": the question */
@@ -7801,7 +7804,10 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .magic-finish::backdrop { background: var(--scrim-modal); }
 .magic-finish h2 { margin: 0 0 var(--space-2); font-size: var(--fs-l); }
 .magic-finish p { margin: 0 0 var(--space-3); font-size: var(--fs-s); color: var(--muted); }
+.magic-finish { text-align: left; }
 .magic-finish-acts { display: flex; flex-direction: column; gap: var(--space-2); }
+.magic-finish-acts .btn { width: 100%; min-height: var(--tap); font-size: var(--fs-m); }
+.magic-finish-acts .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* phones: one column, the page part scrolls */
 @media (max-width: 799.98px) {
@@ -7812,13 +7818,22 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
     .mg-pile { margin: 0 14px 6px 0; width: 190px; }
     .mg-scale { display: flex; flex-direction: column; gap: 6px; }
     .mg-bucket { flex-direction: row; min-height: 64px; }
-    .mg-bh { flex-direction: column; border-bottom: 0; border-right: 1px dashed var(--line); padding: 6px 8px; justify-content: center; }
+    /* the card at the top of the row (a full bucket is tall: the value stays in view) */
+    .mg-bh { flex-direction: column; border-bottom: 0; border-right: 1px dashed var(--line); padding: 6px 8px; justify-content: flex-start; }
+    /* rich cards: card and count on the left, heading and description on top of the row, the items below them */
+    .mg-bucket.rich { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh bt" "bh drop"; }
+    .mg-bucket.rich .mg-bh { grid-area: bh; }
+    .mg-bucket.rich .mg-bt { grid-area: bt; }
+    .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; }
+    .mg-bucket.rich .mg-drop { grid-area: drop; }
     .mg-cnt { margin: 0; }
     .mg-bucket .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; overflow: visible; }
     .mg-bucket .mg-drop .mg-item, .mg-bucket.ctrl .mg-drop .mg-item { width: calc(50% - 3px); }
     .mg-ctrl-row { height: auto; grid-template-columns: 1fr; }
     .mg-info { display: none; }
 }
+/* large screens: the table reaches down to the bottom (no deck tray in magic mode; the dock stays in the column) */
+@media (min-width: 800px) { html.pk-magic .table { grid-row-end: -1; } }
 /* the column: in the place of the spread (large screens: row 3 of the column; phones: the strip above the dock) */
 .magic-side { grid-area: side; }
 @media (min-width: 800px) { .sidebar > .magic-side { grid-area: 3 / 1; } }
