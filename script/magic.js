@@ -1158,8 +1158,7 @@ function magicFinish(write) {
             gMagic.results = { write, list };
             gMagic.pending.clear();
             renderMagic();
-            const panel = document.getElementById('magic_results');
-            if (panel !== null) panel.scrollIntoView({ block: 'nearest' });
+            // no scrollIntoView: it scrolled the whole page sideways (Andreas); the results sit above "Finish round" anyway
         });
     });
 }

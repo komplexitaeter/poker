@@ -8097,3 +8097,6 @@ html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
     .magic .mg-rail .mg-hs::after { background: linear-gradient(270deg, var(--bg-2), transparent); }
     .magic .mg-rail .mg-hs-arrow { min-height: 44px; }
 }
+
+/* B-169: the page itself never scrolls sideways in magic estimation (only the scale and the strip do) */
+html.pk-magic { overflow-x: clip; }
