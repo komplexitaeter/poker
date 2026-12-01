@@ -41,6 +41,12 @@ const bucket = (page: Page, cardKey: string) => page.locator(`#magic [data-mg-bu
 const edge = (page: Page) => page.locator('#magic .mg-rail');
 
 async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>): Promise<void> {
+  // both ends in view first: with buckets of 170 px the target may lie beyond the visible part of the scale, and a
+  // board update between locating and measuring would detach the element (boundingBox null)
+  await expect(item(page, key)).toBeVisible();
+  await target.scrollIntoViewIfNeeded();
+  await item(page, key).scrollIntoViewIfNeeded();
+  await expect(target).toBeVisible();
   const from = (await item(page, key).boundingBox())!;
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + 20, from.y + 10);
