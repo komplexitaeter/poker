@@ -821,6 +821,7 @@ function store_team_deck($link, string $t, array $deck, array $catalog, bool $se
     $done = $setup_done ? 1 : 0;
     $sql->bind_param('ssssis', $deck['id'], $deck_cards, $deck_controls, $flags, $done, $t);
     $sql->execute();
+    magic_sweep_deck_locked($link, $t, $deck); // B-169: items in buckets that are gone go back to the edge
 }
 
 /*

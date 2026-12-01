@@ -240,6 +240,8 @@ function topic_core_call(callable $core): array
             'item_not_open' => 'not_open',          // B-151: core_item_move()
             'no_single_result' => 'perspectives',   // B-151: core_item_result_set(), core_item_next()
             'invalid_card' => 'card',
+            'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
+            'magic_unfinished' => 'magic_unfinished',   // B-169: update_team.php game_mode=poker with items on the table
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
         topic_fail(null, $e->status, $error);
@@ -401,6 +403,7 @@ function set_topic_item_maturity($link, string $t, int $id, ?int $maturity): voi
 /* deletes an item for good; false if the team has no such item */
 function delete_topic_item($link, string $t, int $id): bool
 {
+    magic_delete_place($link, $t, $id); // B-169: its place in a magic estimation round goes with it
     return topic_items_write($link, $t, "delete from pok_topic_items_tbl where id = ? and team_id = ?",
                              'is', $id, $t)->affected_rows > 0;
 }
@@ -420,6 +423,13 @@ function finish_topic_item($link, string $t, int $id, ?string $card_key, int $au
                                         ,result_card_key = ?, result_auto = ?
                                    where id = ? and team_id = ?",
                       'siis', $card_key, $auto, $id, $t);
+}
+
+/* B-169: 1 = the item reached the stroke limit in the magic estimation round that gave its value */
+function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = ? where id = ? and team_id = ?",
+                      'iis', $needs_talk, $id, $t);
 }
 
 /* a done item is open again (at index $index of the open order); an automatic result is computed again */

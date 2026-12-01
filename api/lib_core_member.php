@@ -31,6 +31,8 @@ function core_card_set(mysqli $link, array $actor, ?string $card_key, bool $play
         $catalog = card_catalog();
         $team = lock_team_deck($link, $t, $catalog);
         if ($team === null) throw new ApiError(403, 'not_a_member'); // team deleted in between
+        // B-169: no card down while the team plays magic estimation (taking a card back is always allowed)
+        if ($card_key !== null) require_poker_mode($link, $t);
         // B-103: only cards of the team's deck or its active control cards; taking the card back is always allowed
         if ($card_key !== null && !deck_allows_card($team['deck'], $card_key, $catalog)) {
             throw new ApiError(400, 'invalid_card', 'card', 'card: not in the card set of the team');
@@ -295,6 +297,7 @@ function core_user_delete(mysqli $link, array $actor): int
     foreach ($sql->get_result()->fetch_all() as $row) $team_ids[] = (string)$row[0];
     $sql->close();
 
+    magic_forget_user($link, $id); // B-169: no hold of a magic estimation round keeps the UID
     foreach (["delete from pok_feedback_tbl where id = ?",
               "delete from pok_roundstat_details_tbl where player_id = ?",
               "delete from pok_survey_votes_tbl where user_id = ?",
