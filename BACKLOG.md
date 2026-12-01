@@ -734,6 +734,9 @@ Offen: gesperrtes Item an der Strich-Grenze – Wert beim Beenden oder offen, we
 und großen Kartensets; anonymer Modus (Männchen ohne Namen? wer zieht, sieht man trotzdem); Presenter-Modus (die
 Fernbedienung ergibt hier keinen Sinn – nur aufgeräumte Ansicht?). Technik: Live-Positionen über poker-msg (mehrere
 Nachrichten/s je ziehender Person, ähnlich Emoji-Würfe) und Sperre je Item auf dem Server – mit Ben/Fred schneiden.
+Entschieden (Andreas, 2026-12-01): Item an der Strich-Grenze bekommt beim Beenden den Wert seines Buckets, bleibt
+markiert; entsperren darf jeder. Anonymer Modus: Männchen ohne Namen, Ziehen und Sperre bleiben sichtbar. Presenter-
+Modus: keine Fernbedienung, nur die aufgeräumte Ansicht. Platz: Mockup V2 mit vielen Items und großem Kartenset (Delia).
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
