@@ -419,3 +419,117 @@ body.poker-preview .poker-veil { display: flex; position: absolute; inset: 0; z-
 /* results with rich cards ("→ 3 serious concerns"): the title keeps some room, the value shortens */
 .list .h { min-width: 8ch; }
 .list .r { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================================================================ V4: the scale in one row */
+/* control cards (both layouts, as on the board since #344): head with the card left, label and count beside it;
+ * as many side by side as fit, rows as high as their content (no fixed height) */
+.ctrl-row { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: minmax(64px, auto); height: auto; }
+.bucket.ctrl .bh { flex: none; width: 124px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+    align-content: center; align-items: center; gap: 2px 8px; padding: 8px; }
+.bucket.ctrl .mc { grid-row: 1 / 3; width: 32px; height: 44px; }
+.bucket.ctrl .bh .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
+.bucket.ctrl .cnt { justify-self: start; align-self: start; }
+.bucket.ctrl .drop { min-width: 0; max-height: 92px; }
+.bucket.ctrl .drop .item { width: 100%; }
+
+/* the bar above the scale: "// scale · 17 values" and the zoom */
+.scale-bar { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+.zoom { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.zoom button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
+.zoom button:last-child { border-right: 0; }
+.zoom button[aria-checked=true] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+body:not(.layout-row) .zoom { display: none; }
+
+/* the wrapper of a sideways scrolling row: soft edges and arrows (with the number of buckets beyond) while there is more */
+.hs { position: relative; min-height: 0; }
+#hsScale { flex: 1; display: flex; }
+#hsScale > .scale { flex: 1; }
+.hs-arrow { display: none; }
+@media (min-width: 861px) {
+    body.layout-row .scale { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity; padding-bottom: 6px; }
+    body.layout-row .scale > .bucket { flex: 1 0 var(--bmin, 116px); min-width: var(--bmin, 116px); scroll-snap-align: start; }
+    /* Fit all: every bucket in view, as narrow as it takes */
+    body.layout-row.zoom-fit .scale > .bucket { flex: 1 1 0; min-width: 0; }
+    body.layout-row.zoom-fit .scale { scroll-snap-type: none; }
+    /* the control cards: one row too */
+    body.layout-row .ctrl-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; height: 76px; }
+    body.layout-row .ctrl-row > .bucket { flex: 1 0 200px; min-height: 0; }
+    body.layout-row.zoom-fit .ctrl-row > .bucket { flex: 1 1 0; min-width: 0; }
+    body.layout-row .bucket.ctrl .drop { max-height: none; overflow: auto; }
+
+    body.layout-row .hs::before, body.layout-row .hs::after { content: ""; position: absolute; top: 0; bottom: 6px; width: 48px; z-index: 3; pointer-events: none;
+        opacity: 0; transition: opacity .2s; }
+    body.layout-row .hs::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+    body.layout-row .hs::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+    body.layout-row .hs.can-l::before, body.layout-row .hs.can-r::after { opacity: 1; }
+    body.layout-row .hs-arrow { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); display: none; align-items: center; gap: 2px;
+        min-height: 56px; padding: 0 6px; border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); border-radius: 8px;
+        box-shadow: var(--shadow); cursor: pointer; font-size: 12px; }
+    body.layout-row .hs-arrow .ch { font-size: 22px; line-height: 1; }
+    body.layout-row .hs-arrow .hn { color: var(--muted); font-variant-numeric: tabular-nums; }
+    body.layout-row .hs-arrow.left { left: 4px; }
+    body.layout-row .hs-arrow.right { right: 4px; }
+    body.layout-row .hs.can-l .hs-arrow.left, body.layout-row .hs.can-r .hs-arrow.right { display: inline-flex; }
+    body.layout-row #hsCtrl .hs-arrow { min-height: 40px; }
+    body.layout-row .hs-arrow:hover, body.layout-row .hs-arrow:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+    /* dragging at the edge: it scrolls – the edge glows */
+    body.layout-row .hs.auto-l::before, body.layout-row .hs.auto-r::after { opacity: 1; width: 64px; }
+    body.layout-row .hs.auto-l::before { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    body.layout-row .hs.auto-r::after { background: linear-gradient(270deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    body.layout-row .hs.auto-l .hs-arrow.left, body.layout-row .hs.auto-r .hs-arrow.right { border-color: var(--accent); color: var(--accent); }
+    /* someone else moves a card to a bucket out of view: the arrow lights up in their colour, with "Ben → 89" */
+    body.layout-row .hs-arrow.ping { display: inline-flex; border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc), var(--shadow); animation: hsping 1.2s ease-out 2; }
+    body.layout-row .hs-arrow.ping::after { content: attr(data-who); position: absolute; bottom: calc(100% + 4px); right: 0; white-space: nowrap; font-size: 11px;
+        background: var(--pc); color: var(--on-c-v5, #1d2027); padding: 1px 6px; border-radius: 3px; }
+    @keyframes hsping { 50% { transform: translateY(-50%) scale(1.08); } }
+
+    /* buckets: the full height, items one below the other; compact only when it really gets full (.crowded) */
+    body.layout-row .scale > .bucket .drop { max-height: none; }
+}
+
+/* narrow buckets (container queries: the bucket's own width decides, CSS only) */
+.bucket { container-type: inline-size; }
+@container (max-width: 104px) {
+    body.layout-row .bucket .bh { flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; }
+    body.layout-row .bucket .bh .cnt { margin: 0; }
+    body.layout-row .bucket .mc { width: 32px; height: 44px; }
+    body.layout-row .bucket .drop { padding: 4px; }
+    body.layout-row .bucket .item { padding: 3px 5px; }
+    body.layout-row .bucket .item .t { display: none; }              /* Fit all: the key only, the title in the tooltip */
+    body.layout-row .bucket .item .k { flex-wrap: wrap; }
+    body.layout-row .scale .bucket.rich .bt { padding: 5px 5px 6px; }
+    body.layout-row .scale .bucket.rich .bt b { font-size: 12px; }
+    body.layout-row .scale .bucket.rich .bt span { font-size: 11px; } /* still there, a bit smaller; very narrow: see below */
+}
+@container (max-width: 64px) {
+    body.layout-row .bucket .bh { padding: 5px 2px; }
+    body.layout-row .bucket .mc { width: 26px; height: 36px; }
+    body.layout-row .bucket .mc svg { inset: 6px 2px 2px; width: calc(100% - 4px); height: calc(100% - 8px); }
+    body.layout-row .bucket .item { padding: 2px 3px; text-align: center; }
+    body.layout-row .bucket .item .k { justify-content: center; }
+    body.layout-row .bucket .item .kp, body.layout-row .bucket .item .tally, body.layout-row .bucket .item .grip { display: none; }  /* just the number: "12" */
+    body.layout-row .scale .bucket.rich .bt b { font-size: 11px; }
+}
+/* rich heads equally high in the row (as on the board) */
+.bucket.rich .bt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3; }
+.bucket.rich .bt span { min-height: calc(3 * 1.3em); }
+@media (max-height: 820px) { .bucket.rich .bt span { min-height: calc(2 * 1.3em); } }
+
+/* very narrow rich buckets: only the heading; the description in the info line under the scale and in the tooltip */
+@container (max-width: 84px) { body.layout-row .scale .bucket.rich .bt span { display: none; } }
+/* narrow control buckets (Fit all with 5 control cards): the card and the count only, the label in the tooltip */
+@container (max-width: 190px) {
+    body.layout-row .bucket.ctrl .bh { width: 52px; grid-template-columns: auto; justify-items: center; padding: 6px 4px; }
+    body.layout-row .bucket.ctrl .mc { grid-row: auto; }
+    body.layout-row .bucket.ctrl .bh .lbl { display: none; }
+    body.layout-row .bucket.ctrl .cnt { justify-self: center; }
+}
+
+@media (max-width: 860px) {
+    .scale-bar, .hs-arrow { display: none !important; }
+    #hsScale { display: block; }
+    .bucket { container-type: normal; }
+    .bucket.rich .bt b, .bucket.rich .bt span { min-height: 0; }
+    .bucket.ctrl .drop { max-height: none; }
+}

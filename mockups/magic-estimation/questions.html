@@ -18,7 +18,7 @@
 </head>
 <body>
 <main>
-<h1>Magic estimation – decisions and open questions (B-169), V3</h1>
+<h1>Magic estimation – decisions and open questions (B-169), V4</h1>
 <p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
 
 <h2>Decided (Andreas, 2026-12-01) – and where to see it</h2>
@@ -46,6 +46,22 @@
     <li class="ok"><b>Phones:</b> drag at the grip ⠿, the page scrolls along; fallback tap an item, then a bucket or a “put on” card.</li>
     <li class="ok"><b>Anonymous</b> (grey meeples, “someone” at the card, reactions from the group) and <b>presenter</b> (clean view, exit bottom left)
         as in V2. <small><a href="./?state=anon">anonymous</a> · <a href="./?state=presenter">presenter</a></small></li>
+</ul>
+
+<h2>V4 (2026-12-01): the scale in one row – for comparison</h2>
+<ul>
+    <li><b>One row, left to right</b> (<code>layout=row</code>): the buckets get narrower down to about 116 px (“Comfortable”), then the scale
+        scrolls sideways. Soft edges and arrows with the number of buckets beyond show that there is more; dragging at the left/right end
+        scrolls along (mock panel “Demo: drag to the far right”). When someone else moves a card to a bucket out of view, the arrow on that
+        side lights up in their colour (“Ben → 89”); my view never scrolls by itself.
+        <small><a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=comfy">Comfortable</a> · <a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=comfy&amp;demo=edge">with the demo</a></small></li>
+    <li><b>Zoom “Fit all” ↔ “Comfortable”</b> above the scale: Fit all keeps every bucket in view; narrow buckets show the item’s key
+        only (very narrow: just the number), the title in the tooltip. <small><a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=fit">Fit all</a></small></li>
+    <li><b>Height:</b> every bucket uses the full height, items one below the other; compact (one line) only when it is really full.</li>
+    <li><b>Control cards:</b> one row too (scrolls sideways when needed); narrow: card and count only, the label in the tooltip.</li>
+    <li><b>Rich cards</b> in narrow buckets: heading always, the description smaller (very narrow: only in the info line under the scale).
+        <small><a href="./?state=live&amp;deck=consent&amp;ctrl=5&amp;zoom=fit">Consent, Fit all</a> · <a href="./?state=live&amp;deck=delegation&amp;ctrl=5&amp;zoom=fit">Delegation, Fit all</a></small></li>
+    <li><b>Phones</b> stay a vertical list. The old layout with several rows for comparison: <a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;layout=wrap">layout=wrap</a>.</li>
 </ul>
 
 <h2>Still open</h2>
