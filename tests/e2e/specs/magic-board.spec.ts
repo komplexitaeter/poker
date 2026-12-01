@@ -41,6 +41,12 @@ const bucket = (page: Page, cardKey: string) => page.locator(`#magic [data-mg-bu
 const edge = (page: Page) => page.locator('#magic .mg-rail');
 
 async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>): Promise<void> {
+  // both ends in view first: with buckets of 170 px the target may lie beyond the visible part of the scale, and a
+  // board update between locating and measuring would detach the element (boundingBox null)
+  await expect(item(page, key)).toBeVisible();
+  await target.scrollIntoViewIfNeeded();
+  await item(page, key).scrollIntoViewIfNeeded();
+  await expect(target).toBeVisible();
   const from = (await item(page, key).boundingBox())!;
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + 20, from.y + 10);
@@ -90,6 +96,10 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   // the buckets: the value cards of the deck on the scale, the control cards in their own section
   await expect(bucket(alice, 'five001')).toBeVisible();
   await expect(alice.locator('#magic .mg-controls .mg-bucket').first()).toBeVisible();
+  // no info line under the scale (Andreas): the full text of a card is the tooltip of its head
+  await expect(alice.locator('#magic_info, #magic .mg-info')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-controls .mg-bucket .mg-bh').first()).toHaveAttribute('title', /\S/);
+  await expect(alice.locator('#magic .mg-banner')).toHaveCount(0); // no line on top of the table either
   await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
   // the letter keys of the deck pick nothing here
   await alice.keyboard.press('KeyQ');
@@ -149,7 +159,8 @@ test('observers do not move items', async ({ browser }) => {
   await olga.locator('#nameinput').fill('Olga');
   await olga.locator('#become_observer_btn').click();
   await expect(olga.locator('html')).toHaveClass(/pk-magic/);
-  await expect(olga.locator('#magic .mg-banner')).toContainText('You are observing');
+  await expect(olga.locator('#magic_side .mg-obs-note')).toContainText('You are observing');
+  await expect(olga.locator('#magic .mg-banner')).toHaveCount(0); // no line on top any more
   await item(olga, 'TIX-1').click();
   await expect(olga.locator('#toast')).toContainText('only players move items');
   await expect(item(olga, 'TIX-1')).not.toHaveClass(/picked/);
@@ -367,4 +378,79 @@ test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: n
   await expect(anon).toHaveAttribute('data-mkey', '');
   await expect(anon.locator('.react, .nudge')).toHaveCount(0);
   await expect(people.locator('.mg-players')).not.toContainText('Bob');
+});
+
+test('a player can be taken off the table at the meeple: the trash can asks first; not at nameless meeples', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Remove');
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  await joinAsPlayer(bob, url, 'Bob');
+  magicMode(t);
+  for (const page of [alice, bob]) {
+    await page.reload();
+    await pageReady(page);
+  }
+  const players = alice.locator('#magic_people .mg-players .mg-who');
+  await expect(players).toHaveCount(2);
+  const me = players.first();
+  const bobMeeple = players.nth(1);
+  await expect(me.locator('.delete')).toHaveAttribute('aria-label', 'Remove yourself from the table');
+  await expect(bobMeeple.locator('.delete')).toHaveAttribute('aria-label', 'Remove Bob from the table');
+  await expect(bobMeeple.locator('.delete')).toHaveCSS('opacity', '0'); // like the other circles: on hover / focus
+  await bobMeeple.hover();
+  await expect(bobMeeple.locator('.delete')).toHaveCSS('opacity', '1');
+  await bobMeeple.locator('.delete').click();
+  await expect(alice.locator('#rm_confirm')).toBeVisible();
+  await expect(alice.locator('#rm_confirm .rm-name')).toHaveText('Bob');
+  await alice.locator('#rm_confirm .rm-cancel').click(); // cancel: nothing happens
+  await expect(players).toHaveCount(2);
+  await bobMeeple.hover();
+  await bobMeeple.locator('.delete').click();
+  await alice.locator('#rm_confirm .rm-ok').click();
+  await expect(players).toHaveCount(1);
+  await expect(bob.locator('#overlay_name_input')).toHaveClass(/visible/); // Bob is off the table (can rejoin)
+
+  // anonymous mode: no trash can at the nameless meeples, the own one keeps it
+  await bob.locator('#become_player_btn').click();
+  await expect(players).toHaveCount(2);
+  sql(`update pok_teams_tbl set anonymous_mode = 1 where id = '${t}'`);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic_people .mg-players .mg-who.mg-anon .delete')).toHaveCount(0);
+  await expect(alice.locator('#magic_people .mg-players .mg-who.is-me .delete')).toHaveCount(1);
+});
+
+test('large screens: the edge is a strip above the scale that scrolls sideways; strip -> bucket -> strip', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Strip', false);
+  await alice.setViewportSize({ width: 1280, height: 800 });
+  for (let i = 4; i <= 14; i++) await addItem(alice, t, `TIX-${i}`, `Item number ${i}`);
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const strip = edge(alice);
+  // above the scale, as wide as the scale
+  const s = (await strip.boundingBox())!;
+  const scale = (await alice.locator('#magic .mg-scale').boundingBox())!;
+  expect(s.y + s.height).toBeLessThanOrEqual(scale.y);
+  expect(Math.abs(s.x - scale.x)).toBeLessThan(40);
+  // one row: 10 open items in backlog order, the rest a stack at the right end
+  const tops = await strip.locator('.mg-drop > .mg-item').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(10);
+  expect(new Set(tops).size).toBe(1);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 14');
+  await expect(strip.locator('.mg-pile-n')).toHaveText('+3 more · backlog order');
+  // sideways: arrows with the number beyond
+  const hs = strip.locator('.mg-hs');
+  await expect(hs).toHaveClass(/can-r/);
+  expect(Number(await hs.locator('.mg-hs-arrow.right .mg-hn').textContent())).toBeGreaterThan(0);
+  await hs.locator('.mg-hs-arrow.right').click();
+  await expect(hs).toHaveClass(/can-l/);
+
+  // strip -> bucket -> strip (back at its backlog place)
+  await strip.locator('.mg-drop').evaluate(el => el.scrollTo({ left: 0, behavior: 'instant' }));
+  await dragTo(alice, 'TIX-2', bucket(alice, 'three01'));
+  await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 13');
+  await dragTo(alice, 'TIX-2', strip);
+  await expect(strip.locator('.mg-drop > .mg-item').nth(1)).toHaveText(/TIX-2/);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 14');
 });
