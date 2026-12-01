@@ -1176,10 +1176,26 @@ function magicFinish(write) {
     });
 }
 
+/* a horizontal trackpad swipe that a scale cannot take any more (at its end, or outside a scale) must not become the
+ * browser's back/forward gesture: CSS overscroll-behavior alone does not stop it everywhere (Safari, repeated swipes) */
+function magicStopSwipeBack(event) {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return; // vertical: the page and the buckets scroll as usual
+    const target = event.target instanceof Element ? event.target : null;
+    const scroller = target !== null ? target.closest('.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop') : null;
+    if (scroller !== null) {
+        const max = scroller.scrollWidth - scroller.clientWidth;
+        const canLeft = scroller.scrollLeft > 0;
+        const canRight = scroller.scrollLeft < max - 1;
+        if ((event.deltaX < 0 && canLeft) || (event.deltaX > 0 && canRight)) return; // it still scrolls itself
+    }
+    event.preventDefault();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('magic');
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
+        root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
         root.addEventListener('pointerover', magicShowInfo);
         root.addEventListener('focusin', magicShowInfo);
