@@ -8100,3 +8100,8 @@ html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
 
 /* B-169: the page itself never scrolls sideways in magic estimation (only the scale and the strip do) */
 html.pk-magic { overflow-x: clip; }
+
+/* B-169 (Andreas): compact buckets put key and title on one line; the strokes sat between them and pushed the title
+ * of moved items to the right. They go to the right end of the line, the titles line up. Fred, minimal. */
+.mg-bucket.crowded .mg-item:has(.mg-tally) { padding-right: 30px; }
+.mg-bucket.crowded .mg-k .mg-tally { position: absolute; right: 6px; top: 50%; translate: 0 -50%; }

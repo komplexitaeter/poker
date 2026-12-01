@@ -941,14 +941,25 @@ function magicRelease(id, grab) {
 }
 
 /* stop moving (Escape, the mode or the role changed): let the item go */
-function magicCancelAll() {
+/* the end of every drag (drop, same bucket, cancel, Esc, 409, pointercancel, lost capture, window blur): the item
+ * under the pointer, the placeholder and the target go, whether the table is built again or not (renderMagic only
+ * builds it when what it shows changed, B-169 render key) */
+function magicCleanDrag(drag) {
     magicStopAutoScroll();
+    if (drag !== null && drag.ghost) drag.ghost.remove();
+    document.querySelectorAll('body > .mg-flyer').forEach(el => el.remove());
+    document.querySelectorAll('#magic .mg-item.lifted').forEach(el => el.classList.remove('lifted'));
+    magicShowTarget(gMagic.pick !== null ? gMagic.pick.target : undefined);
+}
+
+function magicCancelAll() {
     if (gMagic.drag !== null) {
         const drag = gMagic.drag;
         gMagic.drag = null;
-        if (drag.ghost) drag.ghost.remove();
+        magicCleanDrag(drag);
         if (drag.on) magicRelease(drag.id, drag.grab);
     }
+    magicCleanDrag(null);
     if (gMagic.pick !== null) {
         const pick = gMagic.pick;
         gMagic.pick = null;
@@ -1045,6 +1056,7 @@ function magicOnPointerDown(event) {
     // touch: a drag starts at the grip (the rest of the item scrolls the page, a tap picks it, see above)
     const touch = event.pointerType === 'touch';
     const id = Number(itemEl.dataset.id);
+    if (gMagic.drag !== null) magicCancelAll(); // an old drag whose end never came (e.g. released outside the window)
     event.preventDefault(); // no text selection, no scrolling from the grip
     if (!touch) itemEl.focus({ preventScroll: true });
     const rect = itemEl.getBoundingClientRect();
@@ -1081,10 +1093,14 @@ function magicOnPointerMove(event) {
         ghost.style.width = Math.min(drag.w, 240) + 'px';
         document.body.appendChild(ghost);
         drag.ghost = ghost;
+        // the pointer belongs to the table until it is released, also outside the window (pointerup always comes,
+        // or lostpointercapture: magicOnLostCapture)
+        const root = document.getElementById('magic');
+        try { if (root !== null) root.setPointerCapture(drag.pointerId); } catch (e) { /* pointer gone already */ }
         drag.grab.then(ok => {
             if (ok || gMagic.drag !== drag) return;
             gMagic.drag = null; // denied while still dragging: it goes back
-            ghost.remove();
+            magicCleanDrag(drag);
             magicStopRenew();
             renderMagic();
         });
@@ -1117,11 +1133,18 @@ function magicOnPointerUp(event) {
         if (!drag.touch) magicTogglePick(drag.id);
         return;
     }
-    drag.ghost.remove();
-    magicShowTarget(undefined);
     const key = event.type === 'pointercancel' ? undefined : magicBucketAt(event.clientX, event.clientY);
+    magicCleanDrag(drag);
     magicDrop(drag.id, drag.grab, key);
     renderMagic();
+}
+
+/* the capture of a drag got lost without a pointerup (e.g. the element went away): the drag ends, nothing moves */
+function magicOnLostCapture(event) {
+    const drag = gMagic.drag;
+    if (event.target !== event.currentTarget) return; // the implicit capture of a touch moving over to the table
+    if (drag === null || event.pointerId !== drag.pointerId || !drag.on) return;
+    magicCancelAll();
 }
 
 function magicOnKeyDown(event) {
@@ -1193,6 +1216,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('magic');
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
+        root.addEventListener('lostpointercapture', magicOnLostCapture);
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
         root.addEventListener('click', event => {
@@ -1220,6 +1244,10 @@ document.addEventListener('DOMContentLoaded', () => {
         magicFitScale();
     });
     // the page goes to the background: a pick or a drag lets the item go (no hold renewed from a hidden page)
+    // the window loses the focus while dragging (another window, alt-tab): the drag ends, nothing moves
+    window.addEventListener('blur', () => {
+        if (gMagic.drag !== null && gMagic.drag.on) magicCancelAll();
+    });
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();
     });
