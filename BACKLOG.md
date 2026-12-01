@@ -721,6 +721,19 @@ Kontrollkarten als eigene Buckets in einem Extra-Abschnitt. Mockup: `mockups/mag
 Entscheidungen (Andreas, 2026-12-01): Jede Bewegung eines Items von Bucket zu Bucket gibt einen Strich am Item;
 optional eine Höchstzahl an Strichen. Runde starten/beenden wie heute. Items, die beim Beenden noch am Rand liegen,
 bekommen keine Schätzung und bleiben offen.
+Mockup liegt vor (Delia, 2026-12-01, `mockups/magic-estimation/`, offene Fragen in `questions.html`). Antworten
+(Andreas, 2026-12-01):
+- Strich nur, wenn sich der Bucket ändert – auch zurück an den Rand –, das erste Ablegen vom Rand zählt nicht.
+- Wer darf beenden: alle, wie bisher. Beobachter bewegen keine Items.
+- `?` und ☕ als Buckets bleiben (sinnvoll).
+- Items am Rand in Backlog-Reihenfolge; ab einer bestimmten Menge ein Stapel, von dem man oben wegnimmt.
+- Modus in der Board-Konfiguration, bleibt bis zur nächsten Änderung (wie das Kartenset).
+- Handy: Drag & Drop auch dort, soweit machbar (Antippen-dann-Bucket als Rückfall).
+- Live-Bewegung (Männchen an der Karte, Schiebebewegung sichtbar) ist gesetzt.
+Offen: gesperrtes Item an der Strich-Grenze – Wert beim Beenden oder offen, wer entsperrt?; Platz bei vielen Items
+und großen Kartensets; anonymer Modus (Männchen ohne Namen? wer zieht, sieht man trotzdem); Presenter-Modus (die
+Fernbedienung ergibt hier keinen Sinn – nur aufgeräumte Ansicht?). Technik: Live-Positionen über poker-msg (mehrere
+Nachrichten/s je ziehender Person, ähnlich Emoji-Würfe) und Sperre je Item auf dem Server – mit Ben/Fred schneiden.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
