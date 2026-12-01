@@ -8006,7 +8006,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 /* a reaction lands on the name (bottom), not on the head */
 .magic .mg-who.mg-player .react-land { top: calc(100% - 9px); }
 
-/* narrow buckets (Fit all): the end of the key ("…X-11") stays in view, the lock without its words, no strokes */
+/* narrow buckets (Fit all): the lock without its words, no strokes, just the number of the key */
 @container (max-width: 104px) {
     .magic .mg-bucket .mg-k { min-width: 0; }
     .magic .mg-bucket .mg-key { min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -8016,7 +8016,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 @container (max-width: 64px) {
     .magic .mg-bucket .mg-item { padding: 2px 3px; }
     .magic .mg-bucket .mg-tally { display: none; }
-    .magic .mg-bucket .mg-key { display: flex; justify-content: flex-end; flex: 1 1 auto; } /* the end of the key ("…X-11") */
+    .magic .mg-bucket .mg-key { display: flex; justify-content: center; flex: 1 1 auto; } /* just the number, centred ("12") */
     .magic .mg-bucket .mg-kp { display: none; } /* only the number of the key ("12") */
     .magic .mg-bucket .mg-bh { padding: 5px 2px; }
     .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
@@ -8100,6 +8100,100 @@ html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
 
 /* B-169: the page itself never scrolls sideways in magic estimation (only the scale and the strip do) */
 html.pk-magic { overflow-x: clip; }
+
+/* ---------- Magic estimation: the circles at a meeple (Delia, Andreas 2026-12-01: "not over the icon") ----------
+ * Nudge, smiley and trash can sit in one small row right below the name, always in the same three places (nudge left,
+ * smiley in the middle, trash can right; the own meeple only the trash can, in its place on the right). They never
+ * cover a meeple and need no room above the row: the row of people gets lower. Shown as before on hover, focus and
+ * tap (.is-open); the frame reaches around meeple, name and circles. Reactions still land on the name, the nudge
+ * still shakes meeple and name. */
+.magic .mg-people { position: relative; z-index: 6; } /* the circles lie over the edge below while shown */
+.magic .mg-people .mg-who.obs { padding-top: 0; min-width: 0; }
+.magic .mg-people .mg-who.obs.mg-player { min-width: 56px; }
+.magic .mg-people .mg-who.obs :is(.nudge, .react, .delete) { top: calc(100% + var(--obs-circ-gap) + 2px); }
+.magic .mg-people .mg-who.obs .nudge { left: calc(50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap)); }
+.magic .mg-people .mg-who.obs .react { left: calc(50% - var(--obs-circ) / 2); }
+.magic .mg-people .mg-who.obs .delete { left: calc(50% + var(--obs-circ) / 2 + var(--obs-circ-gap)); }
+.magic .mg-people .mg-who.obs:has(.react)::before,
+.magic .mg-people .mg-who.obs:has(> .delete)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--obs-pad));
+    bottom: calc(-1 * (var(--obs-circ) + 2 * var(--obs-circ-gap) + var(--obs-pad)));
+    left: min(-1 * var(--obs-pad), 50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap) - var(--obs-pad));
+    right: min(-1 * var(--obs-pad), 50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap) - var(--obs-pad));
+    border: 1px solid var(--bluish);
+    border-radius: var(--radius-l);
+    background: var(--bg-3);
+    box-shadow: var(--tray-shadow);
+    opacity: 0;
+    pointer-events: none;
+}
+.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; }
+}
+/* the open one lies over its neighbours (rows wrap on phones) */
+.magic .mg-people .mg-who:is(:hover, .is-open, :has(:focus-visible)) { z-index: 2; }
+/* the own meeple has only the trash can (on the right): the frame does not reach out to the left */
+.magic .mg-people .mg-who.obs.is-me:has(> .delete)::before { left: calc(-1 * var(--obs-pad)); }
+
+/* ---------- Magic estimation: no scrollbar under the sideways rows (Delia, Andreas 2026-12-01) ----------
+ * The scale, the edge strip and the control cards scroll sideways with the arrows, the wheel/trackpad, keys and
+ * dragging at the end; their (overlay) scrollbar showed as a dark bar under the buckets. It is hidden on large screens,
+ * the room kept for it (padding-bottom) is gone and the soft edges end with the row. Phones keep their native
+ * scrolling (no arrows there). */
+@media (min-width: 800px) {
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop) { scrollbar-width: none; padding-bottom: 0; }
+    /* the strip as high as its items (Andreas): no room kept below them – only the few px of the stack's layers */
+    .magic .mg-rail { padding-bottom: 4px; }
+    .magic .mg-rail .mg-drop { padding-bottom: 9px; }
+    .magic .mg-rail .mg-pile { display: flex; }
+    .magic .mg-rail .mg-pile > .mg-item { flex: 1; width: auto; }
+    .magic .mg-rail .mg-pile::before, .magic .mg-rail .mg-pile::after { top: 4px; }
+    .magic .mg-rail .mg-pile.deep::after { top: 8px; }
+    .magic .mg-rail .mg-pile-n { bottom: -8px; right: -10px; line-height: 14px; border: 1px solid var(--line); border-radius: 7px; }
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop)::-webkit-scrollbar { display: none; }
+    .magic .mg-hs::before, .magic .mg-hs::after { bottom: 0; }
+    .magic .mg-ctrl-row { height: 78px; }
+}
+
+/* ---------- Magic estimation: room for items (Delia, Andreas 2026-12-01: "get the maximum out of it") ----------
+ * 1. The heads of a row line up by their real content: the scale is a grid, each bucket spans its rows as a subgrid
+ *    (card | heading + description | items), so the dashed lines sit where the tallest head of the row ends – only a
+ *    title: one title line; with descriptions: as many lines as the longest (at most 3). No reserved empty lines.
+ * 2. A space pass over the table: smaller card in the bucket head, tighter paddings and gaps, a lower control row. */
+@media (min-width: 800px) {
+    .magic .mg-scale { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 8px; row-gap: 0; align-content: start; height: 100%; box-sizing: border-box; }
+    .magic .mg-scale:has(.mg-bt) { grid-template-rows: auto auto minmax(0, 1fr); }
+    .magic.mg-zoom-fit .mg-scale { grid-auto-columns: minmax(0, 1fr); }
+    /* a container (container-type) cannot be a subgrid: the bucket's parts are the containers of the narrow-bucket rules */
+    .magic .mg-scale > .mg-bucket { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; container-type: normal; }
+    .magic .mg-scale > .mg-bucket > :is(.mg-bh, .mg-bt, .mg-drop) { container-type: inline-size; min-width: 0; }
+    .magic .mg-scale > .mg-bucket > .mg-bh { flex-wrap: wrap; justify-content: space-between; row-gap: 3px; } /* narrow: the count goes below the card */
+    .magic .mg-scale:has(.mg-bt) > .mg-bucket { grid-row: span 3; }
+    .magic .mg-scale > .mg-bucket > .mg-drop { min-height: 0; }
+    .magic .mg-bucket.rich .mg-bt b, .magic .mg-bucket.rich .mg-bt span { min-height: 0; }
+
+    /* the space pass */
+    .magic { gap: 8px; padding: 8px 8px 10px; }
+    .magic .mg-body, .magic .mg-field, .magic .mg-scale-wrap { gap: 8px; }
+    .magic .mg-bh { gap: 6px; padding: 5px 6px 4px; }
+    .magic .mg-mc { width: 32px; height: 44px; padding-top: 3px; }
+    .magic .mg-mc .mini { width: 24px; height: 29px; }
+    .magic .mg-bucket .mg-drop { padding: 5px; gap: 5px; }
+    .magic .mg-bucket.rich .mg-bt { padding: 4px 7px 5px; }
+    .magic .mg-scale-bar { margin-bottom: -2px; }
+    .magic .mg-controls { gap: 4px; }
+    .magic .mg-ctrl-row { height: 62px; }
+    .magic .mg-bucket.ctrl .mg-bh { padding: 5px 6px; }
+    .magic .mg-bucket.ctrl .mg-mc { width: 28px; height: 38px; }
+    .magic .mg-bucket.ctrl .mg-mc .mini { width: 21px; height: 25px; }
+    .magic .mg-bucket.ctrl .mg-drop { padding: 4px 5px; }
+    .magic .mg-rail { padding-top: 6px; }
+}
 
 /* B-169 (Andreas): compact buckets put key and title on one line; the strokes sat between them and pushed the title
  * of moved items to the right. They go to the right end of the line, the titles line up. Fred, minimal. */
