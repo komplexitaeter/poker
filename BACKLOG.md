@@ -712,7 +712,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-169 Magic Estimation (Silent Estimation)
-Status: neu (Andreas, 2026-12-01). Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
+Status: refined (Andreas, 2026-12-01), Umsetzung nach Plan unten. Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
 Skala von **Buckets** auf dem Tisch, alle ungeschätzten Items am Rand. Alle ziehen Items gleichzeitig vom Rand in einen
 Bucket oder von Bucket zu Bucket. Spieler werden zu kleinen Männchen (Name, Verbindungs-/Abwesenheitsstatus, Emotionen
 bleiben); beim Ziehen hängt das Männchen der ziehenden Person sichtbar an der Karte, die Bewegung ist live zu sehen.
@@ -750,6 +750,27 @@ dieselbe gespeicherte Einstellung – und Striche-Limit). Kartenset bleibt im Ta
 MCP (Andreas, 2026-12-01): Stufe 1 mit dem ersten Livegang – `get_board` zeigt Modus, Buckets, Rand, Striche;
 `play_card` lehnt verständlich ab („move the items in the browser“); `round` (finish/new) wie im Board; `show_board`
 zeigt nur einen Hinweis. Stufe 2 (später, nach Nutzung): Item in Bucket legen per Tool.
+Refinement-Ergebnis (Andreas, 2026-12-01):
+- **Ein Knopf statt Finish + New round:** „Finish round“ fragt nach, was mit den Werten passiert: in die Items
+  zurückschreiben (Items in Wert-Buckets → Done) oder nicht; danach startet direkt die nächste Runde mit den noch
+  offenen Items (Rand + `?`/☕) wieder am Rand, Striche auf 0. Nichts geht „aus Versehen“ verloren.
+- Items auf `?`/☕ bekommen keinen Wert und kommen in der nächsten Runde wieder.
+- Wechsel Magic Estimation → Planning Poker nur, solange keine ungeschriebenen Platzierungen da sind (sonst erst
+  Runde beenden); umgekehrt jederzeit.
+- Strich-Limit mitten in der Runde senken: sofort wirksam (ok). Timer wie heute (Auto-Start mit der neuen Runde).
+- Statistik: Magic-Runden zählen (eigene Kennung) – später, optional.
+- Rich Cards: Titel + gekürzte Beschreibung direkt im Bucket (wie Mockup V3), voller Text bei Hover/Fokus; eigene
+  Kartensets mit Überschriften genauso; schlichte Mini-Karte für alle Sets.
+- Anonymer Modus: Sina prüft vor dem Schreib-Schritt, dass die API nicht verrät, wer zieht (wie B-163).
+Plan (Ben/Fred, 2026-12-01; jeder Schritt einzeln deploybar, bis Schritt 6 für Teams unsichtbar):
+1. DDL + Lesen (`dao.php`-Felder, eigener Endpunkt für den Magic-Zustand) – Ben, S–M
+2. poker-msg: `drag:`-Relay mit eigener Rate, ohne Einzel-Log; geht vor der App live – Ben, M
+3. Kern hinter Flag: grab/drop/release/finish + Schutz der Poker-Pfade (Ben, L); Tisch, Rand/Stapel, Ziehen per
+   Maus/Tastatur (Fred, M–L)
+4. Touch, Männchen-Leiste (anonym), Ergebnis + Rückfrage beim Beenden – Fred/Delia, M
+5. Live-Bewegung der anderen – Fred, L
+6. Game-Tab (Modus wählbar), Presenter ohne Fernbedienung, MCP Stufe 1, Release Note – Fred/Ben, S–M
+7. optional: Statistik – Ben, S
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
