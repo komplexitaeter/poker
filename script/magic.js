@@ -19,6 +19,8 @@
 const MAGIC_RENEW_MS = 5000;     // the hold lasts 15 s on the server; renewed while the item is moved
 const MAGIC_DRAG_PX = 5;         // the pointer moves this far before a press becomes a drag
 const MAGIC_EDGE = '';           // the edge as a bucket key (magic_drop.php: bucket empty)
+// a pick (click / keys) that waits this long without a key or click lets the item go; let, so a test can shorten it
+let gMagicPickIdleMs = 30000;
 
 const gMagic = {
     on: false,
@@ -35,6 +37,7 @@ const gMagic = {
     drag: null,          // a press / drag with the mouse: {id, x, y, on, ghost, dx, dy, target, grab}
     pick: null,          // picked by click or key: {id, grab, target}
     renew: null,         // interval that renews the hold
+    pickIdle: null,      // timer: the pick lets go after gMagicPickIdleMs without an action
     results: null,       // the answer of the last own "Finish round": {write, list}
 };
 
@@ -576,6 +579,7 @@ function magicStartRenew(id) {
             gMagic.renew = null;
             return;
         }
+        if (document.hidden) return; // a hidden page renews nothing (visibilitychange lets the item go)
         fetchWrite(magicUrl('magic_grab.php', id)).catch(() => { /* the next try, or the hold runs out */ });
     }, MAGIC_RENEW_MS);
 }
@@ -583,6 +587,25 @@ function magicStartRenew(id) {
 function magicStopRenew() {
     clearInterval(gMagic.renew);
     gMagic.renew = null;
+}
+
+/* a pick that waits: after gMagicPickIdleMs without a key or click it lets the item go, so nobody blocks it */
+function magicPickActive() {
+    clearTimeout(gMagic.pickIdle);
+    if (gMagic.pick === null) {
+        gMagic.pickIdle = null;
+        return;
+    }
+    const id = gMagic.pick.id;
+    gMagic.pickIdle = setTimeout(() => {
+        gMagic.pickIdle = null;
+        if (gMagic.pick === null || gMagic.pick.id !== id) return;
+        const item = magicItem(id);
+        magicCancelAll();
+        const text = (item !== null ? magicKeyOf(item) : 'The item') + ' was put back – nothing happened for a while.';
+        magicAnnounce(text);
+        showToast(text, 3200);
+    }, gMagicPickIdleMs);
 }
 
 /* put the item into a bucket (MAGIC_EDGE: back to the edge) once the hold is there; shown at once */
@@ -643,6 +666,8 @@ function magicCancelAll() {
         magicRelease(pick.id, pick.grab);
     }
     magicStopRenew();
+    clearTimeout(gMagic.pickIdle);
+    gMagic.pickIdle = null;
     document.documentElement.classList.remove('mg-picking');
     renderMagic();
 }
@@ -662,6 +687,7 @@ function magicTogglePick(id) {
     }
     gMagic.pick = { id, grab: magicGrab(id), target: magicWhere(id) };
     magicStartRenew(id);
+    magicPickActive();
     gMagic.pick.grab.then(ok => {
         if (!ok && gMagic.pick !== null && gMagic.pick.id === id) {
             gMagic.pick = null;
@@ -679,6 +705,7 @@ function magicPutPicked(bucket) {
     const pick = gMagic.pick;
     if (pick === null) return;
     gMagic.pick = null;
+    magicPickActive(); // no pick: the timer stops
     document.documentElement.classList.remove('mg-picking');
     magicDrop(pick.id, pick.grab, bucket);
     renderMagic();
@@ -692,6 +719,7 @@ function magicMovePickTarget(step) {
     if (i < 0) i = 0;
     i = Math.max(0, Math.min(order.length - 1, i + step));
     pick.target = order[i];
+    magicPickActive();
     magicShowTarget(pick.target);
     magicAnnounce(magicBucketLabel(pick.target));
 }
@@ -839,7 +867,7 @@ function magicFinish(write) {
             return;
         }
         response.json().catch(() => null).then(body => {
-            const list = Array.isArray(body) ? body : body !== null && typeof body === 'object' && Array.isArray(body.written) ? body.written : body !== null && typeof body === 'object' && Array.isArray(body.results) ? body.results : [];
+            const list = body !== null && typeof body === 'object' && Array.isArray(body.written) ? body.written : [];
             gMagic.results = { write, list };
             gMagic.pending.clear();
             renderMagic();
@@ -871,6 +899,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.key === 'Escape' && gMagic.on && (gMagic.pick !== null || gMagic.drag !== null)) magicOnKeyDown(event);
     }, true);
     window.addEventListener('resize', () => { if (gMagic.on) magicFitScale(); });
+    // the page goes to the background: a pick or a drag lets the item go (no hold renewed from a hidden page)
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();
+    });
     const dialog = document.getElementById('magic_finish');
     if (dialog !== null) {
         dialog.querySelectorAll('[data-write]').forEach(button => {
