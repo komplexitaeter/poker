@@ -10,7 +10,7 @@
  *                                     409 {error: item_busy | item_locked}
  *   magic_drop.php    t, item, bucket put it into a bucket (card key) or back to the edge (bucket empty)
  *   magic_release.php t, item         let it go (cancelled)
- *   magic_finish.php  t, write=1|0    [{key, title, value, needs_talk}]; afterwards every open item is at the edge again
+ *   magic_finish.php  t, write=1|0    {ok, written: [{item_id, key, title, card_key, value, needs_talk}]}; afterwards every open item is at the edge again
  * A drop shows at once (pending) and stays until a state newer than the drop came in; on 409 it goes back.
  * Not yet (later steps): touch dragging, meeples, live movement of the others, the Game tab, presenter.
  * Output of user data (item keys and titles, names) only via textContent. A classic defer script before script.js:
@@ -513,7 +513,8 @@ function magicResultsEl() {
             lock.appendChild(magicIcon('lock'));
             li.appendChild(lock);
         }
-        const card = entry.value ? cardByKey(entry.value) : undefined;
+        const cardKey = entry.card_key ?? entry.value; // card_key from magic_finish.php (value is the shown text)
+        const card = cardKey ? cardByKey(cardKey) : undefined;
         const value = magicEl('span', 'mg-r' + (card === undefined ? ' open' : ''));
         if (card !== undefined) value.append('→ ', magicMiniValue(card));
         else value.textContent = 'open';
@@ -838,7 +839,7 @@ function magicFinish(write) {
             return;
         }
         response.json().catch(() => null).then(body => {
-            const list = Array.isArray(body) ? body : body !== null && typeof body === 'object' && Array.isArray(body.results) ? body.results : [];
+            const list = Array.isArray(body) ? body : body !== null && typeof body === 'object' && Array.isArray(body.written) ? body.written : body !== null && typeof body === 'object' && Array.isArray(body.results) ? body.results : [];
             gMagic.results = { write, list };
             gMagic.pending.clear();
             renderMagic();
