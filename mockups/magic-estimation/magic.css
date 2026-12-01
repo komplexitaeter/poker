@@ -38,7 +38,11 @@ button { font: inherit; color: inherit; }
 .btn-invite { display: inline-flex; align-items: center; gap: 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); padding: 8px 14px; font-weight: bold; }
 .nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
 .nav span { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
-.nav span.on { color: var(--accent); }
+.nav span.on, .nav-btn.on { color: var(--accent); }
+.nav-btn { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; background: none; border: 0; padding: 0; cursor: pointer; }
+.nav-btn:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.icon-btn { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--text); display: inline-flex; }
+.icon-btn:hover, .nav-btn:hover { color: var(--accent); }
 .nav b { font-weight: normal; color: var(--muted); }
 .btn-mode { background: none; border: 0; cursor: pointer; padding: 4px; }
 
@@ -88,7 +92,8 @@ body { --icon-away: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 .rail .drop { flex: 1; overflow: auto; padding: 2px; border-radius: 8px; }
 .rail .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 8px; }
 .scale-wrap { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.scale { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+/* the columns: as many as fit (fitScale() in magic.js sets --cols), several rows share the height */
+.scale { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, var(--n, 7)), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
 .controls { display: flex; flex-direction: column; gap: 6px; }
 .ctrl-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 118px; }
 
@@ -131,8 +136,8 @@ body.picking .bucket.target, body.picking .rail.target { border-style: solid; bo
 .item.maxed { cursor: not-allowed; border-color: var(--warn); border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); }
 .item.maxed:hover { border-color: var(--warn); }
 .item.maxed .tally { stroke: var(--warn); }
-.item .need { display: flex; align-items: center; gap: 3px; color: var(--warn); font-size: 11px; white-space: nowrap; margin-top: 3px; padding-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); }
-.item .need .i { width: 12px; height: 12px; }
+.item .need { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; color: var(--warn); font-size: 11px; margin-top: 3px; padding-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); }
+.item .need .i { width: 12px; height: 12px; vertical-align: -2px; }
 /* the value after "Finish round" */
 /* a sticker on the top right corner */
 .item .val { position: absolute; top: -7px; right: -6px; min-width: 24px; text-align: center; font-weight: bold; font-size: 12px; line-height: 18px; border-radius: 4px; padding: 0 5px;
@@ -175,6 +180,8 @@ body.is-done .item:hover { border-color: var(--line-strong); }
 .mode-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 8px; color: var(--text); }
 .side-h { margin: 0; font-size: 16px; }
 .side-p { margin: 0; font-size: 13px; color: var(--muted); }
+.side-p a { color: var(--accent); }
+.side-p b { font-weight: normal; color: var(--text); }
 .prog { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .prog .row { display: flex; justify-content: space-between; gap: 10px; }
 .sec { display: flex; flex-direction: column; gap: 6px; }
@@ -211,7 +218,7 @@ body.is-done .item:hover { border-color: var(--line-strong); }
 /* ---------- narrow (phones, small tablets): one column, page scrolls ---------- */
 @media (max-width: 860px) {
     body { height: auto; overflow: auto; --rail-w: auto; }
-    .head .btn-invite, .head .team, .nav span:not(.on), .nav .hide-sm { display: none; }
+    .head .btn-invite, .head .team, .nav span, .head .hide-sm { display: none; }
     .page { display: block; height: auto; }
     .table { padding: 10px 10px 130px; }
     .people { overflow-x: auto; gap: 10px; min-height: 72px; scrollbar-width: none; }
@@ -260,3 +267,104 @@ body.clean .mock-handle { display: none; }
 .item.picked .carrier { left: auto; right: 4px; top: 2px; }
 .item.picked .carrier .mp { width: 20px; height: 20px; }
 .item.picked .carrier .tag { display: none; }
+
+
+/* ================================================================ V2 */
+@media (max-width: 1400px) and (min-width: 861px) { body { --side-w: 260px; --rail-w: 200px; } }
+@media (min-width: 1800px) { body { --side-w: 320px; --rail-w: 260px; } }
+
+/* a bucket that is still too full when compact: it scrolls, a soft fade at the foot says "more below" */
+.bucket.scrolls .drop { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+
+/* the edge: the next items lie open (backlog order), the rest is a stack – take the top one */
+.pile { position: relative; margin: 4px 0 14px; flex: none; }
+.pile::before, .pile::after { content: ""; position: absolute; left: 6px; right: -6px; height: 100%; top: 5px; z-index: 0;
+    border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg-3); }
+.pile.deep::after { left: 12px; right: -12px; top: 10px; z-index: -1; background: var(--bg-4); }
+.pile > .item { z-index: 1; }
+.pile .item.on-pile { background: var(--bg-2); }
+.pile .item.on-pile .k::after { content: "top of the stack"; margin-left: auto; font-size: 10px; color: var(--muted); }
+.pile-n { position: absolute; right: -6px; bottom: -14px; z-index: 2; font-size: 11px; color: var(--muted); background: var(--bg-2); padding: 0 4px; }
+
+/* the grip: where a finger starts a drag (the rest of the item scrolls the page, a tap picks it) */
+.item .grip { display: none; }
+@media (pointer: coarse), (max-width: 860px) {
+    .item { touch-action: manipulation; }
+    .item .grip { display: inline-block; width: 14px; height: 14px; margin: -2px 0 -2px -3px; flex: none; touch-action: none; cursor: grab;
+        background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 5px; }
+    .rail .item .grip, .bucket .item .grip { width: 16px; height: 16px; }
+}
+
+/* unlock (anyone can, after the talk) */
+.unlock { margin-left: auto; font: inherit; font-size: 11px; color: var(--text); background: var(--bg-2); border: 1px solid var(--warn); border-radius: 3px; padding: 0 6px; cursor: pointer; line-height: 16px; }
+.unlock:hover { background: var(--warn); color: var(--bg); }
+.unlock:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.item.maxed .unlock { pointer-events: auto; }
+.list .unlock { flex: none; }
+.talk { color: var(--warn); display: inline-flex; vertical-align: -2px; }
+.talk .i { width: 13px; height: 13px; }
+
+/* observer: watching only */
+body.observer .item { cursor: default; }
+body.observer .item:hover { border-color: var(--line-strong); }
+.obs-note { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 7px; }
+.obs-note .i { width: 14px; height: 14px; }
+
+/* anonymous: all meeples look alike (no names, no colours); a move still shows a meeple and the lock; reactions without a sender */
+body { --anon: #7d8592; --on-anon: #0c0e12; }
+body.light-theme { --anon: #8e8d85; --on-anon: #fff; }
+.who.anon .nm { display: none; }
+.who.anon { width: 46px; }
+.pool { position: relative; width: 240px; height: 60px; align-self: stretch; }
+.pool .bubble { top: 6px; }
+
+/* "put on": one tap after picking (phones: no scrolling to a bucket) */
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.qb { background: none; border: 1px solid transparent; border-radius: 7px; padding: 2px; cursor: pointer; }
+.qb:hover, .qb:focus-visible { border-color: var(--accent); outline: none; }
+.qb .mc { width: 30px; height: 41px; display: block; }
+.qb .qe { display: flex; align-items: center; justify-content: center; width: 44px; height: 41px; border: 1px dashed var(--line-strong); border-radius: 6px; font-size: 11px; color: var(--muted); }
+
+/* board settings: the menu panel (covers the side bar, like the menus of the board) */
+.panel { position: absolute; top: 48px; right: 0; bottom: 0; width: min(420px, 100vw); background: var(--bg-3); border-left: 1px solid var(--line-strong);
+    box-shadow: -12px 0 30px -12px rgba(0, 0, 0, .6); display: flex; flex-direction: column; z-index: 35; }
+.panel[hidden] { display: none; }
+.p-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.p-head h2 { margin: 0; font-size: 16px; }
+.p-head .x { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--muted); }
+.p-body { flex: 1; overflow: auto; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.p-body h3 { margin: 14px 0 0; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; font-size: 13px; }
+.seg button:last-child { border-right: 0; }
+.seg button b { font-weight: normal; }
+.seg button small { font-size: 11px; color: var(--muted); }
+.seg button[aria-checked=true] { background: color-mix(in srgb, var(--accent) 18%, var(--bg-2)); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg button[aria-checked=true] b { font-weight: bold; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sel { font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 8px; }
+.note { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* presenter mode (like B-114 for observers): only the logo on top, nothing to click there, the way back bottom left */
+.presenter-bar { display: none; }
+body.presenter .head { background: none; border-bottom: 0; pointer-events: none; }
+body.presenter .head > :not(.brand) { display: none; }
+body.presenter .head .brand { border-right: 0; }
+body.presenter .presenter-bar { display: flex; position: fixed; left: 12px; bottom: 12px; z-index: 60; }
+.presenter-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 8px; border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--bg-2); color: var(--muted); cursor: pointer; font-size: 12px; box-shadow: var(--shadow); }
+.presenter-bar button:hover { border-color: var(--accent); color: var(--text); }
+.presenter-bar kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font: 10px/14px var(--font); }
+body.presenter .rail { margin-bottom: 52px; }
+body.presenter.light-theme .head .brand img, body.presenter .head .brand img { height: 26px; }
+
+@media (max-width: 860px) {
+    .panel { top: 48px; position: fixed; }
+    .pool { width: 120px; }
+    .who.anon { width: 40px; }
+    .quick-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+    .pile { margin: 0 14px 6px 0; width: 190px; }
+    .pile .item.on-pile { width: 100%; }
+    .pile-n { right: 0; }
+}
+body.presenter .cfg { display: none; }

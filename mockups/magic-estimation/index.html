@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Agile Poker – magic estimation mockup (B-169)</title>
+<title>Agile Poker – magic estimation mockup V2 (B-169)</title>
 <link rel="icon" href="../../src/favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../style/cards.css?v=7">
-<link rel="stylesheet" href="magic.css?v=1">
+<link rel="stylesheet" href="magic.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -22,6 +22,8 @@
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-present" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M8.5 14v3.5M5.5 17.5h6"/><rect x="17" y="9" width="5" height="7.5" rx="1"/><path d="M18.5 12.75h2"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
     <!-- the little person: a meeple from board games (head, arms, legs), filled with the person's colour -->
     <symbol id="meeple" viewBox="0 0 24 24"><path d="M12 2.4a3.7 3.7 0 0 1 3.7 3.7c0 1.15-.5 2.15-1.35 2.85 3 .5 6.4 1.75 6.4 3.75 0 1.15-1.6 1.55-3.35 1.45l2.3 5.85c.3.8-.3 1.6-1.15 1.6h-3.6L12 17.2l-2.95 4.4h-3.6c-.85 0-1.45-.8-1.15-1.6l2.3-5.85c-1.75.1-3.35-.3-3.35-1.45 0-2 3.4-3.25 6.4-3.75A3.7 3.7 0 0 1 12 2.4z"/></symbol>
@@ -31,10 +33,11 @@
     <span class="brand"><img id="brand" src="../../src/brand_dark.svg" alt="Komplexitäter"></span>
     <span class="team">Team Example</span>
     <span class="btn-invite"><svg class="i"><use href="#i-share"/></svg>Invite</span>
+    <button class="icon-btn hide-sm" id="btnPresenter" aria-label="Presenter mode: a clean view of the table to share" title="Presenter mode: a clean view of the table to share"><svg class="i"><use href="#i-present"/></svg></button>
     <nav class="nav" aria-label="Menu">
         <span><svg class="i"><use href="#i-list"/></svg><b>:</b>topics</span>
         <span><svg class="i"><use href="#i-watch"/></svg><b>:</b>timer</span>
-        <span class="on"><svg class="i"><use href="#i-board"/></svg><b>:</b>board</span>
+        <button class="nav-btn" id="navBoard" aria-controls="panel"><svg class="i"><use href="#i-board"/></svg><b>:</b>board</button>
         <span><svg class="i"><use href="#i-user"/></svg><b>:</b>you</span>
         <span class="hide-sm"><svg class="i"><use href="#i-chat"/></svg><b>:</b>feedback</span>
         <button class="btn-mode" id="btnMode" aria-label="Light / dark"><svg class="i"><use href="#i-moon"/></svg></button>
@@ -60,7 +63,11 @@
         </div>
     </main>
     <aside class="sidebar" id="sidebar" aria-label="Round"></aside>
+    <section class="panel" id="panel" aria-labelledby="pTitle" hidden></section>
 </div>
+
+<!-- presenter mode: like the board (B-114) – only the logo on top, the way back at the bottom left; no remote here -->
+<div class="presenter-bar"><button id="presenterExit"><svg class="i"><use href="#i-x"/></svg><span>Exit presenter mode</span><kbd>esc</kbd></button></div>
 
 <div class="fly" id="fly" aria-hidden="true"></div>
 <div class="sr-only" id="live" aria-live="polite"></div>
@@ -69,13 +76,19 @@
 <!-- mockup handle (not part of the app): key M -->
 <button class="mock-handle" id="mockHandle" aria-expanded="false" aria-controls="mockPanel" title="Mockup states (key M)">mock (M)</button>
 <div class="mock-panel" id="mockPanel" role="dialog" aria-label="Mockup states" hidden>
-    <div class="mp-row"><span>State</span><span class="grp" data-m="state"><button data-val="start">start</button><button data-val="live">live</button><button data-val="done">done</button></span></div>
+    <div class="mp-row"><span>State</span><span class="grp" data-m="state"><button data-val="start">start</button><button data-val="live">live</button><button data-val="many">many (32)</button><button data-val="done">done</button></span></div>
+    <div class="mp-row"><span>Deck</span><span class="grp" data-m="deck"><button data-val="short">1–21</button><button data-val="full">Fibonacci 0–∞</button></span></div>
+    <div class="mp-row"><span>Limit</span><span class="grp" data-m="max"><button data-val="off">no limit</button><button data-val="3">3</button><button data-val="5">5</button></span></div>
+    <div class="mp-row"><span>Me</span><span class="grp" data-m="role"><button data-val="player">player</button><button data-val="observer">observer</button></span></div>
+    <div class="mp-row"><span>Names</span><span class="grp" data-m="anon"><button data-val="off">shown</button><button data-val="on">anonymous</button></span></div>
+    <div class="mp-row"><span>View</span><span class="grp" data-m="presenter"><button data-val="off">board</button><button data-val="on">presenter</button></span></div>
+    <div class="mp-row"><span>Panel</span><span class="grp" data-m="panel"><button data-val="none">closed</button><button data-val="settings">board settings</button></span></div>
     <div class="mp-row"><span>Others</span><span class="grp" data-m="sim"><button data-val="on">moving</button><button data-val="off">still</button></span></div>
     <div class="mp-row"><span>Mode</span><span class="grp" data-m="mode"><button data-val="dark">dark</button><button data-val="light">light</button></span></div>
-    <p class="mp-foot">Drag with mouse or finger, or click an item and then a bucket. Keys: Tab to an item, Enter, ← →, Enter (Esc cancels).</p>
+    <p class="mp-foot">Drag with the mouse, with a finger at the grip ⠿, or click/tap an item and then a bucket. Keys: Tab to an item, Enter, ← →, Enter (Esc cancels).</p>
     <p class="mp-foot"><a href="../">all mockups</a> · <a href="questions.html">open questions</a> · <a href="#" id="mpLink">link to this state</a></p>
 </div>
 
-<script src="magic.js?v=1"></script>
+<script src="magic.js?v=2"></script>
 </body>
 </html>
