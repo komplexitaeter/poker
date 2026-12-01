@@ -56,8 +56,9 @@ function magic_state(mysqli $link, string $t, string $uid): array
 {
     $settings = magic_settings($link, $t);
     $state = ['game_mode' => $settings['game_mode'], 'magic_rev' => $settings['magic_rev'],
-              'stroke_limit' => $settings['stroke_limit'], 'places' => []];
+              'stroke_limit' => $settings['stroke_limit'], 'places' => [], 'last_result' => null];
     if ($settings['game_mode'] !== GAME_MODE_MAGIC) return $state;
+    $state['last_result'] = magic_last_result($link, $t, $settings['anonymous_mode'] === 1);
 
     $limit = $settings['stroke_limit'];
     $anonymous = $settings['anonymous_mode'] === 1;
@@ -95,6 +96,59 @@ function magic_state(mysqli $link, string $t, string $uid): array
     usort($places, fn($a, $b) => $a['item_id'] <=> $b['item_id']); // no hint at the order of the moves
     $state['places'] = $places;
     return $state;
+}
+
+/*
+ * B-169 step 4: the result of the last "Finish round" of team $t for magic_state() (every board shows it), null if
+ * none (or the column is missing): {by: {mkey, name} | null, write: bool, written: [{item_id, key, title, card_key,
+ * value, needs_talk}], at: ISO 8601 UTC}. by = who finished: only in the mode with names (not stored in anonymous
+ * mode, not shown while the team is anonymous now) and while the person is still in the team.
+ */
+function magic_last_result(mysqli $link, string $t, bool $anonymous): ?array
+{
+    try {
+        $sql = $link->prepare("select magic_last_result from pok_teams_tbl where id = ?");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $row = $sql->get_result()->fetch_row();
+        $sql->close();
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+        return null;
+    }
+    $data = ($row === null || $row[0] === null) ? null : json_decode((string)$row[0], true);
+    if (!is_array($data)) return null;
+    $by = null;
+    $mkey = $data['by_mkey'] ?? null;
+    if (!$anonymous && is_int($mkey)) {
+        $sql = $link->prepare("select name from pok_players_tbl where team_id = ? and mkey = ?");
+        $sql->bind_param('si', $t, $mkey);
+        $sql->execute();
+        $player = $sql->get_result()->fetch_row();
+        $sql->close();
+        if ($player !== null) $by = ['mkey' => (string)$mkey, 'name' => (string)$player[0]];
+    }
+    return ['by' => $by, 'write' => (bool)($data['write'] ?? false), 'written' => array_values((array)($data['written'] ?? [])),
+            'at' => iso_utc($data['at'] ?? null)];
+}
+
+/* stores (array) or clears (null, only if set) the last result of team $t; missing column: nothing (not kept) */
+function magic_store_last_result(mysqli $link, string $t, ?array $result): void
+{
+    try {
+        if ($result === null) {
+            $sql = $link->prepare("update pok_teams_tbl set magic_last_result = null where id = ? and magic_last_result is not null");
+            $sql->bind_param('s', $t);
+        } else {
+            $json = json_encode($result, JSON_UNESCAPED_UNICODE);
+            $sql = $link->prepare("update pok_teams_tbl set magic_last_result = ? where id = ?");
+            $sql->bind_param('ss', $json, $t);
+        }
+        $sql->execute();
+        $sql->close();
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
 }
 
 /* the rows of magic_state(): places of the open items of team $t, held/mine for $uid, mkey of an active holder */
@@ -316,6 +370,7 @@ function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): 
         $sql->bind_param('siiis', $bucket, $strokes, $moved_flag, $id, $t);
         $sql->execute();
         $sql->close();
+        magic_store_last_result($link, $t, null); // step 4: the next round has begun, the last result goes away
         bump_magic_rev($link, $t);
         return ['strokes' => $strokes, 'locked' => magic_is_locked($strokes, $limit)];
     });
@@ -355,7 +410,8 @@ function magic_clear_places(mysqli $link, string $t): void
 function core_magic_finish(mysqli $link, array $actor, bool $write): array
 {
     $t = (string)$actor['team_id'];
-    $result = db_transaction($link, function () use ($link, $t, $write): array {
+    $uid = (string)($actor['uid'] ?? '');
+    $result = db_transaction($link, function () use ($link, $t, $uid, $write): array {
         $catalog = card_catalog();
         $team = lock_team_deck($link, $t, $catalog);
         if ($team === null) throw new ApiError(403, 'not_a_member');
@@ -388,6 +444,18 @@ function core_magic_finish(mysqli $link, array $actor, bool $write): array
             }
         }
         magic_clear_places($link, $t);
+        // step 4: the result for every board (magic_state() last_result); who finished only in the mode with names
+        $by_mkey = null;
+        if ($settings['anonymous_mode'] !== 1) {
+            $sql = $link->prepare("select mkey from pok_players_tbl where team_id = ? and id = ?");
+            $sql->bind_param('ss', $t, $uid);
+            $sql->execute();
+            $me = $sql->get_result()->fetch_row();
+            $sql->close();
+            if ($me !== null) $by_mkey = (int)$me[0];
+        }
+        magic_store_last_result($link, $t, ['by_mkey' => $by_mkey, 'write' => $write ? 1 : 0, 'written' => $written,
+                                            'at' => time()]);
         bump_magic_rev($link, $t);
         restart_timer_for_auto_modes($link, $t, [TIMER_AUTO_NEW_ROUND]);
         return ['written' => $written];
@@ -404,6 +472,23 @@ function core_magic_finish(mysqli $link, array $actor, bool $write): array
  * Returns whether anything changed (magic_rev + 1 then).
  */
 function magic_settings_patch_locked(mysqli $link, string $t, ?string $mode, bool $set_limit, ?int $limit): bool
+{
+    try {
+        return magic_settings_patch_inner($link, $t, $mode, $set_limit, $limit);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+        throw magic_unavailable($e); // half applied DDL: the transaction is rolled back
+    }
+}
+
+/* 409 magic_unavailable: the schema of magic estimation is missing (DDL not or only partly applied); logged */
+function magic_unavailable(mysqli_sql_exception $e): ApiError
+{
+    error_log('poker magic: schema missing: ' . $e->getMessage());
+    return new ApiError(409, 'magic_unavailable', null, 'Magic Estimation is not available on this server yet.');
+}
+
+function magic_settings_patch_inner(mysqli $link, string $t, ?string $mode, bool $set_limit, ?int $limit): bool
 {
     $settings = magic_settings($link, $t);
     $changed = false;
@@ -424,6 +509,7 @@ function magic_settings_patch_locked(mysqli $link, string $t, ?string $mode, boo
             start_new_round($link, $t);
         }
         magic_clear_places($link, $t);
+        magic_store_last_result($link, $t, null);
         $sql = $link->prepare("update pok_teams_tbl set game_mode = ? where id = ?");
         $sql->bind_param('ss', $mode, $t);
         $sql->execute();
@@ -511,6 +597,7 @@ function magic_core_call(callable $core): array
         }
         topic_fail(null, $e->status, $e->error, $e->param === null ? [] : ['param' => $e->param]);
     } catch (mysqli_sql_exception $e) {
+        if (is_missing_schema_error($e)) topic_fail(null, 409, magic_unavailable($e)->error);
         if (!is_retryable_db_error($e)) throw $e;
         error_log('poker api: transaction given up after retries (' . $e->getCode() . '): ' . $e->getMessage());
         http_response_code(503);
