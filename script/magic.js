@@ -58,7 +58,6 @@ const gMagic = {
     results: null,       // the answer of the last own "Finish round": {write, list} (until the server has last_result)
     resultsClosed: '',   // the results shown folded (their key), per page
     zoom: magicStoredZoom(),
-    edgeOpen: 6,         // how many items lie open at the edge (measured, magicMeasureEdge)
     auto: null,          // auto-scroll while dragging: {timer, x, y}
     tap: null,           // a touch on the table that may become a tap: {id, bucket, x, y, pointerId, at}
 };
@@ -300,25 +299,12 @@ function magicItemEl(item, opt = {}) {
     return el;
 }
 
-/* how many items lie open at the edge; the rest is a stack. Measured after each render (magicMeasureEdge) */
+/* how many items lie open at the edge; the rest is a stack (only its top item can be taken, backlog order).
+ * Large screens: the edge is a strip above the scale that scrolls sideways (like the scale): MAGIC_EDGE_OPEN items to
+ * choose from, the stack at its right end keeps a long backlog out of the way (Andreas: take from the top). */
+const MAGIC_EDGE_OPEN = 10;
 function magicOpenAtEdge() {
-    return MAGIC_NARROW.matches ? 4 : gMagic.edgeOpen;
-}
-
-/* as many open items at the edge as fit its height (with room for the stack below them); true when it changed */
-function magicMeasureEdge() {
-    if (MAGIC_NARROW.matches) return false;
-    const drop = document.querySelector('#magic .mg-rail .mg-drop');
-    if (drop === null || drop.clientHeight === 0) return false;
-    const items = Array.from(drop.querySelectorAll(':scope > .mg-item'));
-    if (items.length === 0) return false;
-    const gap = 6;
-    const h = items.reduce((sum, el) => sum + el.offsetHeight, 0) / items.length + gap;
-    const pileRoom = h + 22; // the stack: one item, its edges and "+n below"
-    const fit = Math.max(2, Math.floor((drop.clientHeight - 8 - pileRoom) / h));
-    if (fit === gMagic.edgeOpen) return false;
-    gMagic.edgeOpen = fit;
-    return true;
+    return MAGIC_NARROW.matches ? 4 : MAGIC_EDGE_OPEN;
 }
 
 function magicBucketEl(card, ctrl, ids) {
@@ -332,12 +318,12 @@ function magicBucketEl(card, ctrl, ids) {
     bh.appendChild(magicMiniCard(card));
     if (ctrl) bh.appendChild(magicEl('span', 'mg-lbl', card.heading || cardName(card)));
     bh.appendChild(magicEl('span', 'mg-cnt' + (n ? '' : ' zero'), String(n)));
-    if (info) bh.dataset.info = info;
+    if (info) bh.title = info; // the full text of the card as a tooltip (no info line, Andreas)
     section.appendChild(bh);
     if (rich) {
-        // rich cards: heading and, as far as there is room, the description; the full text in the info line
+        // rich cards: heading and, as far as there is room, the description; the full text as the tooltip
         const bt = magicEl('div', 'mg-bt');
-        bt.dataset.info = info;
+        bt.title = info;
         if (card.heading) bt.appendChild(magicEl('b', null, card.heading));
         if (card.info) bt.appendChild(magicEl('span', null, card.info));
         section.appendChild(bt);
@@ -372,7 +358,7 @@ function magicSkeleton() {
     return { root, body };
 }
 
-function renderMagic(measured = false) {
+function renderMagic() {
     const parts = magicSkeleton();
     if (parts === null || !gMagic.on) return;
     if (gMagic.items === null || gMagic.state === null) return; // first load: nothing half-built
@@ -400,26 +386,16 @@ function renderMagic(measured = false) {
 
     const { values, controls } = magicBuckets();
     const isPlayer = magicIsPlayer();
-    const limit = gMagic.state.stroke_limit;
 
-    // the line on top
-    const banner = magicEl('p', 'mg-banner');
-    banner.setAttribute('role', 'status');
-    banner.append(magicEl('b', null, 'Silent round'), ' · talk when it’s finished. Moving an item to another bucket adds a stroke ',
-        magicTally(1, false), limit !== null ? ' – at ' + limit + ' it stays put until the end.' : '.');
-    if (!isPlayer) {
-        const note = magicEl('span', 'mg-obs-note');
-        note.append(magicIcon('eye'), 'You are observing – the players move the items.');
-        banner.append(' ', note);
-    }
-
+    // no line on top (Andreas: room for the table); observers get a calm note in the column (renderMagicSide)
     // the edge: the next items open, the rest a stack (take the top one)
     const edgeIds = byBucket.get(MAGIC_EDGE);
     const rail = magicEl('section', 'mg-rail');
     rail.dataset.mgBucket = MAGIC_EDGE;
     rail.setAttribute('aria-label', 'Not estimated: ' + edgeIds.length + (edgeIds.length === 1 ? ' item' : ' items'));
     rail.appendChild(magicEl('h2', 'mg-sl', 'not estimated · ' + edgeIds.length));
-    const railDrop = magicEl('div', 'mg-drop');
+    const railDrop = magicEl('div', 'mg-drop mg-hs-sc'); // large screens: a strip that scrolls sideways
+    railDrop.dataset.mgRow = 'edge';
     const nOpen = magicOpenAtEdge();
     const edgeItems = edgeIds.map(id => magicItem(id));
     if (edgeItems.length === 0) {
@@ -432,10 +408,10 @@ function renderMagic(measured = false) {
         const rest = edgeItems.slice(nOpen);
         const pile = magicEl('div', 'mg-pile' + (rest.length > 2 ? ' deep' : ''));
         pile.appendChild(magicItemEl(rest[0], { pile: true }));
-        pile.appendChild(magicEl('span', 'mg-pile-n', '+' + (rest.length - 1) + ' below · backlog order'));
+        pile.appendChild(magicEl('span', 'mg-pile-n', '+' + (rest.length - 1) + ' more \u00b7 backlog order'));
         railDrop.appendChild(pile);
     }
-    rail.appendChild(railDrop);
+    rail.appendChild(magicHs(railDrop, 'items not estimated'));
 
     // the scale: one row, left to right; it scrolls sideways when the buckets do not fit (arrows, magicUpdateHs)
     const scale = magicEl('section', 'mg-scale mg-hs-sc');
@@ -459,11 +435,6 @@ function renderMagic(measured = false) {
     scaleBar.append(magicEl('h2', 'mg-sl', 'scale \u00b7 ' + values.length + (values.length === 1 ? ' value' : ' values')), zoom);
     const scaleHs = magicHs(scale, 'scale');
 
-    const info = magicEl('p', 'mg-info');
-    info.id = 'magic_info';
-    info.hidden = !values.some(card => card.heading || card.info);
-    info.textContent = 'Point at a card to read what it means.';
-
     const ctrl = magicEl('section', 'mg-controls');
     ctrl.hidden = controls.length === 0;
     ctrl.appendChild(magicEl('h2', 'mg-sl', 'can’t estimate yet'));
@@ -473,7 +444,7 @@ function renderMagic(measured = false) {
     ctrl.appendChild(magicHs(ctrlRow, 'control cards'));
 
     const wrap = magicEl('div', 'mg-scale-wrap');
-    wrap.append(scaleBar, scaleHs, info, ctrl);
+    wrap.append(scaleBar, scaleHs, ctrl);
     const field = magicEl('div', 'mg-field');
     field.append(rail, wrap);
     const live = magicEl('div', 'sr-only');
@@ -482,7 +453,7 @@ function renderMagic(measured = false) {
     const oldLive = document.getElementById('magic_live');
     if (oldLive !== null) live.textContent = oldLive.textContent;
 
-    body.replaceChildren(banner, field, live);
+    body.replaceChildren(field, live);
     root.classList.toggle('mg-observer', !isPlayer);
     root.classList.toggle('mg-zoom-fit', gMagic.zoom === 'fit');
     root.classList.toggle('mg-zoom-comfy', gMagic.zoom !== 'fit');
@@ -504,7 +475,6 @@ function renderMagic(measured = false) {
         if (el !== null) el.focus({ preventScroll: true });
     }
     renderMagicSide(byBucket, values);
-    if (!measured && magicMeasureEdge()) renderMagic(true); // once more with the measured number of open items
 }
 
 /* a sideways scrolling row with its arrows ("‹ 3": three buckets beyond; a click scrolls on) */
@@ -740,7 +710,13 @@ function renderMagicSide(byBucket, values) {
     const head = magicEl('div', 'mg-sec');
     head.append(magicEl('span', 'mg-mode-tag', '✦ magic estimation'),
         magicEl('p', 'mg-side-p', 'Everyone sorts the items onto the scale at the same time. The value of the bucket becomes the estimate.'));
-    kids.push(head);
+    if (!magicIsPlayer()) { // observers: a calm note here (a click on an item says it again, magicWhyNot)
+        const note = magicEl('p', 'mg-obs-note');
+        note.append(magicIcon('eye'), 'You are observing \u2013 the players move the items.');
+        kids.push(head, note); // its own line: on phones the head is hidden
+    } else {
+        kids.push(head);
+    }
 
     const prog = magicEl('div', 'mg-prog');
     const row = magicEl('div', 'mg-row');
@@ -1160,19 +1136,6 @@ function magicOnKeyDown(event) {
     }
 }
 
-/* the info line under the scale: the full text of the card under the pointer or the focus */
-function magicShowInfo(event) {
-    const line = document.getElementById('magic_info');
-    if (line === null || line.hidden) return;
-    const target = event.target instanceof Element ? event.target : null;
-    let source = target !== null ? target.closest('#magic [data-info]') : null;
-    if (source === null && target !== null && event.type === 'focusin') {
-        const bucket = target.closest('#magic .mg-bucket');
-        source = bucket !== null ? bucket.querySelector('[data-info]') : null;
-    }
-    if (source !== null) line.textContent = source.dataset.info;
-}
-
 /* ---------------------------------------------------------------- finish the round */
 
 function openMagicFinish() {
@@ -1222,8 +1185,6 @@ document.addEventListener('DOMContentLoaded', () => {
         root.addEventListener('pointerdown', magicOnPointerDown);
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
-        root.addEventListener('pointerover', magicShowInfo);
-        root.addEventListener('focusin', magicShowInfo);
         root.addEventListener('click', event => {
             if (!(event.target instanceof Element)) return;
             const zoom = event.target.closest('#magic [data-mg-zoom]');
@@ -1247,7 +1208,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', () => {
         if (!gMagic.on) return;
         magicFitScale();
-        if (magicMeasureEdge()) renderMagic(true);
     });
     // the page goes to the background: a pick or a drag lets the item go (no hold renewed from a hidden page)
     document.addEventListener('visibilitychange', () => {

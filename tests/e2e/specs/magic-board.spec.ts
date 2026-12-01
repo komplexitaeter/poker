@@ -90,6 +90,10 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   // the buckets: the value cards of the deck on the scale, the control cards in their own section
   await expect(bucket(alice, 'five001')).toBeVisible();
   await expect(alice.locator('#magic .mg-controls .mg-bucket').first()).toBeVisible();
+  // no info line under the scale (Andreas): the full text of a card is the tooltip of its head
+  await expect(alice.locator('#magic_info, #magic .mg-info')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-controls .mg-bucket .mg-bh').first()).toHaveAttribute('title', /\S/);
+  await expect(alice.locator('#magic .mg-banner')).toHaveCount(0); // no line on top of the table either
   await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
   // the letter keys of the deck pick nothing here
   await alice.keyboard.press('KeyQ');
@@ -149,7 +153,8 @@ test('observers do not move items', async ({ browser }) => {
   await olga.locator('#nameinput').fill('Olga');
   await olga.locator('#become_observer_btn').click();
   await expect(olga.locator('html')).toHaveClass(/pk-magic/);
-  await expect(olga.locator('#magic .mg-banner')).toContainText('You are observing');
+  await expect(olga.locator('#magic_side .mg-obs-note')).toContainText('You are observing');
+  await expect(olga.locator('#magic .mg-banner')).toHaveCount(0); // no line on top any more
   await item(olga, 'TIX-1').click();
   await expect(olga.locator('#toast')).toContainText('only players move items');
   await expect(item(olga, 'TIX-1')).not.toHaveClass(/picked/);
@@ -406,4 +411,40 @@ test('a player can be taken off the table at the meeple: the trash can asks firs
   await pageReady(alice);
   await expect(alice.locator('#magic_people .mg-players .mg-who.mg-anon .delete')).toHaveCount(0);
   await expect(alice.locator('#magic_people .mg-players .mg-who.is-me .delete')).toHaveCount(1);
+});
+
+test('large screens: the edge is a strip above the scale that scrolls sideways; strip -> bucket -> strip', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Strip', false);
+  await alice.setViewportSize({ width: 1280, height: 800 });
+  for (let i = 4; i <= 14; i++) await addItem(alice, t, `TIX-${i}`, `Item number ${i}`);
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const strip = edge(alice);
+  // above the scale, as wide as the scale
+  const s = (await strip.boundingBox())!;
+  const scale = (await alice.locator('#magic .mg-scale').boundingBox())!;
+  expect(s.y + s.height).toBeLessThanOrEqual(scale.y);
+  expect(Math.abs(s.x - scale.x)).toBeLessThan(40);
+  // one row: 10 open items in backlog order, the rest a stack at the right end
+  const tops = await strip.locator('.mg-drop > .mg-item').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(10);
+  expect(new Set(tops).size).toBe(1);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 14');
+  await expect(strip.locator('.mg-pile-n')).toHaveText('+3 more · backlog order');
+  // sideways: arrows with the number beyond
+  const hs = strip.locator('.mg-hs');
+  await expect(hs).toHaveClass(/can-r/);
+  expect(Number(await hs.locator('.mg-hs-arrow.right .mg-hn').textContent())).toBeGreaterThan(0);
+  await hs.locator('.mg-hs-arrow.right').click();
+  await expect(hs).toHaveClass(/can-l/);
+
+  // strip -> bucket -> strip (back at its backlog place)
+  await strip.locator('.mg-drop').evaluate(el => el.scrollTo({ left: 0, behavior: 'instant' }));
+  await dragTo(alice, 'TIX-2', bucket(alice, 'three01'));
+  await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 13');
+  await dragTo(alice, 'TIX-2', strip);
+  await expect(strip.locator('.mg-drop > .mg-item').nth(1)).toHaveText(/TIX-2/);
+  await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 14');
 });
