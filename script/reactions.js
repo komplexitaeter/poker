@@ -241,6 +241,10 @@ function isOwnTarget(to) {
 /* the card (#cbox .c) or the observer (#observers .obs) of a mkey, null when not on the board.
  * B-163: in anonymous mode after the reveal the cards carry handles (dao.php), reactions aim at those */
 function reactHolder(mkey) {
+    // B-169: in magic estimation the meeples (the cards are hidden there)
+    if (typeof magicOn === 'function' && magicOn()) {
+        return Array.from(document.querySelectorAll('#magic_people .obs')).find(li => li.dataset.mkey !== '' && li.dataset.mkey === mkey) ?? null;
+    }
     const card = document.getElementById(mkey);
     if (card !== null && card.matches('#cbox .c')) return card;
     return Array.from(document.querySelectorAll('#observers .obs')).find(li => li.dataset.mkey === mkey) ?? null;
@@ -522,7 +526,7 @@ function onReactKeyRepeat(event) {
     if (!event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target === null) return;
-    if (target.closest('#react_bar button, #cbox .c :is(.nudge, .react), #observers .obs :is(.nudge, .react)') === null) {
+    if (target.closest('#react_bar button, #cbox .c :is(.nudge, .react), #observers .obs :is(.nudge, .react), #magic_people .obs :is(.nudge, .react)') === null) {
         return;
     }
     event.preventDefault();

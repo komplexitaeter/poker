@@ -12,7 +12,12 @@
  *   magic_release.php t, item         let it go (cancelled)
  *   magic_finish.php  t, write=1|0    {ok, written: [{item_id, key, title, card_key, value, needs_talk}]}; afterwards every open item is at the edge again
  * A drop shows at once (pending) and stays until a state newer than the drop came in; on 409 it goes back.
- * Not yet (later steps): touch dragging, meeples, live movement of the others, the Game tab, presenter.
+ * Step 4: the scale in one row (narrower buckets down to about 116 px, then it scrolls sideways: arrows with the number
+ * of buckets beyond, auto-scroll while dragging at its ends; zoom "Comfortable" / "Fit all" per person in localStorage;
+ * phones: a list), touch dragging at the grip, the meeples of the people instead of the cards (reactions and the nudge
+ * aim at them; anonymous mode: grey meeples without names, no order that tells who is who), the results of the last
+ * round for everybody (magic_state.php last_result).
+ * Not yet (later steps): live movement of the others, the Game tab, presenter.
  * Output of user data (item keys and titles, names) only via textContent. A classic defer script before script.js:
  * on the top level it reads nothing of other files. */
 
@@ -21,6 +26,18 @@ const MAGIC_DRAG_PX = 5;         // the pointer moves this far before a press be
 const MAGIC_EDGE = '';           // the edge as a bucket key (magic_drop.php: bucket empty)
 // a pick (click / keys) that waits this long without a key or click lets the item go; let, so a test can shorten it
 let gMagicPickIdleMs = 30000;
+const MAGIC_ZOOM_KEY = 'MAGIC_ZOOM';     // per person (this browser): 'comfy' (start) | 'fit'
+const MAGIC_AUTO_EDGE_PX = 56;           // dragging this close to the end of a row (or the table) scrolls it
+const MAGIC_AUTO_STEP_PX = 12;
+const MAGIC_NARROW = window.matchMedia('(max-width: 799.98px)'); // phones: the scale is a list
+
+function magicStoredZoom() {
+    try {
+        return localStorage.getItem(MAGIC_ZOOM_KEY) === 'fit' ? 'fit' : 'comfy';
+    } catch (e) {
+        return 'comfy';
+    }
+}
 
 const gMagic = {
     on: false,
@@ -38,7 +55,12 @@ const gMagic = {
     pick: null,          // picked by click or key: {id, grab, target}
     renew: null,         // interval that renews the hold
     pickIdle: null,      // timer: the pick lets go after gMagicPickIdleMs without an action
-    results: null,       // the answer of the last own "Finish round": {write, list}
+    results: null,       // the answer of the last own "Finish round": {write, list} (until the server has last_result)
+    resultsClosed: '',   // the results shown folded (their key), per page
+    zoom: magicStoredZoom(),
+    edgeOpen: 6,         // how many items lie open at the edge (measured, magicMeasureEdge)
+    auto: null,          // auto-scroll while dragging: {timer, x, y}
+    tap: null,           // a touch on the table that may become a tap: {id, bucket, x, y, pointerId, at}
 };
 
 function magicOn() {
@@ -94,6 +116,7 @@ function updateMagic(json) {
     const topicsRev = json.topic_items ? json.topic_items.topics_rev : null;
     if (topicsRev !== gMagic.topicsRev || gMagic.items === null) loadMagicItems(topicsRev);
     try {
+        renderMagicPeople(json);
         renderMagic();
     } catch (e) {
         console.log('magic estimation: render failed', e); // never stops the rest of the board update
@@ -258,7 +281,9 @@ function magicItemEl(item, opt = {}) {
         + (locked ? ', needs a talk' : '') + (heldByOther ? ', ' + magicHolderName(place) + ' is moving it' : ''));
 
     const head = magicEl('div', 'mg-k');
-    head.appendChild(magicEl('span', 'mg-key', key));
+    const grip = magicEl('span', 'mg-grip'); // touch: dragging starts here, the rest of the item scrolls the page
+    grip.setAttribute('aria-hidden', 'true');
+    head.append(grip, magicEl('span', 'mg-key', key));
     if (strokes > 0) head.appendChild(magicTally(strokes, limit !== null && strokes === limit - 1));
     el.appendChild(head);
     el.appendChild(magicEl('div', 'mg-t', item.heading));
@@ -270,9 +295,25 @@ function magicItemEl(item, opt = {}) {
     return el;
 }
 
-/* how many items lie open at the edge; the rest is a stack */
+/* how many items lie open at the edge; the rest is a stack. Measured after each render (magicMeasureEdge) */
 function magicOpenAtEdge() {
-    return Math.max(3, Math.floor((window.innerHeight - 330) / 76));
+    return MAGIC_NARROW.matches ? 4 : gMagic.edgeOpen;
+}
+
+/* as many open items at the edge as fit its height (with room for the stack below them); true when it changed */
+function magicMeasureEdge() {
+    if (MAGIC_NARROW.matches) return false;
+    const drop = document.querySelector('#magic .mg-rail .mg-drop');
+    if (drop === null || drop.clientHeight === 0) return false;
+    const items = Array.from(drop.querySelectorAll(':scope > .mg-item'));
+    if (items.length === 0) return false;
+    const gap = 6;
+    const h = items.reduce((sum, el) => sum + el.offsetHeight, 0) / items.length + gap;
+    const pileRoom = h + 22; // the stack: one item, its edges and "+n below"
+    const fit = Math.max(2, Math.floor((drop.clientHeight - 8 - pileRoom) / h));
+    if (fit === gMagic.edgeOpen) return false;
+    gMagic.edgeOpen = fit;
+    return true;
 }
 
 function magicBucketEl(card, ctrl, ids) {
@@ -305,14 +346,37 @@ function magicBucketEl(card, ctrl, ids) {
     return section;
 }
 
-function renderMagic() {
+/* the parts of #magic that stay (the people) and the part that is built again on every render (#magic_body) */
+function magicSkeleton() {
     const root = document.getElementById('magic');
-    if (root === null || !gMagic.on) return;
+    if (root === null) return null;
+    let body = document.getElementById('magic_body');
+    if (body === null) {
+        const people = magicEl('div', 'observers mg-people');
+        people.id = 'magic_people';
+        people.setAttribute('role', 'group');
+        people.setAttribute('aria-label', 'People at the table');
+        const players = magicEl('ul', 'obs-list mg-players');
+        const label = magicEl('h2', 'obs-label mg-obs-label', 'observing');
+        const observers = magicEl('ul', 'obs-list mg-observers');
+        people.append(players, label, observers);
+        body = magicEl('div', 'mg-body');
+        body.id = 'magic_body';
+        root.replaceChildren(people, body);
+    }
+    return { root, body };
+}
+
+function renderMagic(measured = false) {
+    const parts = magicSkeleton();
+    if (parts === null || !gMagic.on) return;
     if (gMagic.items === null || gMagic.state === null) return; // first load: nothing half-built
+    const { root, body } = parts;
     const focusedId = document.activeElement instanceof HTMLElement && document.activeElement.closest('#magic .mg-item')
         ? Number(document.activeElement.dataset.id) : null;
     const scrolls = Array.from(root.querySelectorAll('[data-mg-bucket] .mg-drop, .mg-rail .mg-drop'))
         .map(el => [el.closest('[data-mg-bucket]').dataset.mgBucket, el.scrollTop]);
+    const sideways = Array.from(root.querySelectorAll('.mg-hs-sc')).map(el => [el.dataset.mgRow, el.scrollLeft]);
 
     // the open items by bucket; the edge in backlog order, a bucket in the order the items came in (rank)
     const order = magicOrder();
@@ -368,10 +432,27 @@ function renderMagic() {
     }
     rail.appendChild(railDrop);
 
-    const scale = magicEl('section', 'mg-scale');
+    // the scale: one row, left to right; it scrolls sideways when the buckets do not fit (arrows, magicUpdateHs)
+    const scale = magicEl('section', 'mg-scale mg-hs-sc');
+    scale.dataset.mgRow = 'scale';
     scale.setAttribute('aria-label', 'Scale');
     scale.style.setProperty('--n', String(Math.max(1, values.length)));
     values.forEach(card => scale.appendChild(magicBucketEl(card, false, byBucket.get(card.key))));
+    const scaleBar = magicEl('div', 'mg-scale-bar');
+    const zoom = magicEl('div', 'mg-zoom');
+    zoom.setAttribute('role', 'radiogroup');
+    zoom.setAttribute('aria-label', 'Zoom of the scale');
+    [['comfy', 'Comfortable', 'Wider buckets, scroll sideways'], ['fit', 'Fit all', 'All buckets in view, narrow']].forEach(([value, text, tip]) => {
+        const button = magicEl('button', null, text);
+        button.type = 'button';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', String(gMagic.zoom === value));
+        button.dataset.mgZoom = value;
+        button.title = tip;
+        zoom.appendChild(button);
+    });
+    scaleBar.append(magicEl('h2', 'mg-sl', 'scale \u00b7 ' + values.length + (values.length === 1 ? ' value' : ' values')), zoom);
+    const scaleHs = magicHs(scale, 'scale');
 
     const info = magicEl('p', 'mg-info');
     info.id = 'magic_info';
@@ -381,12 +462,13 @@ function renderMagic() {
     const ctrl = magicEl('section', 'mg-controls');
     ctrl.hidden = controls.length === 0;
     ctrl.appendChild(magicEl('h2', 'mg-sl', 'can’t estimate yet'));
-    const ctrlRow = magicEl('div', 'mg-ctrl-row');
+    const ctrlRow = magicEl('div', 'mg-ctrl-row mg-hs-sc');
+    ctrlRow.dataset.mgRow = 'ctrl';
     controls.forEach(card => ctrlRow.appendChild(magicBucketEl(card, true, byBucket.get(card.key))));
-    ctrl.appendChild(ctrlRow);
+    ctrl.appendChild(magicHs(ctrlRow, 'control cards'));
 
     const wrap = magicEl('div', 'mg-scale-wrap');
-    wrap.append(scale, info, ctrl);
+    wrap.append(scaleBar, scaleHs, info, ctrl);
     const field = magicEl('div', 'mg-field');
     field.append(rail, wrap);
     const live = magicEl('div', 'sr-only');
@@ -395,9 +477,16 @@ function renderMagic() {
     const oldLive = document.getElementById('magic_live');
     if (oldLive !== null) live.textContent = oldLive.textContent;
 
-    root.replaceChildren(banner, field, live);
+    body.replaceChildren(banner, field, live);
     root.classList.toggle('mg-observer', !isPlayer);
+    root.classList.toggle('mg-zoom-fit', gMagic.zoom === 'fit');
+    root.classList.toggle('mg-zoom-comfy', gMagic.zoom !== 'fit');
     document.documentElement.classList.toggle('mg-picking', gMagic.pick !== null);
+    sideways.forEach(([row, left]) => {
+        const el = root.querySelector('.mg-hs-sc[data-mg-row="' + row + '"]');
+        if (el !== null) el.scrollLeft = left;
+    });
+    root.querySelectorAll('.mg-hs-sc').forEach(el => el.addEventListener('scroll', magicUpdateHs, { passive: true }));
     magicFitScale();
     const target = gMagic.drag !== null && gMagic.drag.on ? gMagic.drag.target : gMagic.pick !== null ? gMagic.pick.target : undefined;
     magicShowTarget(target);
@@ -410,25 +499,187 @@ function renderMagic() {
         if (el !== null) el.focus({ preventScroll: true });
     }
     renderMagicSide(byBucket, values);
+    if (!measured && magicMeasureEdge()) renderMagic(true); // once more with the measured number of open items
 }
 
-/* the scale: as many columns as fit (about 96 px each), the rows share the height; a full bucket gets compact */
-function magicFitScale() {
-    const scale = document.querySelector('#magic .mg-scale');
-    if (scale === null) return;
-    const n = scale.children.length;
-    const width = scale.clientWidth;
-    if (width > 0 && n > 0) {
-        const maxCols = Math.max(1, Math.floor((width + 8) / (96 + 8)));
-        const rows = Math.ceil(n / maxCols);
-        scale.style.setProperty('--cols', String(Math.ceil(n / rows)));
+/* a sideways scrolling row with its arrows ("‹ 3": three buckets beyond; a click scrolls on) */
+function magicHs(scroller, what) {
+    const hs = magicEl('div', 'mg-hs');
+    hs.appendChild(scroller);
+    [[-1, 'left'], [1, 'right']].forEach(([dir, side]) => {
+        const arrow = magicEl('button', 'mg-hs-arrow ' + side);
+        arrow.type = 'button';
+        arrow.tabIndex = -1; // the keys move through the buckets anyway; the arrows are for the pointer
+        arrow.dataset.dir = String(dir);
+        arrow.setAttribute('aria-label', 'Scroll the ' + what + ' to the ' + side);
+        const chevron = magicEl('span', 'mg-ch', dir < 0 ? '\u2039' : '\u203a');
+        const n = magicEl('span', 'mg-hn');
+        if (dir < 0) arrow.append(chevron, n); else arrow.append(n, chevron);
+        hs.appendChild(arrow);
+    });
+    return hs;
+}
+
+/* the arrows of the sideways rows: shown while there is more on that side, with the number of buckets beyond */
+function magicUpdateHs() {
+    document.querySelectorAll('#magic .mg-hs').forEach(hs => {
+        const sc = hs.querySelector('.mg-hs-sc');
+        const on = !MAGIC_NARROW.matches;
+        const left = on && sc.scrollLeft > 2;
+        const right = on && sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2;
+        hs.classList.toggle('can-l', left);
+        hs.classList.toggle('can-r', right);
+        const box = sc.getBoundingClientRect();
+        const beyond = side => Array.from(sc.children).filter(b => {
+            const r = b.getBoundingClientRect();
+            return side < 0 ? r.left < box.left - r.width / 2 : r.right > box.right + r.width / 2;
+        }).length;
+        hs.querySelector('.mg-hs-arrow.left .mg-hn').textContent = left ? String(beyond(-1)) : '';
+        hs.querySelector('.mg-hs-arrow.right .mg-hn').textContent = right ? String(beyond(1)) : '';
+    });
+}
+
+function magicSetZoom(zoom) {
+    gMagic.zoom = zoom === 'fit' ? 'fit' : 'comfy';
+    try { localStorage.setItem(MAGIC_ZOOM_KEY, gMagic.zoom); } catch (e) { /* this page only */ }
+    renderMagic();
+}
+
+/* dragging close to the end of a sideways row scrolls it; on phones close to the top / bottom of the table */
+function magicAutoScroll(x, y) {
+    if (gMagic.auto !== null) {
+        gMagic.auto.x = x;
+        gMagic.auto.y = y;
     }
+    const step = magicAutoStep(x, y);
+    document.querySelectorAll('#magic .mg-hs').forEach(hs => hs.classList.remove('auto-l', 'auto-r'));
+    if (step === null) {
+        magicStopAutoScroll();
+        return;
+    }
+    if (step.el.closest('.mg-hs') !== null) step.el.closest('.mg-hs').classList.add(step.dx < 0 ? 'auto-l' : 'auto-r');
+    if (gMagic.auto !== null) return;
+    gMagic.auto = { x, y, timer: setInterval(() => {
+        const auto = gMagic.auto;
+        const now = auto === null ? null : magicAutoStep(auto.x, auto.y);
+        if (now === null || gMagic.drag === null) { magicStopAutoScroll(); return; }
+        now.el.scrollLeft += now.dx;
+        now.el.scrollTop += now.dy;
+        const key = magicBucketAt(auto.x, auto.y);
+        if (key !== gMagic.drag.target) {
+            gMagic.drag.target = key;
+            magicShowTarget(key);
+        }
+        magicUpdateHs();
+    }, 16) };
+}
+
+function magicAutoStep(x, y) {
+    if (!MAGIC_NARROW.matches) {
+        for (const sc of document.querySelectorAll('#magic .mg-hs-sc')) {
+            const r = sc.getBoundingClientRect();
+            if (y < r.top || y > r.bottom || x < r.left - 20 || x > r.right + 20) continue;
+            const dx = x < r.left + MAGIC_AUTO_EDGE_PX ? -MAGIC_AUTO_STEP_PX : x > r.right - MAGIC_AUTO_EDGE_PX ? MAGIC_AUTO_STEP_PX : 0;
+            const can = dx < 0 ? sc.scrollLeft > 0 : sc.scrollLeft + sc.clientWidth < sc.scrollWidth;
+            if (dx !== 0 && can) return { el: sc, dx, dy: 0 };
+        }
+    }
+    const table = document.getElementById('table');
+    if (table !== null && table.scrollHeight > table.clientHeight) {
+        const r = table.getBoundingClientRect();
+        const dy = y < r.top + MAGIC_AUTO_EDGE_PX ? -MAGIC_AUTO_STEP_PX : y > r.bottom - MAGIC_AUTO_EDGE_PX ? MAGIC_AUTO_STEP_PX : 0;
+        if (dy !== 0) return { el: table, dx: 0, dy };
+    }
+    return null;
+}
+
+function magicStopAutoScroll() {
+    if (gMagic.auto !== null) clearInterval(gMagic.auto.timer);
+    gMagic.auto = null;
+    document.querySelectorAll('#magic .mg-hs').forEach(hs => hs.classList.remove('auto-l', 'auto-r'));
+}
+
+/* ---------------------------------------------------------------- the people */
+
+/* the meeples instead of the cards: the players (own first), then the observers. They are holders of the table
+ * interaction like the observers of the poker board (li.obs with data-mkey: nudge, smiley, flights land on them).
+ * Anonymous mode: the other players are grey meeples without a name and without data-mkey (nothing to aim at), in a
+ * neutral order - present before away, nothing else - so the order tells nothing about who is who (Sina). */
+function renderMagicPeople(json) {
+    const parts = magicSkeleton();
+    if (parts === null) return;
+    const anonymous = json.anonymous_mode === 1;
+    const ownMkey = String(json.mkey);
+    const ownCard = String(json.card_mkey ?? json.mkey);
+    let players = (Array.isArray(json.players) ? json.players : []).map(p => ({
+        name: String(p.name), mkey: String(p.mkey), away: p.away === true, viaAi: p.via_ai === true,
+        me: String(p.mkey) === ownCard || String(p.mkey) === ownMkey,
+    }));
+    const me = players.filter(p => p.me);
+    const others = players.filter(p => !p.me);
+    if (anonymous) others.sort((a, b) => Number(a.away) - Number(b.away));
+    players = me.concat(others);
+    const observers = (Array.isArray(json.observers) ? json.observers : []).map(o => ({
+        name: String(o.name), mkey: o.mkey === null || o.mkey === undefined ? '' : String(o.mkey), away: false,
+        viaAi: o.via_ai === true, me: String(o.mkey) === ownMkey,
+    }));
+    let anonIndex = 0;
+    magicSyncPeople(parts.root.querySelector('.mg-players'), players, p => {
+        const hide = anonymous && !p.me;
+        return { key: p.me ? 'me' : hide ? 'a' + anonIndex++ : 'p' + p.mkey, hide };
+    }, true);
+    magicSyncPeople(parts.root.querySelector('.mg-observers'), observers, o => ({ key: o.me ? 'me' : 'o' + (o.mkey || o.name), hide: false }), false);
+    const label = parts.root.querySelector('.mg-obs-label');
+    label.hidden = observers.length === 0;
+}
+
+function magicSyncPeople(list, people, keyOf, isPlayer) {
+    const existing = new Map(Array.from(list.children).map(li => [li.dataset.okey, li]));
+    let next = list.firstElementChild;
+    people.forEach(person => {
+        const { key, hide } = keyOf(person);
+        let li = existing.get(key);
+        if (li === undefined) {
+            li = magicEl('li', 'obs mg-who' + (isPlayer ? ' mg-player' : ''));
+            li.dataset.okey = key;
+            const tag = magicEl('span', 'obs-name');
+            if (isPlayer) {
+                const mp = magicIcon('meeple');
+                mp.setAttribute('class', 'mg-mp');
+                tag.appendChild(mp);
+            }
+            tag.appendChild(magicEl('span', 'mg-nm'));
+            li.appendChild(tag);
+        }
+        existing.delete(key);
+        const name = hide ? '' : person.name;
+        const nm = li.querySelector('.mg-nm');
+        if (nm.textContent !== name) nm.textContent = name;
+        li.dataset.mkey = hide ? '' : person.mkey; // the own one too: a nudge for me shakes it (no circles on it)
+        li.classList.toggle('is-me', person.me);
+        li.classList.toggle('mg-anon', hide);
+        li.classList.toggle('mg-away', person.away);
+        li.classList.toggle('via-ai', person.viaAi && !hide);
+        const tag = li.querySelector('.obs-name');
+        const what = hide ? 'Someone' : person.name;
+        setAttrIfChanged(tag, 'aria-label', what + (person.me ? ' (you)' : '') + (person.away ? ', away' : ''));
+        setAttrIfChanged(tag, 'title', person.away ? what + ' \u2013 away' : hide ? 'Someone' : what);
+        syncReactButton(li, !person.me && !hide && person.mkey !== '', what);
+        if (li !== next) list.insertBefore(li, next);
+        else next = li.nextElementSibling;
+    });
+    existing.forEach(li => li.remove());
+}
+
+/* a full bucket gets compact (one line per item), then it scrolls; the arrows of the rows follow */
+function magicFitScale() {
     document.querySelectorAll('#magic .mg-bucket').forEach(bucket => {
         const drop = bucket.querySelector('.mg-drop');
         bucket.classList.remove('crowded', 'scrolls');
         if (drop.scrollHeight > drop.clientHeight + 2) bucket.classList.add('crowded');
         if (drop.scrollHeight > drop.clientHeight + 2) bucket.classList.add('scrolls');
     });
+    magicUpdateHs();
 }
 
 function magicShowTarget(key) {
@@ -479,6 +730,9 @@ function renderMagicSide(byBucket, values) {
         kids.push(sec);
     }
 
+    const results = magicResultsData();
+    if (results !== null) kids.push(magicResultsEl(results));
+
     const finish = magicEl('button', 'btn primary mg-finish-btn', 'Finish round');
     finish.type = 'button';
     finish.id = 'magic_finish_btn';
@@ -487,27 +741,34 @@ function renderMagicSide(byBucket, values) {
     dock.append(finish, magicEl('small', null, 'Each item gets the value of its bucket. Items at the edge stay open.'));
     kids.push(dock);
 
-    if (gMagic.results !== null) kids.push(magicResultsEl());
     side.replaceChildren(...kids);
 }
 
-function magicResultsEl() {
-    const sec = magicEl('div', 'mg-sec mg-results');
+/* the results of the last round: from magic_state.php (last_result, the same on every board), else the answer of the
+ * own "Finish round" until the state has it. {write, list, key} or null */
+function magicResultsData() {
+    const server = gMagic.state !== null ? gMagic.state.last_result : null;
+    if (server !== null && typeof server === 'object' && server !== undefined) {
+        const list = Array.isArray(server.written) ? server.written : Array.isArray(server.items) ? server.items : [];
+        const write = server.write === true || server.write === 1;
+        const by = server.by !== null && typeof server.by === 'object' && typeof server.by.name === 'string' ? server.by.name : '';
+        return { write, list, by, key: JSON.stringify(server) };
+    }
+    if (gMagic.results === null) return null;
+    return { write: gMagic.results.write, list: gMagic.results.list, by: '', key: JSON.stringify(gMagic.results) };
+}
+
+/* above "Finish round", foldable (folded stays folded for these results on this page) */
+function magicResultsEl(results) {
+    const sec = magicEl('details', 'mg-sec mg-results');
     sec.id = 'magic_results';
-    const head = magicEl('div', 'mg-row');
-    head.appendChild(magicEl('h2', 'mg-sl', gMagic.results.write ? 'last round · written to Topics' : 'last round · not written'));
-    const close = magicEl('button', 'icon-btn mg-results-x');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Close the results');
-    close.appendChild(magicIcon('x'));
-    close.addEventListener('click', () => {
-        gMagic.results = null;
-        renderMagic();
-    });
-    head.appendChild(close);
-    sec.appendChild(head);
+    sec.open = gMagic.resultsClosed !== results.key;
+    sec.addEventListener('toggle', () => { gMagic.resultsClosed = sec.open ? '' : results.key; });
+    const summary = magicEl('summary', 'mg-sl', 'last round' + (results.by ? ' \u00b7 finished by ' + results.by : '')
+        + (results.write ? ' \u00b7 written to Topics' : ' \u00b7 not written') + ' \u00b7 ' + results.list.length);
+    sec.appendChild(summary);
     const list = magicEl('ul', 'mg-list');
-    gMagic.results.list.forEach(entry => {
+    results.list.forEach(entry => {
         const li = magicEl('li', entry.needs_talk ? 'maxed' : '');
         li.append(magicEl('span', 'mg-key', String(entry.key ?? '')), magicEl('span', 'mg-h', String(entry.title ?? '')));
         if (entry.needs_talk) {
@@ -524,7 +785,7 @@ function magicResultsEl() {
         li.appendChild(value);
         list.appendChild(li);
     });
-    if (gMagic.results.list.length === 0) list.appendChild(magicEl('li', 'mg-muted', 'No items were on the scale.'));
+    if (results.list.length === 0) list.appendChild(magicEl('li', 'mg-muted', 'No items were on the scale.'));
     sec.appendChild(list);
     return sec;
 }
@@ -654,6 +915,7 @@ function magicRelease(id, grab) {
 
 /* stop moving (Escape, the mode or the role changed): let the item go */
 function magicCancelAll() {
+    magicStopAutoScroll();
     if (gMagic.drag !== null) {
         const drag = gMagic.drag;
         gMagic.drag = null;
@@ -735,6 +997,15 @@ function magicOnPointerDown(event) {
     const target = event.target instanceof Element ? event.target : null;
     if (target === null) return;
     const itemEl = target.closest('#magic .mg-item');
+    // touch outside the grip: a tap (decided on pointerup, by ids - the table may be built again meanwhile, so the
+    // browser's click can get lost) picks an item or puts the picked one into a bucket; a swipe scrolls
+    if (event.pointerType === 'touch' && target.closest('.mg-grip') === null) {
+        const bucket = target.closest('#magic [data-mg-bucket]');
+        gMagic.tap = { id: itemEl !== null ? Number(itemEl.dataset.id) : null,
+            bucket: bucket !== null ? bucket.dataset.mgBucket : undefined, x: event.clientX, y: event.clientY,
+            pointerId: event.pointerId, at: performance.now() };
+        return;
+    }
     if (itemEl === null) {
         // picked: a press on a bucket (not on an item) puts it there
         const bucket = target.closest('#magic [data-mg-bucket]');
@@ -744,13 +1015,14 @@ function magicOnPointerDown(event) {
         }
         return;
     }
-    if (event.pointerType === 'touch') return; // B-169 step 4: touch dragging; a tap picks (click)
+    // touch: a drag starts at the grip (the rest of the item scrolls the page, a tap picks it, see above)
+    const touch = event.pointerType === 'touch';
     const id = Number(itemEl.dataset.id);
-    event.preventDefault(); // no text selection
-    itemEl.focus({ preventScroll: true });
+    event.preventDefault(); // no text selection, no scrolling from the grip
+    if (!touch) itemEl.focus({ preventScroll: true });
     const rect = itemEl.getBoundingClientRect();
     gMagic.drag = { id, x: event.clientX, y: event.clientY, dx: event.clientX - rect.left, dy: event.clientY - rect.top,
-        w: rect.width, on: false, ghost: null, target: undefined, grab: null, pointerId: event.pointerId };
+        w: rect.width, on: false, ghost: null, target: undefined, grab: null, pointerId: event.pointerId, touch };
 }
 
 function magicOnPointerMove(event) {
@@ -779,7 +1051,7 @@ function magicOnPointerMove(event) {
             ghost.appendChild(copy);
             source.classList.add('lifted');
         }
-        ghost.style.width = drag.w + 'px';
+        ghost.style.width = Math.min(drag.w, 240) + 'px';
         document.body.appendChild(ghost);
         drag.ghost = ghost;
         drag.grab.then(ok => {
@@ -790,20 +1062,32 @@ function magicOnPointerMove(event) {
             renderMagic();
         });
     }
-    drag.ghost.style.transform = 'translate(' + (event.clientX - drag.dx) + 'px, ' + (event.clientY - drag.dy) + 'px) rotate(-1.5deg)';
+    drag.ghost.style.transform = 'translate(' + (event.clientX - Math.min(drag.dx, 200)) + 'px, ' + (event.clientY - drag.dy) + 'px) rotate(-1.5deg)';
     const key = magicBucketAt(event.clientX, event.clientY);
     if (key !== drag.target) {
         drag.target = key;
         magicShowTarget(key);
     }
+    magicAutoScroll(event.clientX, event.clientY);
 }
 
 function magicOnPointerUp(event) {
+    const tap = gMagic.tap;
+    if (tap !== null && event.pointerId === tap.pointerId) {
+        gMagic.tap = null;
+        const still = Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 10 && performance.now() - tap.at < 700;
+        if (event.type === 'pointerup' && still) {
+            if (tap.id !== null) magicTogglePick(tap.id);
+            else if (tap.bucket !== undefined && gMagic.pick !== null) magicPutPicked(tap.bucket);
+        }
+        return;
+    }
     const drag = gMagic.drag;
     if (drag === null || event.pointerId !== drag.pointerId) return;
     gMagic.drag = null;
-    if (!drag.on) { // a click: pick it (or put it back down)
-        magicTogglePick(drag.id);
+    magicStopAutoScroll();
+    if (!drag.on) { // a click: pick it (or put it back down); a tap on the grip: the click event does that
+        if (!drag.touch) magicTogglePick(drag.id);
         return;
     }
     drag.ghost.remove();
@@ -885,10 +1169,16 @@ document.addEventListener('DOMContentLoaded', () => {
         root.addEventListener('pointerover', magicShowInfo);
         root.addEventListener('focusin', magicShowInfo);
         root.addEventListener('click', event => {
-            // touch: a tap picks an item (no dragging yet, step 4), a tap on a bucket puts it there
-            if (!(event.target instanceof Element) || event.pointerType !== 'touch') return;
-            const itemEl = event.target.closest('#magic .mg-item');
-            if (itemEl !== null) magicTogglePick(Number(itemEl.dataset.id));
+            if (!(event.target instanceof Element)) return;
+            const zoom = event.target.closest('#magic [data-mg-zoom]');
+            if (zoom !== null) { magicSetZoom(zoom.dataset.mgZoom); return; }
+            const arrow = event.target.closest('#magic .mg-hs-arrow');
+            if (arrow !== null) {
+                const sc = arrow.closest('.mg-hs').querySelector('.mg-hs-sc');
+                const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                sc.scrollBy({ left: Number(arrow.dataset.dir) * sc.clientWidth * 0.8, behavior });
+                return;
+            }
         });
     }
     document.addEventListener('pointermove', magicOnPointerMove);
@@ -898,7 +1188,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && gMagic.on && (gMagic.pick !== null || gMagic.drag !== null)) magicOnKeyDown(event);
     }, true);
-    window.addEventListener('resize', () => { if (gMagic.on) magicFitScale(); });
+    window.addEventListener('resize', () => {
+        if (!gMagic.on) return;
+        magicFitScale();
+        if (magicMeasureEdge()) renderMagic(true);
+    });
     // the page goes to the background: a pick or a drag lets the item go (no hold renewed from a hidden page)
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();

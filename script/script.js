@@ -1541,7 +1541,7 @@ function observersHeight() {
 
 /* the card (.c) or observer (.obs) a smiley or trash can belongs to; its mkey and name */
 function holderOf(el) {
-    return el.closest('#cbox .c, #observers .obs');
+    return el.closest('#cbox .c, #observers .obs, #magic_people .obs'); // B-169: the meeples of magic estimation
 }
 
 function holderMkey(holder) {
@@ -1579,7 +1579,7 @@ function onHeadClickCapture(event) {
     if (!tapMode()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target === null || target.closest('header.head') === null) return;
-    if (gPop === null && document.querySelector('#cbox .c.is-open, #observers .obs.is-open') === null) return;
+    if (gPop === null && document.querySelector('#cbox .c.is-open, #observers .obs.is-open, #magic_people .obs.is-open') === null) return;
     closePopover(false);
     setOpenHolder(null);
     event.preventDefault();
@@ -1587,7 +1587,7 @@ function onHeadClickCapture(event) {
 }
 
 function setOpenHolder(holder) {
-    document.querySelectorAll('#cbox .c.is-open, #observers .obs.is-open').forEach(el => {
+    document.querySelectorAll('#cbox .c.is-open, #observers .obs.is-open, #magic_people .obs.is-open').forEach(el => {
         if (el !== holder) el.classList.remove('is-open');
     });
     if (holder !== null) holder.classList.add('is-open');
@@ -1685,7 +1685,7 @@ function onTableClick(event) {
     if (target.closest('.tbl-pop') !== null) return;
 
     // the circles
-    const nudge = target.closest('#cbox .c .nudge, #observers .obs .nudge');
+    const nudge = target.closest('#cbox .c .nudge, #observers .obs .nudge, #magic_people .obs .nudge');
     if (nudge !== null) {
         hideTapHint(true);
         closePopover(false);
@@ -1693,7 +1693,7 @@ function onTableClick(event) {
         if (holder !== null) sendReaction(holderMkey(holder), REACT_NUDGE);
         return;
     }
-    const react = target.closest('#cbox .c .react, #observers .obs .react');
+    const react = target.closest('#cbox .c .react, #observers .obs .react, #magic_people .obs .react');
     if (react !== null) {
         hideTapHint(true);
         if (gPop !== null && gPop.opener === react) closePopover(false);
@@ -1770,11 +1770,14 @@ function showTapHint() {
     if (document.querySelector('.overlay.visible, .overlay:not(.hidden)') !== null) return; // name input etc.
     const menu = document.getElementById('menu');
     if (menu !== null && menu.open) return;
-    const card = document.querySelector('#cbox .c:not(.is-me) > .pc, #observers .obs:not(.is-me) .obs-name');
+    // B-169: in magic estimation the meeples (with a smiley; none in anonymous mode)
+    const card = magicOn() ? document.querySelector('#magic_people .obs:has(> .react) .obs-name')
+        : document.querySelector('#cbox .c:not(.is-me) > .pc, #observers .obs:not(.is-me) .obs-name');
     const hint = document.getElementById('tap_hint');
     if (card === null || hint === null) return;
     gTapHintShown = true;
-    hint.querySelector('p').textContent = 'Tap someone\'s card to nudge them, throw an emoji or remove them from the table.';
+    hint.querySelector('p').textContent = magicOn() ? 'Tap someone\'s name to nudge them or throw an emoji.'
+        : 'Tap someone\'s card to nudge them, throw an emoji or remove them from the table.';
     hint.querySelector('.tap-hint-ok').textContent = 'Got it';
     hint.hidden = false;
     placePopover(hint, card);
