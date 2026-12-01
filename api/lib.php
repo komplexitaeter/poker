@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/lib_custom.php'; // B-98 S4: custom sets
 require_once __DIR__ . '/lib_topics.php'; // B-52 S1: topic items
+require_once __DIR__ . '/lib_magic.php'; // B-169: magic estimation
 
 /*
  * B-150: error of a core function (api/lib_core_*.php) or of the v1 router: HTTP status, stable error code (part of
@@ -1668,6 +1669,9 @@ function getDao($t, $id, bool $keep_ended = false) {
         error_log('poker dao: topic items not loaded: ' . $e->getMessage());
     }
 
+    // B-169: game mode (poker | magic); the magic state itself comes from magic_state.php when magic_rev changed
+    $magic = magic_settings($link, $t);
+
     /* Read-only: a missing user row gives the defaults above. getDao() must never create pok_user_tbl rows: a
        dao.php still in flight with a UID that "Delete my data" has just removed would bring the row back. The row is
        created where the user stores something: name.php (join) and update_user.php (settings). */
@@ -1781,6 +1785,9 @@ function getDao($t, $id, bool $keep_ended = false) {
         "show_avg"=>$show_avg,
         "anonymous_mode"=>$anonymous_mode,
         "anonymous_request_toggle"=>$anonymous_request_toggle,
+        "game_mode"=>$magic['game_mode'], // B-169: poker | magic (magic estimation)
+        "magic_rev"=>$magic['magic_rev'], // B-169: +1 with every change of the magic state (api/magic_state.php)
+        "magic_stroke_limit"=>$magic['stroke_limit'], // B-169: strokes per item at which it stops, null = no limit
         "show_tips"=>$show_tips, // B-96: 1 = show the tips in #round_tip, 0 = hidden for the whole team
         "show_card_changes"=>$show_card_changes, // B-115: team setting "See changed cards", 1 = on (default)
         "round_show_card_changes"=>$round_show_card_changes, // B-115: the setting of the running round, 0 = no stacks
