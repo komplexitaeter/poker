@@ -350,6 +350,7 @@ function core_item_next(mysqli $link, array $actor, int|string|null $ref, string
         $catalog = card_catalog();
         $team = lock_team_deck($link, $t, $catalog); // team row lock, the deck of the round for the result rule
         if ($team === null) throw new ApiError(403, 'not_a_member');
+        require_poker_mode($link, $t); // B-169: magic estimation finishes items with "Finish round"
 
         $active = active_item_id($link, $t);
         if ($ref === null) {
