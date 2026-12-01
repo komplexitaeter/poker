@@ -7886,7 +7886,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
     .mg-scale-wrap > .mg-hs > .mg-scale { flex: 1; }
     .magic .mg-scale { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity;
         padding-bottom: 6px; grid-auto-rows: auto; align-content: stretch; }
-    .magic .mg-scale > .mg-bucket { flex: 1 0 116px; min-width: 116px; scroll-snap-align: start; }
+    .magic .mg-scale > .mg-bucket { flex: 1 0 170px; min-width: 170px; scroll-snap-align: start; } /* Comfortable: titles stay readable (Andreas) */
     .magic.mg-zoom-fit .mg-scale > .mg-bucket { flex: 1 1 0; min-width: 0; }
     .magic.mg-zoom-fit .mg-scale { scroll-snap-type: none; }
     .magic .mg-scale > .mg-bucket .mg-drop { max-height: none; }
