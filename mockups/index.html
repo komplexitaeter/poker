@@ -21,6 +21,18 @@
 <p>Static design mockups for discussion. Not part of the app, no data is sent anywhere. Older mockups (board,
     topic list, rail) are implemented and removed; they remain in the git history.</p>
 
+<h2>Magic estimation (B-169) – separate mockup</h2>
+<p>Silent estimation: the deck’s values lie on the table as buckets, everyone drags the items onto the scale at the same time.
+    People are little meeples; whoever moves a card carries it, and nobody else can take it meanwhile. Clickable, fake
+    team that moves on its own.</p>
+<ul>
+    <li><a href="magic-estimation/?state=start">1 Start – new round, all items at the edge</a> · <a href="magic-estimation/?state=start&amp;mode=light">light</a></li>
+    <li><a href="magic-estimation/?state=live">2 Live – the others move items (meeple at the card), strokes per move</a> · <a href="magic-estimation/?state=live&amp;mode=light">light</a> · <a href="magic-estimation/?state=live&amp;max=3">limit 3 strokes</a> · <a href="magic-estimation/?state=live&amp;freeze=1">first move frozen mid-air</a></li>
+    <li><a href="magic-estimation/?state=done">3 Done – values at the items, results, what stays open</a> · <a href="magic-estimation/?state=done&amp;mode=light">light</a></li>
+</ul>
+<p><small>Magic estimation parameters: state (start|live|done), mode, sim (on|off), max (off|3|5), freeze=1, clean=1. Narrow: make the window small.</small></p>
+<p><a href="magic-estimation/questions.html">Decisions and open questions →</a></p>
+
 <h2>Session planner (B-129 / B-52) – separate mockup</h2>
 <ul>
     <li><a href="planner/?state=plan">1 Plan – agenda as a timeline (height = timebox), “55 of 60 min planned”</a> · <a href="planner/?state=plan&amp;mode=light">light</a></li>
