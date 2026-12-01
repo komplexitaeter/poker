@@ -8016,6 +8016,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 @container (max-width: 64px) {
     .magic .mg-bucket .mg-item { padding: 2px 3px; }
     .magic .mg-bucket .mg-tally { display: none; }
+    .magic .mg-bucket .mg-kp { display: none; } /* only the number of the key ("12") */
     .magic .mg-bucket .mg-bh { padding: 5px 2px; }
     .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
     .magic .mg-bucket .mg-mc .mini { width: 20px; height: 26px; }

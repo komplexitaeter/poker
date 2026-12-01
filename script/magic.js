@@ -283,7 +283,12 @@ function magicItemEl(item, opt = {}) {
     const head = magicEl('div', 'mg-k');
     const grip = magicEl('span', 'mg-grip'); // touch: dragging starts here, the rest of the item scrolls the page
     grip.setAttribute('aria-hidden', 'true');
-    head.append(grip, magicEl('span', 'mg-key', key));
+    // the key in two parts: very narrow buckets show only the number part (Delia, step 4 polish)
+    const keyEl = magicEl('span', 'mg-key');
+    const split = /^(.*?)(\d+)$/.exec(key);
+    if (split !== null && split[1] !== '') keyEl.append(magicEl('span', 'mg-kp', split[1]), magicEl('span', 'mg-kn', split[2]));
+    else keyEl.textContent = key;
+    head.append(grip, keyEl);
     if (strokes > 0) head.appendChild(magicTally(strokes, limit !== null && strokes === limit - 1));
     el.appendChild(head);
     el.appendChild(magicEl('div', 'mg-t', item.heading));
@@ -633,6 +638,13 @@ function renderMagicPeople(json) {
     label.hidden = observers.length === 0;
 }
 
+const MAGIC_PALETTE = ['v5', 'v3', 'v1', 'v21', 'v89', 'v13'];
+function magicHash(text) {
+    let h = 0;
+    for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
+    return h;
+}
+
 function magicSyncPeople(list, people, keyOf, isPlayer) {
     const existing = new Map(Array.from(list.children).map(li => [li.dataset.okey, li]));
     let next = list.firstElementChild;
@@ -660,6 +672,9 @@ function magicSyncPeople(list, people, keyOf, isPlayer) {
         li.classList.toggle('mg-anon', hide);
         li.classList.toggle('mg-away', person.away);
         li.classList.toggle('via-ai', person.viaAi && !hide);
+        // a fixed colour per person (from the mkey, not the position): nobody changes colour when someone comes or goes
+        if (hide || person.me || person.mkey === '') li.style.removeProperty('--mg-pc'); // me: accent (CSS)
+        else li.style.setProperty('--mg-pc', 'var(--c-' + MAGIC_PALETTE[magicHash(String(person.mkey)) % MAGIC_PALETTE.length] + ')');
         const tag = li.querySelector('.obs-name');
         const what = hide ? 'Someone' : person.name;
         setAttrIfChanged(tag, 'aria-label', what + (person.me ? ' (you)' : '') + (person.away ? ', away' : ''));
