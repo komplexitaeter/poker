@@ -1700,7 +1700,7 @@ function onTableClick(event) {
         else openReactBar(react);
         return;
     }
-    const del = target.closest('#cbox .c .delete');
+    const del = target.closest('#cbox .c .delete, #magic_people .obs .delete'); // B-169: the meeples of magic estimation
     if (del !== null) {
         hideTapHint(true);
         // B-110 (Andreas): removing always asks first, also with a mouse or the keyboard

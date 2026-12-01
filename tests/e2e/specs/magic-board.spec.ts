@@ -368,3 +368,42 @@ test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: n
   await expect(anon.locator('.react, .nudge')).toHaveCount(0);
   await expect(people.locator('.mg-players')).not.toContainText('Bob');
 });
+
+test('a player can be taken off the table at the meeple: the trash can asks first; not at nameless meeples', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Remove');
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  await joinAsPlayer(bob, url, 'Bob');
+  magicMode(t);
+  for (const page of [alice, bob]) {
+    await page.reload();
+    await pageReady(page);
+  }
+  const players = alice.locator('#magic_people .mg-players .mg-who');
+  await expect(players).toHaveCount(2);
+  const me = players.first();
+  const bobMeeple = players.nth(1);
+  await expect(me.locator('.delete')).toHaveAttribute('aria-label', 'Remove yourself from the table');
+  await expect(bobMeeple.locator('.delete')).toHaveAttribute('aria-label', 'Remove Bob from the table');
+  await expect(bobMeeple.locator('.delete')).toHaveCSS('opacity', '0'); // like the other circles: on hover / focus
+  await bobMeeple.hover();
+  await expect(bobMeeple.locator('.delete')).toHaveCSS('opacity', '1');
+  await bobMeeple.locator('.delete').click();
+  await expect(alice.locator('#rm_confirm')).toBeVisible();
+  await expect(alice.locator('#rm_confirm .rm-name')).toHaveText('Bob');
+  await alice.locator('#rm_confirm .rm-cancel').click(); // cancel: nothing happens
+  await expect(players).toHaveCount(2);
+  await bobMeeple.hover();
+  await bobMeeple.locator('.delete').click();
+  await alice.locator('#rm_confirm .rm-ok').click();
+  await expect(players).toHaveCount(1);
+  await expect(bob.locator('#overlay_name_input')).toHaveClass(/visible/); // Bob is off the table (can rejoin)
+
+  // anonymous mode: no trash can at the nameless meeples, the own one keeps it
+  await bob.locator('#become_player_btn').click();
+  await expect(players).toHaveCount(2);
+  sql(`update pok_teams_tbl set anonymous_mode = 1 where id = '${t}'`);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic_people .mg-players .mg-who.mg-anon .delete')).toHaveCount(0);
+  await expect(alice.locator('#magic_people .mg-players .mg-who.is-me .delete')).toHaveCount(1);
+});

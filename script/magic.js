@@ -679,11 +679,36 @@ function magicSyncPeople(list, people, keyOf, isPlayer) {
         const what = hide ? 'Someone' : person.name;
         setAttrIfChanged(tag, 'aria-label', what + (person.me ? ' (you)' : '') + (person.away ? ', away' : ''));
         setAttrIfChanged(tag, 'title', person.away ? what + ' \u2013 away' : hide ? 'Someone' : what);
-        syncReactButton(li, !person.me && !hide && person.mkey !== '', what);
+        // the trash can of a player (the same remove as at a card: onTableClick asks first, delete.php): also at the own
+        // one ("Remove yourself"); not at the nameless meeples of anonymous mode (nothing to aim at, like their circles)
+        const del = magicSyncDelete(li, isPlayer && !hide && person.mkey !== '', what, person.away, person.me);
+        syncReactButton(li, !person.me && !hide && person.mkey !== '', what, del);
         if (li !== next) list.insertBefore(li, next);
         else next = li.nextElementSibling;
     });
     existing.forEach(li => li.remove());
+}
+
+/* the trash can at a player's meeple (button.delete like at a card, after the nudge and the smiley); null when not wanted */
+function magicSyncDelete(li, wanted, name, away, isMe) {
+    let del = li.querySelector(':scope > .delete');
+    if (!wanted) {
+        if (del !== null) {
+            if (gPop !== null && gPop.opener === del) closePopover(false);
+            del.remove();
+        }
+        return null;
+    }
+    if (del === null) {
+        del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'delete';
+        del.title = 'Remove from the table';
+        del.appendChild(deleteIcon());
+        li.appendChild(del);
+    }
+    setAttrIfChanged(del, 'aria-label', deleteLabel(name, away, isMe));
+    return del;
 }
 
 /* a full bucket gets compact (one line per item), then it scrolls; the arrows of the rows follow */
