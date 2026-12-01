@@ -174,16 +174,29 @@ function magic_open_item_or_throw(mysqli $link, string $t, int $id): array
  */
 function magic_place_locked(mysqli $link, string $t, int $id): array
 {
-    $sql = $link->prepare("insert ignore into pok_magic_places_tbl (item_id, team_id) values (?, ?)");
-    $sql->bind_param('is', $id, $t);
-    $sql->execute();
-    $sql->close();
-    $sql = $link->prepare("select bucket_key, strokes, held_by, (held_by is not null and held_until > current_timestamp(3)) held
-                             from pok_magic_places_tbl where item_id = ? and team_id = ? for update");
-    $sql->bind_param('is', $id, $t);
-    $sql->execute();
-    $row = $sql->get_result()->fetch_assoc();
-    $sql->close();
+    // Sina (B-169): first the locking read, an insert only without a row (no shared lock of "insert ignore" that a
+    // later "for update" would have to upgrade); a parallel insert of the same row (1062) reads it again
+    $read = function () use ($link, $t, $id): ?array {
+        $sql = $link->prepare("select bucket_key, strokes, held_by, (held_by is not null and held_until > current_timestamp(3)) held
+                                 from pok_magic_places_tbl where item_id = ? and team_id = ? for update");
+        $sql->bind_param('is', $id, $t);
+        $sql->execute();
+        $row = $sql->get_result()->fetch_assoc();
+        $sql->close();
+        return is_array($row) ? $row : null;
+    };
+    $row = $read();
+    if ($row === null) {
+        try {
+            $sql = $link->prepare("insert into pok_magic_places_tbl (item_id, team_id) values (?, ?)");
+            $sql->bind_param('is', $id, $t);
+            $sql->execute();
+            $sql->close();
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() !== 1062) throw $e;
+        }
+        $row = $read();
+    }
     return ['bucket_key' => $row['bucket_key'], 'strokes' => (int)$row['strokes'], 'held_by' => $row['held_by'],
             'held' => (int)$row['held'] === 1];
 }
@@ -213,10 +226,25 @@ function core_magic_grab(mysqli $link, array $actor, int $id): array
 {
     $t = (string)$actor['team_id'];
     $uid = (string)$actor['uid'];
-    $settings = magic_settings($link, $t);
-    if ($settings['game_mode'] !== GAME_MODE_MAGIC) throw magic_wrong_mode(GAME_MODE_POKER);
-    return db_transaction($link, function () use ($link, $t, $uid, $id, $settings): array {
+    return db_transaction($link, function () use ($link, $t, $uid, $id): array {
+        /* Sina (B-169): mode and limit under a shared lock of the team row: a change of the mode or "Finish round"
+           (team row locked for update, then the places) waits for this grab or runs before it - no hold is left
+           behind on a table that was just cleared. Same lock order as drop and finish: team row, then places. */
+        try {
+            $sql = $link->prepare("select game_mode, magic_stroke_limit from pok_teams_tbl where id = ? for share");
+            $sql->bind_param('s', $t);
+            $sql->execute();
+            $team = $sql->get_result()->fetch_assoc();
+            $sql->close();
+        } catch (mysqli_sql_exception $e) {
+            if (!is_missing_schema_error($e)) throw $e;
+            throw magic_wrong_mode(GAME_MODE_POKER); // no schema: planning poker
+        }
+        if (!is_array($team)) throw new ApiError(403, 'not_a_member');
+        if ($team['game_mode'] !== GAME_MODE_MAGIC) throw magic_wrong_mode(GAME_MODE_POKER);
+        $settings = ['stroke_limit' => $team['magic_stroke_limit'] === null ? null : (int)$team['magic_stroke_limit']];
         magic_open_item_or_throw($link, $t, $id);
+        magic_clear_expired_holds($link, $t); // no UID stays in the table after its hold expired
         $place = magic_place_locked($link, $t, $id);
         if ($place['held'] && $place['held_by'] !== $uid) throw new ApiError(409, 'item_busy', null, 'Somebody is moving this item.');
         if (magic_is_locked($place['strokes'], $settings['stroke_limit'])) {

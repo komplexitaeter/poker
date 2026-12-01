@@ -418,6 +418,8 @@ function set_topic_item_result($link, string $t, int $id, ?string $card_key, int
 /* "Next item" / "Finish item": the item is done with its final result (done_date = now, out of the open order) */
 function finish_topic_item($link, string $t, int $id, ?string $card_key, int $auto): void
 {
+    magic_delete_place($link, $t, $id); // B-169: no place or strokes of a magic round stay with a done item
+    magic_reset_needs_talk($link, $t, $id); // the magic finish sets it again after this call
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'done', done_date = current_timestamp, position = 0
                                         ,result_card_key = ?, result_auto = ?
@@ -432,9 +434,22 @@ function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): 
                       'iis', $needs_talk, $id, $t);
 }
 
+/* B-169: needs_talk back to 0 (reopened item, finished in planning poker); missing column: nothing */
+function magic_reset_needs_talk($link, string $t, int $id): void
+{
+    try {
+        topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0 where id = ? and team_id = ? and needs_talk <> 0",
+                          'is', $id, $t);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
+}
+
 /* a done item is open again (at index $index of the open order); an automatic result is computed again */
 function reopen_topic_item($link, string $t, int $id, int $index): void
 {
+    magic_delete_place($link, $t, $id); // B-169: reopened items start at the edge with 0 strokes
+    magic_reset_needs_talk($link, $t, $id);
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'open', done_date = null
                                         ,result_card_key = if(result_auto = 1, null, result_card_key)

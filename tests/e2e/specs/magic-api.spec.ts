@@ -219,6 +219,12 @@ test('strokes, the stroke limit and finishing a round with and without writing t
   expect(await drop(ann, edge, v1)).toEqual({ ok: true, strokes: 0, locked: false });
   await fails(request, ann, 'magic_drop.php', { item: plain, bucket: v1 }, 409, 'item_not_open');
   await fails(request, ann, 'magic_finish.php', { write: 2 }, 400, 'write');
+
+  // Sina: a reopened item starts at the edge with 0 strokes and without the needs-talk mark
+  await ok(request, ann, 'topic_item_reopen.php', { item: talk });
+  expect(sql(`select needs_talk from pok_topic_items_tbl where id = ${talk}`)).toBe('0');
+  expect(place(await state(request, ann), talk)).toBeUndefined();
+  expect(await drop(ann, talk, v1)).toEqual({ ok: true, strokes: 0, locked: false });
 });
 
 test('clean-up: deleted items, removed control cards and "Delete my data"', async ({ request }) => {
@@ -241,4 +247,39 @@ test('clean-up: deleted items, removed control cards and "Delete my data"', asyn
   await ok(request, ben, 'delete_user.php');
   expect(sql(`select count(1) from pok_magic_places_tbl where held_by = '${ben.uid}'`)).toBe('0');
   await ok(request, ann, 'magic_grab.php', { item: onQ });
+});
+
+test('planning poker: finishing or reopening an item drops an old magic place and the needs-talk mark', async ({ request }) => {
+  const a = await newV1Member(request, 'Magic leftovers');
+  const ann: Seat = { t: a.t, uid: a.uid };
+  expect(ann.t).toMatch(/^[A-Za-z0-9_-]+$/); // safe for the SQL below
+  const item = await addItem(request, ann, 'L-1');
+  // leftovers as from an earlier magic round
+  sql(`update pok_topic_items_tbl set needs_talk = 1 where id = ${item};
+       insert into pok_magic_places_tbl (item_id, team_id, bucket_key, strokes) values (${item}, '${ann.t}', null, 2)`);
+  await ok(request, ann, 'topic_item_next.php', { item, mode: 'close_empty' });
+  expect(sql(`select concat(status, ':', needs_talk) from pok_topic_items_tbl where id = ${item}`)).toBe('done:0');
+  expect(sql(`select count(1) from pok_magic_places_tbl where item_id = ${item}`)).toBe('0');
+
+  sql(`update pok_topic_items_tbl set needs_talk = 1 where id = ${item};
+       insert into pok_magic_places_tbl (item_id, team_id, bucket_key, strokes) values (${item}, '${ann.t}', null, 1)`);
+  await ok(request, ann, 'topic_item_reopen.php', { item });
+  expect(sql(`select concat(status, ':', needs_talk) from pok_topic_items_tbl where id = ${item}`)).toBe('open:0');
+  expect(sql(`select count(1) from pok_magic_places_tbl where item_id = ${item}`)).toBe('0');
+});
+
+test('a grab after the round was finished or the mode changed leaves no hold behind', async ({ request }) => {
+  const { ann, ben, v1 } = await magicTeam(request, 'Magic late grab');
+  const item = await addItem(request, ann, 'H-1');
+  await ok(request, ben, 'magic_grab.php', { item });
+  sql(`update pok_magic_places_tbl set held_until = now(3) - interval 1 second where item_id = ${item}`);
+  const other = await addItem(request, ann, 'H-2');
+  await ok(request, ann, 'magic_grab.php', { item: other }); // clears expired holds of the team
+  expect(sql(`select ifnull(held_by, 'none') from pok_magic_places_tbl where item_id = ${item}`)).toBe('none');
+  await ok(request, ann, 'magic_finish.php', { write: 0 });
+  await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
+  await fails(request, ben, 'magic_grab.php', { item }, 409, 'wrong_game_mode');
+  expect(sql(`select count(1) from pok_magic_places_tbl where team_id = '${ann.t}'`)).toBe('0');
+  await ok(request, ann, 'update_team.php', { game_mode: 'magic' });
+  await ok(request, ben, 'magic_drop.php', { item, bucket: v1 });
 });
