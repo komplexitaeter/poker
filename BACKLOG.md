@@ -718,6 +718,9 @@ Bucket oder von Bucket zu Bucket. Spieler werden zu kleinen Männchen (Name, Ver
 bleiben); beim Ziehen hängt das Männchen der ziehenden Person sichtbar an der Karte, die Bewegung ist live zu sehen.
 Eine Karte bewegt immer nur eine Person gleichzeitig. Runde beenden → jedes Item bekommt den Wert seines Buckets.
 Kontrollkarten als eigene Buckets in einem Extra-Abschnitt. Mockup: `mockups/magic-estimation/` (Delia, in Arbeit).
+Entscheidungen (Andreas, 2026-12-01): Jede Bewegung eines Items von Bucket zu Bucket gibt einen Strich am Item;
+optional eine Höchstzahl an Strichen. Runde starten/beenden wie heute. Items, die beim Beenden noch am Rand liegen,
+bekommen keine Schätzung und bleiben offen.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
