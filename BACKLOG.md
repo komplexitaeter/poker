@@ -747,6 +747,9 @@ Einstellungen (Andreas, 2026-12-01): nicht doppeln. Board settings: Tab „Resul
 Magic Estimation“, darunter je nach Spielart die passenden Optionen (Poker: die heutigen vier; Magic: Namen/anonym –
 dieselbe gespeicherte Einstellung – und Striche-Limit). Kartenset bleibt im Tab Deck und gilt für beide. Rich Cards
 (Titel/Beschreibung) müssen in den Buckets sichtbar sein. Mockup V3 (Delia) in Arbeit.
+MCP (Andreas, 2026-12-01): Stufe 1 mit dem ersten Livegang – `get_board` zeigt Modus, Buckets, Rand, Striche;
+`play_card` lehnt verständlich ab („move the items in the browser“); `round` (finish/new) wie im Board; `show_board`
+zeigt nur einen Hinweis. Stufe 2 (später, nach Nutzung): Item in Bucket legen per Tool.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
