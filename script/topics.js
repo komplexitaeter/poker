@@ -72,7 +72,12 @@ function validTopicItems(items) {
         && typeof items.open_count === 'number' && typeof items.done_count === 'number';
 }
 
+/* B-169: in magic estimation all open items lie on the table at once: there is no active item (no "now", no item in
+ * the column, no "Next item", no rail marker); set from dao game_mode by updateTopicView() */
+let gTopicMagic = false;
+
 function activeTopicItem() {
+    if (gTopicMagic) return null;
     return gTopicItems !== null && gTopicItems.active ? gTopicItems.active : null;
 }
 
@@ -133,6 +138,7 @@ function maturityBadge(level) {
 /* called by updateDom() before updateSide(): the note on the board; the active item in the column (none: no bar) */
 function updateTopicView(json) {
     gTopicItems = validTopicItems(json.topic_items) ? json.topic_items : null;
+    gTopicMagic = json.game_mode === 'magic'; // B-169
     gTopic = json.topic;
     gTopicRevealed = json.all_players_ready && json.players_count > 0;
     const topic = document.getElementById('topic');
@@ -944,7 +950,7 @@ function renderTopicMenu(force = false) {
     const holdList = !force && (gTopicEditor !== null || gTopicDrag !== null);
     if (holdList && gTopicTab !== 'done') return;
     const key = JSON.stringify([gTopicItems, gTopicLists, gTopicLoad !== null, gTopicLoadError, gTopicEditor,
-        gTopicConfirmDelete, [...gTopicDistOpen], gTopicTab]);
+        gTopicConfirmDelete, [...gTopicDistOpen], gTopicTab, gTopicMagic]);
     if (holdList) {
         // an own key: the items list is still behind and renders in full once the form is closed
         if ('done:' + key === gTopicMenuKey) return;
@@ -1002,7 +1008,9 @@ function topicOpenParts() {
     if (summary.open_count > 0) {
         const head = document.createElement('div');
         head.className = 'ti-head';
-        head.appendChild(textElement('span', 'ti-note', 'The top item is shown to everyone.'));
+        // B-169: in magic estimation every open item is on the table, the order is the edge's order
+        head.appendChild(textElement('span', 'ti-note', gTopicMagic ? 'All open items are on the table, in this order.'
+            : 'The top item is shown to everyone.'));
         parts.push(head);
         if (lists === null) parts.push(topicLoadState());
     }
@@ -1062,13 +1070,14 @@ function topicDoneParts() {
 
 function topicItemRow(item, index, count) {
     const li = document.createElement('li');
-    li.className = 'ti-it' + (index === 0 ? ' now' : '');
+    const now = index === 0 && !gTopicMagic; // B-169: no active item in magic estimation
+    li.className = 'ti-it' + (now ? ' now' : '');
     li.dataset.id = String(item.id);
     const main = document.createElement('span');
     main.className = 'ti-main';
     const l1 = document.createElement('span');
     l1.className = 'ti-l1';
-    if (index === 0) l1.appendChild(textElement('span', 'ti-tag', 'now'));
+    if (now) l1.appendChild(textElement('span', 'ti-tag', 'now'));
     if (item.ext_id) l1.appendChild(textElement('span', 'ti-ext', item.ext_id));
     const badge = maturityBadge(item.maturity);
     if (badge !== null) l1.appendChild(badge);
