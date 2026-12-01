@@ -1,6 +1,7 @@
 /* Magic estimation mockup (B-169), V2. Static, throw-away: no API calls, no analytics. Example data only.
    All texts go through textContent (h()). Simulated people move items on a timer; the "server" is this file.
-   Deep links: ?state=start|live|many|done|anon|presenter|settings &mode=light &role=player|observer &deck=short|full
+   Deep links: ?state=start|live|many|done|anon|presenter|settings &mode=light &role=player|observer &deck=short|full|delegation|consent
+               &game=poker|magic &tab=deck|game|team (settings)
                &max=off|3|5 &sim=on|off &freeze=1 (first move stops mid-air) &clean=1
    (anon, presenter and settings are "live" plus a flag: &anon=1, &presenter=1, &panel=settings.)
    Mockup states: handle on the left edge or key M. */
@@ -34,12 +35,25 @@ const DECKS = {
     short: { name: 'Fibonacci 1–21', b: [['1', 's-1', 'v1'], ['2', 's-2', 'v2'], ['3', 's-3', 'v3'], ['5', 's-5', 'v5'], ['8', 's-8', 'v8'],
         ['13', 's-13', 'v13'], ['21', 's-21', 'v21']] },
     full: { name: 'Fibonacci', b: [['0', 's-0', 'v0'], ['½', 's-half', 'vh'], ['1', 's-1', 'v1'], ['2', 's-2', 'v2'], ['3', 's-3', 'v3'],
-        ['5', 's-5', 'v5'], ['8', 's-8', 'v8'], ['13', 's-13', 'v13'], ['20', 's-20', 'v20'], ['40', 's-40', 'v40'], ['100', 's-100', 'v100'], ['∞', 's-inf', 'vinf']] }
+        ['5', 's-5', 'v5'], ['8', 's-8', 'v8'], ['13', 's-13', 'v13'], ['20', 's-20', 'v20'], ['40', 's-40', 'v40'], ['100', 's-100', 'v100'], ['∞', 's-inf', 'vinf']] },
+    /* rich cards (card_catalog.json): heading and description per value – the bucket shows them, like the card */
+    delegation: { name: 'Delegation Poker', rich: true, b: [
+        ['1', 's-1', 'g1', 'Tell', 'I will tell them.'], ['2', 's-2', 'g2', 'Sell', 'I will try and sell it to them.'],
+        ['3', 's-3', 'g3', 'Consult', 'I will consult and then decide.'], ['4', 's-4', 'g4', 'Agree', 'We will agree together.'],
+        ['5', 's-5', 'g5', 'Advise', 'I will advise but they decide.'], ['6', 's-6', 'g6', 'Inquire', 'I will inquire after they decide.'],
+        ['7', 's-7', 'g7', 'Delegate', 'I will fully delegate.']] },
+    consent: { name: 'Consent decision', rich: true, b: [
+        ['0', 's-0', 'j0', 'step aside', 'The others know this better. I\'ll go with their decision.'],
+        ['1', 's-1', 'j1', 'full support', 'I love it. Works perfectly for me!'], ['2', 's-2', 'j2', 'minor concerns', 'Minor concerns, but I fully support it.'],
+        ['3', 's-3', 'j3', 'serious concerns', 'Serious concerns, but I can live with it.'],
+        ['4', 's-4', 'j4', 'step out', 'Not convinced, but I won\'t block it. Don\'t count on me to drive it.'],
+        ['5', 's-5', 'j5', 'need to talk', 'I don\'t get it yet. Please explain it to me.'], ['6', 's-6', 'j6', 'veto', 'I block this. Let me explain why.']] }
 };
 const CTRL = [{ k: '?', sym: 's-question', c: 'vq', lbl: 'question' }, { k: '☕', sym: 's-coffee', c: 'vbrk', lbl: 'break' }];
 let BUCKETS = [], ORDER = [], BK = {};
 function useDeck(d) {
-    BUCKETS = DECKS[d].b.map(([k, sym, c]) => ({ k, sym, c }));
+    BUCKETS = DECKS[d].b.map(([k, sym, c, head, desc]) => ({ k, sym, c, head, desc }));
+    S.rich = !!DECKS[d].rich;
     ORDER = ['rail', ...BUCKETS.map(b => b.k), ...CTRL.map(b => b.k)];
     BK = Object.fromEntries([...BUCKETS, ...CTRL].map(b => [b.k, b]));
 }
@@ -63,9 +77,16 @@ const MORE = [
     ['TIX-34', 'Keyboard shortcuts in the editor', '3'], ['TIX-35', 'Recurring tasks', '13'], ['TIX-36', 'Show who is online', '2'],
     ['TIX-37', 'Import from Trello', '20'], ['TIX-38', 'Mobile push notifications', '8'], ['TIX-39', 'Customer-specific fields', '20']
 ];
+/* decisions for the rich decks (who decides / do we agree?) */
+const DECISIONS = [
+    ['DEC-1', 'Which CI service we use', '5'], ['DEC-2', 'Hiring a new developer for the team', '3'], ['DEC-3', 'Our working hours and core time', '6'],
+    ['DEC-4', 'Moving the release day from Friday to Tuesday', '2'], ['DEC-5', 'Budget for conference tickets up to 1,500 EUR per person', '6'],
+    ['DEC-6', 'Switching the whole frontend to a new framework', '1'], ['DEC-7', 'Definition of Done: code review by two people', '4'],
+    ['DEC-8', 'Who talks to the customer about the delay', '3'], ['DEC-9', 'Pair programming on all production fixes', '4'], ['DEC-10', 'Team lunch every second Thursday', '7']
+];
 let ITEMS = [], IT = {};
 function useItems(many) {
-    ITEMS = (many ? BASE.concat(MORE) : BASE).map(([id, t, truth], i) => ({ id, t, truth, ix: i }));
+    ITEMS = (S.rich ? DECISIONS : many ? BASE.concat(MORE) : BASE).map(([id, t, truth], i) => ({ id, t, truth, ix: i }));
     IT = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 }
 /* the truth on the current deck: the nearest value */
@@ -101,7 +122,7 @@ const PRESET = {
         tally: { 'TIX-12': 6, 'TIX-14': 4, 'TIX-5': 2, 'TIX-9': 1, 'TIX-8': 1, 'TIX-16': 2 } }
 };
 
-const S = { state: 'live', mode: 'dark', sim: 'on', max: 'off', role: 'player', deck: null, anon: false, presenter: false, panel: null,
+const S = { game: 'magic', tab: 'game', rich: false, state: 'live', mode: 'dark', sim: 'on', max: 'off', role: 'player', deck: null, anon: false, presenter: false, panel: null,
     freeze: false, clean: false, pos: {}, tally: {}, base: {}, moving: {}, picked: null, target: null, flights: new Set(), firstFlight: true };
 
 /* ---------------------------------------------------------------- model */
@@ -113,15 +134,15 @@ function reset() {
     ORDER.forEach(k => { S.pos[k] = k === 'rail' ? [] : (pre.pos[k] || []).filter(id => IT[id]).slice(); });
     const placed = new Set(Object.values(S.pos).flat());
     S.pos.rail = ITEMS.map(i => i.id).filter(id => !placed.has(id));
-    S.tally = Object.assign({}, pre.tally); S.base = {};
+    S.tally = S.rich ? {} : Object.assign({}, pre.tally);
     S.moving = {}; S.picked = null; S.target = null;
     S.flights.forEach(f => f.cancel()); S.flights.clear();
     $('#fly').replaceChildren();
 }
 const where = id => ORDER.find(k => S.pos[k].includes(id));
 const maxN = () => (S.max === 'off' ? 0 : Number(S.max));
-/* the limit counts from the last unlock (S.base); the strokes themselves stay */
-const isMaxed = id => maxN() > 0 && (S.tally[id] || 0) - (S.base[id] || 0) >= maxN();
+/* at the limit an item stays locked until the round ends; "New round" resets the strokes */
+const isMaxed = id => maxN() > 0 && (S.tally[id] || 0) >= maxN();
 const isDone = () => S.state === 'done';
 const observing = () => S.role === 'observer';
 const nameOf = p => (p.me ? 'You' : S.anon ? 'Someone' : p.n);
@@ -135,12 +156,6 @@ function move(id, to, who) {
     if (from !== 'rail') S.tally[id] = (S.tally[id] || 0) + 1; // the bucket changed (also back to the edge): one stroke
     announce(nameOf(P[who]) + ' moved ' + id + ' to ' + label(to) + (isMaxed(id) ? ' – needs a talk' : ''));
     return true;
-}
-function unlock(id) {
-    S.base[id] = S.tally[id] || 0;
-    announce(id + ' unlocked');
-    toast(`${id} unlocked – it can move again (${maxN()} more strokes).`);
-    render();
 }
 const label = k => (k === 'rail' ? 'the edge' : k === '?' ? '? (question)' : k === '☕' ? '☕ (break)' : k);
 function announce(t) { $('#live').textContent = t; }
@@ -183,11 +198,10 @@ function itemEl(id, opt) {
         'data-by': mover && !o.flight ? (mover === 'me' ? 'you…' : (S.anon ? 'someone' : P[mover].n) + '…') : null
     },
     h('div', { class: 'k' }, h('span', { class: 'grip', 'aria-hidden': 'true' }), h('span', { class: 'key' }, it.id),
-        n ? tallyEl(n, maxN() && n - (S.base[id] || 0) === maxN() - 1 ? 'near' : '') : null,
+        n ? tallyEl(n, maxN() && n === maxN() - 1 ? 'near' : '') : null,
         val ? h('span', { class: 'val', style: `--c: var(--c-${val.c}); --onc: var(--on-c-${val.c})` }, val.k) : null),
     h('div', { class: 't' }, it.t),
-    maxed ? h('div', { class: 'need' }, h('span', null, icon('lock'), ' needs a talk'),
-        !isDone() && !o.flight ? h('button', { class: 'unlock', 'data-unlock': id, title: 'Unlock: anyone can, after the talk' }, 'unlock') : null) : null);
+    maxed ? h('div', { class: 'need' }, h('span', null, icon('lock'), ' needs a talk')) : null);
     if (S.picked === id && !o.flight) el.append(carrier(P.me));
     return el;
 }
@@ -213,12 +227,27 @@ function renderPeople() {
 }
 function bucketEl(b, ctrl) {
     const ids = S.pos[b.k], n = ids.length;
-    return h('section', { class: 'bucket' + (ctrl ? ' ctrl' : ''), 'data-bucket': b.k, 'aria-label': `${b.lbl || b.k}: ${n} item${n === 1 ? '' : 's'}` },
-        h('div', { class: 'bh' }, miniCard(b), ctrl ? h('span', { class: 'lbl' }, b.lbl) : null, h('span', { class: 'cnt' + (n ? '' : ' zero') }, n)),
-        h('div', { class: 'drop' }, ids.map(id => itemEl(id))));
+    const tip = b.head ? `${b.k} · ${b.head}${b.desc ? ' – ' + b.desc : ''}` : null;
+    return h('section', { class: 'bucket' + (ctrl ? ' ctrl' : '') + (b.head ? ' rich' : ''), 'data-bucket': b.k,
+        'aria-label': `${b.head ? b.k + ' ' + b.head : b.lbl || b.k}: ${n} item${n === 1 ? '' : 's'}` },
+    h('div', { class: 'bh', title: tip, 'data-info': tip }, miniCard(b), ctrl ? h('span', { class: 'lbl' }, b.lbl) : null, h('span', { class: 'cnt' + (n ? '' : ' zero') }, n)),
+    /* rich cards: heading (always) and description (as far as there is room; full text in the info line and the tooltip) */
+    b.head ? h('div', { class: 'bt', 'data-info': tip }, h('b', null, b.head), b.desc ? h('span', null, b.desc) : null) : null,
+    h('div', { class: 'drop' }, ids.map(id => itemEl(id))));
 }
+/* info line under the scale (like the deck's info line): heading and description of the card under the pointer / focus */
+let infoText = null;
+function renderInfo() {
+    const el = $('#info');
+    el.hidden = !S.rich;
+    if (!S.rich) return;
+    el.textContent = infoText || 'Point at a card to read what it means.';
+}
+document.addEventListener('pointerover', e => { const t = e.target.closest('[data-info]'); const v = t ? t.dataset.info : null; if (v !== infoText && (v || infoText)) { infoText = v; if (S.rich) renderInfo(); } });
+document.addEventListener('focusin', e => { const t = e.target.closest('.bucket'); const i = t && t.querySelector('[data-info]'); if (i) { infoText = i.dataset.info; renderInfo(); } });
+const valText = k => (BK[k] && BK[k].head ? `${k} ${BK[k].head}` : k);
 /* how many items of the edge lie open; the rest is a stack (backlog order, take from the top) */
-function openAtEdge() { return narrow() ? 4 : Math.max(3, Math.floor((innerHeight - 330) / 64)); }
+function openAtEdge() { return narrow() ? 4 : Math.max(3, Math.floor((innerHeight - 330) / 76)); }
 function renderBoard() {
     $('#rail').dataset.bucket = 'rail';
     const ids = S.pos.rail, nOpen = openAtEdge();
@@ -243,7 +272,7 @@ function renderBoard() {
     const obsNote = observing() ? h('span', { class: 'obs-note' }, icon('eye'), 'You are observing – the players move the items.') : null;
     if (S.state === 'start') put(h('b', null, 'New round.'), ' Drag the items from the edge onto the scale – silently, all at once. ', obsNote);
     else if (!isDone()) put(h('b', null, 'Silent round'), ' · talk when it’s finished. Moving an item to another bucket adds a stroke ',
-        tallyEl(1), maxN() ? ` – at ${maxN()} it waits for a talk. ` : ' ', obsNote);
+        tallyEl(1), maxN() ? ` – at ${maxN()} it stays put until the end. ` : ' ', obsNote);
     else {
         const r = results();
         ban.classList.add('done');
@@ -291,9 +320,8 @@ function renderSide() {
                 h('button', { class: 'qb', 'data-put': k, 'aria-label': 'Put on ' + label(k) }, k === 'rail' ? h('span', { class: 'qe' }, 'edge') : miniCard(BK[k]))))));
         const talk = ITEMS.filter(i => isMaxed(i.id));
         if (talk.length) kids.push(h('div', { class: 'sec' }, h('h2', { class: 'sl' }, 'needs a talk'),
-            h('ul', { class: 'list' }, talk.map(i => h('li', { class: 'maxed' }, h('span', { class: 'key' }, i.id), h('span', { class: 'h', title: i.t }, i.t),
-                h('button', { class: 'unlock', 'data-unlock': i.id }, 'unlock')))),
-            h('p', { class: 'side-p', style: 'font-size:12px' }, 'Talk about it, then anyone can unlock it for another round of moves.')));
+            h('ul', { class: 'list' }, talk.map(i => h('li', { class: 'maxed' }, h('span', { class: 'key' }, i.id), h('span', { class: 'h', title: i.t }, i.t)))),
+            h('p', { class: 'side-p', style: 'font-size:12px' }, 'Locked until the round ends. They keep the value of their bucket and the mark – talk about them afterwards.')));
         const hot = ITEMS.filter(i => S.tally[i.id] && !isMaxed(i.id)).sort((a, b) => S.tally[b.id] - S.tally[a.id]).slice(0, 4);
         if (hot.length) kids.push(h('div', { class: 'sec wide-only' }, h('h2', { class: 'sl' }, 'moved most'),
             h('ul', { class: 'list' }, hot.map(i => h('li', null, h('span', { class: 'key' }, i.id), h('span', { class: 'h', title: i.t }, i.t), tallyEl(S.tally[i.id]))))));
@@ -308,7 +336,7 @@ function renderSide() {
         const r = results();
         const row = ([id, k]) => h('li', { class: isMaxed(id) ? 'maxed' : '' }, h('span', { class: 'key' }, id), h('span', { class: 'h', title: IT[id].t }, IT[id].t),
             isMaxed(id) ? h('span', { class: 'talk', title: 'needs a talk' }, icon('lock')) : null,
-            h('span', { class: 'r' + (isValue(k) ? '' : ' open') }, isValue(k) ? '→ ' + k : k === 'rail' ? 'open' : k + ' open'));
+            h('span', { class: 'r' + (isValue(k) ? '' : ' open') }, isValue(k) ? '→ ' + valText(k) : k === 'rail' ? 'open' : k + ' open'));
         kids.push(h('h2', { class: 'side-h' }, 'Results'));
         kids.push(h('div', { class: 'sec wide-only' }, h('h2', { class: 'sl' }, `estimated · ${r.valued.length}`), h('ul', { class: 'list' }, r.valued.map(row))));
         kids.push(h('div', { class: 'sec wide-only' }, h('h2', { class: 'sl' }, `stay open · ${r.open.length}`), h('ul', { class: 'list' }, r.open.map(row))));
@@ -324,35 +352,65 @@ function renderSide() {
     side.replaceChildren(...kids);
     const f = $('#btnFinish'); if (f) f.onclick = finish;
     const n = $('#btnNew'); if (n) n.onclick = () => { S.state = 'start'; reset(); render(); };
-    const c = $('#btnCopy'); if (c) c.onclick = () => toast(results().valued.map(([id, k]) => `${id} → ${k}`).join(' · '));
+    const c = $('#btnCopy'); if (c) c.onclick = () => toast(results().valued.map(([id, k]) => `${id} → ${valText(k)}`).join(' · '));
 }
-/* board settings (the menu panel ":board"): the mode stays for the board, like the card set */
+/* board settings, as on the board (menu ":board"): tabs Deck | Game | Team. "Results" becomes "Game": on top the game,
+   below only its options. The card set (tab Deck) is for both games; the names setting is the same stored value. */
 function renderPanel() {
     const p = $('#panel');
     p.hidden = S.panel !== 'settings';
     if (p.hidden) return;
-    const seg = (name, opts, cur, attr) => h('div', { class: 'seg', role: 'radiogroup', 'aria-label': name },
-        opts.map(([v, t, sub]) => h('button', { role: 'radio', 'aria-checked': String(v === cur), [attr]: v }, h('b', null, t), sub ? h('small', null, sub) : null)));
+    const seg = (legend, name, opts, cur, hint) => h('fieldset', { class: 'f' }, h('legend', { class: 'lab' }, legend),
+        h('div', { class: 'seg2', role: 'radiogroup', 'aria-label': legend },
+            opts.map(([v, t]) => h('button', { role: 'radio', 'aria-checked': String(v === cur), 'data-set': name, 'data-v': v }, t))),
+        hint ? (Array.isArray(hint) ? hint : [hint]).map(t => h('p', { class: 'hint' }, t)) : null);
+    const tab = (id, t) => h('button', { role: 'tab', 'aria-selected': String(S.tab === id), 'data-tab': id, tabindex: S.tab === id ? '0' : '-1' }, t);
+    let body;
+    if (S.tab === 'deck') {
+        const cur = S.deck || PRESET[S.state].deck;
+        body = [h('p', { class: 'hint', style: 'margin:0 0 6px' }, 'The card set is the same for Planning Poker and Magic Estimation.'),
+            h('ul', { class: 'dm-list' }, Object.entries(DECKS).map(([k, d]) => h('li', null,
+                h('button', { class: 'dm-row', 'aria-pressed': String(k === cur), 'data-deck': k },
+                    h('span', { class: 'dm-cards' }, d.b.slice(0, 5).map(([v, sym, c]) => miniCard({ k: v, sym, c }))),
+                    h('span', { class: 'dm-name' }, d.name, h('small', null, d.b.map(x => x[0]).join(' · ') + (d.rich ? ' · with titles' : ''))))))),
+            h('p', { class: 'hint' }, 'Mockup: the real deck menu stays as it is today (overview, own cards, controls).')];
+    } else if (S.tab === 'game') {
+        body = [seg('Game', 'game', [['poker', 'Planning Poker'], ['magic', 'Magic Estimation']], S.game,
+            S.game === 'magic' ? 'Everyone sorts the items onto the scale at the same time.' : 'Everyone plays a card, the cards are revealed together.')];
+        if (S.game === 'poker') body.push(
+            seg('Names on revealed cards', 'anon', [['off', 'Show names'], ['on', 'Anonymous']], S.anon ? 'on' : 'off'),
+            seg('Sort revealed cards by', 'sort', [['seq', 'Card value'], ['name', 'Player name']], 'seq'),
+            seg('Average and median', 'avg', [['0', 'Hide'], ['1', 'Show']], '1', 'A pointer under the spread shows the average, a dashed line the median.'),
+            seg('Changed cards', 'chg', [['0', 'Hide'], ['1', 'Show']], '0', 'After a change, the original card stays visible.'));
+        else body.push(
+            seg('Names at the meeples', 'anon', [['off', 'Show names'], ['on', 'Anonymous']], S.anon ? 'on' : 'off',
+                'Anonymous: all meeples look alike. You still see that someone moves a card.'),
+            seg('Strokes per item', 'max', [['off', 'No limit'], ['3', '3'], ['5', '5']], S.max,
+                ['Moving an item to another bucket adds a stroke.', 'At the limit the item stays where it is until the round ends: it keeps the value of its bucket and is marked “needs a talk”. New round starts with no strokes.']));
+        body.push(h('p', { class: 'hint' }, 'Stays like this for the board until someone changes it.'));
+    } else {
+        body = [h('div', { class: 'f' }, h('label', { class: 'lab', for: 'tn' }, 'Team name'),
+            h('div', { class: 'row' }, h('input', { class: 'fld', id: 'tn', value: 'Team Example', maxlength: '40' }), h('button', { class: 'btn-box' }, 'Save'))),
+            seg('Tips', 'tips', [['0', 'Off'], ['1', 'On']], '1', 'Short hints for everyone on what to do next (large screens).'),
+            seg('Allow AI assistants', 'ai', [['0', 'Off'], ['1', 'On']], '0', 'Members can join or follow this board with an AI assistant (Claude, ChatGPT …). Their board content goes to that AI provider.')];
+    }
     p.replaceChildren(
         h('div', { class: 'p-head' }, icon('board'), h('h2', { id: 'pTitle' }, 'Board settings'), h('button', { class: 'x', id: 'pClose', 'aria-label': 'Close' }, icon('x'))),
-        h('div', { class: 'p-body' },
-            h('h3', { class: 'sl' }, 'game'),
-            seg('Game', [['poker', 'Planning Poker', 'everyone plays a card'], ['magic', 'Magic Estimation', 'sort the items onto the scale']], 'magic', 'data-game'),
-            h('p', { class: 'note' }, 'Stays like this for the board until someone changes it – like the card set.'),
-            h('h3', { class: 'sl' }, 'card set'),
-            h('select', { class: 'sel', id: 'deckSel', 'aria-label': 'Card set' },
-                Object.entries(DECKS).map(([k, d]) => h('option', { value: k, selected: BUCKETS.length === d.b.length }, d.name))),
-            h('p', { class: 'note' }, 'Each value becomes a bucket; ? and ☕ get their own section.'),
-            h('h3', { class: 'sl' }, 'strokes per item'),
-            seg('Strokes per item', [['off', 'no limit'], ['3', 'stop at 3'], ['5', 'stop at 5']], S.max, 'data-max'),
-            h('p', { class: 'note' }, 'Moving an item to another bucket adds a stroke. At the limit it waits for a talk; anyone can unlock it.'),
-            h('h3', { class: 'sl' }, 'anonymous'),
-            seg('Anonymous', [['off', 'names'], ['on', 'anonymous', 'no names at the meeples']], S.anon ? 'on' : 'off', 'data-anon')));
+        h('div', { class: 'm-tabs', role: 'tablist', 'aria-label': 'Board settings' }, tab('deck', 'Deck'), tab('game', 'Game'), tab('team', 'Team')),
+        h('div', { class: 'p-body', role: 'tabpanel' }, body));
     $('#pClose').onclick = () => { S.panel = null; render(); };
-    $('#deckSel').onchange = e => { S.deck = e.target.value; reset(); render(); };
-    p.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => toast(b.dataset.game === 'poker' ? 'In the app the table turns back into cards (Planning Poker).' : 'Magic estimation is on.'); });
-    p.querySelectorAll('[data-max]').forEach(b => { b.onclick = () => { S.max = b.dataset.max; render(); }; });
-    p.querySelectorAll('[data-anon]').forEach(b => { b.onclick = () => { S.anon = b.dataset.anon === 'on'; render(); }; });
+    p.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { S.tab = b.dataset.tab; render(); }; });
+    p.querySelectorAll('[data-deck]').forEach(b => { b.onclick = () => { S.deck = b.dataset.deck; reset(); render(); }; });
+    p.querySelectorAll('[data-set]').forEach(b => {
+        b.onclick = () => {
+            const k = b.dataset.set, v = b.dataset.v;
+            if (k === 'game') S.game = v;
+            else if (k === 'anon') S.anon = v === 'on';
+            else if (k === 'max') S.max = v;
+            else return toast('Mockup: unchanged from today.');
+            render();
+        };
+    });
 }
 function render() {
     const fid = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
@@ -361,7 +419,9 @@ function render() {
     b.toggle('picking', !!S.picked); b.toggle('anon', S.anon); b.toggle('presenter', S.presenter); b.toggle('observer', observing());
     $('#brand').src = '../../src/' + (S.mode === 'light' ? 'brand_light.svg' : 'brand_dark.svg');
     $('#navBoard').classList.toggle('on', S.panel === 'settings');
+    b.toggle('poker-preview', S.panel === 'settings' && S.game === 'poker');
     renderPeople(); renderBoard(); renderSide(); renderPanel(); fitScale();
+    renderInfo();
     if (fid) { const e = $(`#table .item[data-id="${fid}"]`); if (e) e.focus({ preventScroll: true }); }
     $$('#mockPanel [data-m]').forEach(g => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.val === mockVal(g.dataset.m)))));
 }
@@ -390,8 +450,6 @@ function setTarget(k) {
 }
 document.addEventListener('pointerdown', e => {
     if (e.target.closest('#mockPanel, #mockHandle, #panel, .presenter-bar')) return;
-    const un = e.target.closest('[data-unlock]');
-    if (un) { unlock(un.dataset.unlock); e.preventDefault(); return; }
     const put = e.target.closest('[data-put]');
     if (put && S.picked) { dropPicked(put.dataset.put); e.preventDefault(); return; }
     const fl = e.target.closest('.flyer:not(.mine)');
@@ -401,7 +459,7 @@ document.addEventListener('pointerdown', e => {
         const id = it.dataset.id;
         if (isDone()) return;
         if (observing()) { toast('You are observing – only players move items.'); return; }
-        if (isMaxed(id)) { toast(`${id} needs a talk first (${S.tally[id]} strokes). Anyone can unlock it.`); return; }
+        if (isMaxed(id)) { toast(`${id} stays where it is until the round ends (${S.tally[id]} strokes) – talk about it afterwards.`); return; }
         if (S.moving[id] && S.moving[id] !== 'me') { toast((S.anon ? 'Someone' : P[S.moving[id]].n) + ' is moving ' + id + ' right now.'); return; }
         const r = it.getBoundingClientRect();
         const touchBody = e.pointerType === 'touch' && !e.target.closest('.grip');
@@ -611,7 +669,7 @@ $('#mpLink').onclick = e => {
     if (S.deck) q.set('deck', S.deck);
     if (S.anon) q.set('anon', '1');
     if (S.presenter) q.set('presenter', '1');
-    if (S.panel) q.set('panel', S.panel);
+    if (S.panel) { q.set('panel', S.panel); q.set('game', S.game); q.set('tab', S.tab); }
     history.replaceState(null, '', '?' + q.toString());
     toast('URL updated – copy it from the address bar');
 };
@@ -637,6 +695,8 @@ if (DECKS[q.get('deck')]) S.deck = q.get('deck');
 if (q.get('anon') === '1') S.anon = true;
 if (q.get('presenter') === '1') S.presenter = true;
 if (q.get('panel') === 'settings') S.panel = 'settings';
+if (['poker', 'magic'].includes(q.get('game'))) S.game = q.get('game');
+if (['deck', 'game', 'team'].includes(q.get('tab'))) S.tab = q.get('tab');
 S.freeze = q.get('freeze') === '1';
 S.clean = q.get('clean') === '1';
 reset();

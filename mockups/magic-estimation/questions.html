@@ -18,58 +18,53 @@
 </head>
 <body>
 <main>
-<h1>Magic estimation – decisions and open questions (B-169), V2</h1>
+<h1>Magic estimation – decisions and open questions (B-169), V3</h1>
 <p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
 
 <h2>Decided (Andreas, 2026-12-01) – and where to see it</h2>
 <ul>
     <li class="ok"><b>Strokes:</b> a stroke whenever the bucket changes – also back to the edge. The first move from the edge onto the scale is free.
         Back at the edge an item goes to its backlog place.</li>
-    <li class="ok"><b>Limit (optional, board settings):</b> at the limit the item stops (amber, lock, “needs a talk”). Anyone can unlock it – the
-        “unlock” button at the item and in the side bar (“// needs a talk”); the strokes stay, the limit counts again from there.
-        When the round ends it still gets the value of its bucket and keeps the mark (results: lock icon).
-        <small><a href="./?state=live&amp;max=3&amp;sim=off">live, limit 3</a> · <a href="./?state=done">done</a></small></li>
+    <li class="ok"><b>Limit (optional, Board settings → Game):</b> at the limit the item stays where it is <b>until the round ends</b> (amber, lock,
+        “needs a talk”) – no unlock during the round. At the end it gets the value of its bucket and keeps the mark (results: lock icon).
+        “New round” starts with no strokes. <small><a href="./?state=live&amp;max=3&amp;sim=off">live, limit 3</a> · <a href="./?state=done">done</a></small></li>
     <li class="ok"><b>Start / finish:</b> like a round on the board today (“New round”, “Finish round”); anyone may finish.</li>
-    <li class="ok"><b>Observers</b> don’t move items: a calm hint in the banner, a click shows “You are observing – only players move items.”
+    <li class="ok"><b>Observers</b> don’t move items (calm hint, a click shows “You are observing – only players move items.”).
         <small><a href="./?state=live&amp;role=observer">observer</a></small></li>
-    <li class="ok"><b>Edge:</b> not estimated items stay open when the round ends. Backlog order; the next ones lie open (as many as fit), the rest is a
-        <b>stack</b> – its top item can be taken, the counter shows how many are below. <small><a href="./?state=many">many (32 items)</a></small></li>
-    <li class="ok"><b>? and ☕</b> stay as buckets (own section “can’t estimate yet”); items there keep no value.</li>
-    <li class="ok"><b>Mode:</b> in the board settings (Game: Planning Poker | Magic Estimation), stays until someone changes it, like the card set.
-        <small><a href="./?state=settings">board settings</a></small></li>
-    <li class="ok"><b>Phones:</b> drag with a finger at the grip ⠿ (the rest of the item scrolls the page); the page scrolls along near the edges.
-        Fallback: tap an item, then a bucket – or one of the “put on” cards in the bottom bar. <small>Make the window narrow, <a href="./?state=many">many</a>.</small></li>
-    <li class="ok"><b>Live movement</b> with the meeple at the card stays as in V1.</li>
-</ul>
-
-<h2>New in V2 (proposals)</h2>
-<ul>
-    <li><b>Big decks and many items:</b> the scale takes as many columns as fit (about 96 px each) and wraps into rows that share the height
-        (1280 × 800: 2 rows of 6, 1920 × 1080: one row of 12). A full bucket first gets compact (one line per item), then scrolls with a soft fade.</li>
-    <li><b>Anonymous:</b> all meeples look alike (grey, no names, no colours); you stay “you”. A move still shows a grey meeple at the card with
-        “someone” and the lock; at the seats nothing shows who is moving. Reactions rise from the group, not from a head.
-        <small><a href="./?state=anon">anonymous</a></small></li>
-    <li><b>Presenter mode:</b> no remote here. The presenter symbol only switches to the clean view: logo top left, no menu bar, “Exit presenter mode
-        esc” bottom left; the table and the side bar (progress, Finish round) stay. <small><a href="./?state=presenter">presenter</a></small></li>
+    <li class="ok"><b>Edge:</b> backlog order; the next ones lie open, the rest is a stack – only its top item can be taken. Items still at the edge
+        at the end get no estimate and stay open. <small><a href="./?state=many">many (32 items)</a></small></li>
+    <li class="ok"><b>? and ☕</b> stay as buckets (own section); items there keep no value.</li>
+    <li class="ok"><b>Settings not twice (V3):</b> Board settings as on the board, tabs <b>Deck | Game | Team</b> (“Results” becomes “Game”).
+        Deck as today – the card set is for both games. Game: on top “Planning Poker | Magic Estimation”, below only the options of that game:
+        Planning Poker the four of today (unchanged); Magic Estimation “Names at the meeples” (the same stored anonymous setting) and “Strokes per item”.
+        <small><a href="./?state=settings&amp;game=magic">Game: Magic Estimation</a> · <a href="./?state=settings&amp;game=poker">Game: Planning Poker</a> ·
+        <a href="./?state=settings&amp;tab=deck">Deck</a></small></li>
+    <li class="ok"><b>Rich cards (V3):</b> with card sets that have titles and descriptions (Delegation Poker, Consent decision) every bucket shows the
+        title and, as far as there is room, the description (2–3 lines); the full text is in the info line under the scale (pointer / focus, like the
+        deck’s info line) and in the tooltip. Phones: title and description on top of the bucket row. Results read “→ 3 serious concerns”.
+        <small><a href="./?state=live&amp;deck=delegation">Delegation Poker</a> · <a href="./?state=live&amp;deck=consent">Consent decision</a></small></li>
+    <li class="ok"><b>Phones:</b> drag at the grip ⠿, the page scrolls along; fallback tap an item, then a bucket or a “put on” card.</li>
+    <li class="ok"><b>Anonymous</b> (grey meeples, “someone” at the card, reactions from the group) and <b>presenter</b> (clean view, exit bottom left)
+        as in V2. <small><a href="./?state=anon">anonymous</a> · <a href="./?state=presenter">presenter</a></small></li>
 </ul>
 
 <h2>Still open</h2>
 <ol>
-    <li><b>Unlocking:</b> does unlock give the item another full set of strokes (mockup), or remove the limit for this item for the rest of the round?</li>
-    <li><b>Stack:</b> may you take only the top item, or also look through the stack (e.g. open it as a list)? And when an item goes back to the edge
-        and its backlog place is deep in the stack – fine that it disappears in there?</li>
-    <li><b>Anonymous and the seat:</b> in the mockup the seat of the moving person shows nothing. Fine – or is the dashed outline at a nameless seat
-        still OK (it hints at who it is if the order is stable)?</li>
+    <li><b>Anonymous and the seat:</b> in the mockup the seat of the moving person shows nothing. Fine?</li>
     <li><b>Presenter and moving:</b> may the presenter still drag items on the shared screen (mockup: yes, like everyone)?</li>
-    <li><b>Card sets:</b> which sets offer magic estimation – only number sets, or T-shirt sizes too? Do the extra values 0, ½ and ∞ stay buckets?</li>
-    <li><b>Many items:</b> is there an upper limit per round (e.g. 40), or a hint like “30 items – that takes a while”?</li>
+    <li><b>Which card sets:</b> all sets (also T-shirt sizes, traffic lights, emotions, stars), or only some? Do 0, ½ and ∞ stay buckets?</li>
+    <li><b>Many items:</b> an upper limit per round, or just a hint?</li>
+    <li><b>Rich cards, own cards:</b> custom cards with a heading – same as the catalogue (heading in the bucket)? And the card style (banner,
+        inverted): the mockup shows the plain mini card plus the heading – enough, or should the bucket head take the set’s style?</li>
+    <li><b>Switching the game in a running round:</b> what happens to a magic round that is not finished (keep the positions, or start over)?</li>
 </ol>
 
 <h2>Technical note (for cutting with Ben and Fred)</h2>
 <ul>
     <li>Live positions while dragging (poker-msg messages, a few per second per person, like the emoji throws) and a lock per item on the server;
-        positions and strokes in the database, the values go to the items when the round ends.</li>
-    <li>The column fit and “compact when full” need a little measuring in JS (the mockup does it in <code>fitScale()</code>); the rest is CSS.</li>
+        positions and strokes in the database, the values go to the items when the round ends. Game and limit as team settings next to the anonymous flag.</li>
+    <li>The column fit and “compact when full” need a little measuring in JS (<code>fitScale()</code> in the mockup); the rest is CSS.
+        Headings and descriptions come from the card model (deck.js) like on the cards.</li>
 </ul>
 </main>
 </body>
