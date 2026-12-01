@@ -44,8 +44,11 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
   // both ends in view first: with buckets of 170 px the target may lie beyond the visible part of the scale, and a
   // board update between locating and measuring would detach the element (boundingBox null)
   await expect(item(page, key)).toBeVisible();
-  await target.scrollIntoViewIfNeeded();
-  await item(page, key).scrollIntoViewIfNeeded();
+  // the table is built again when the state changes (an own drop just before): try again on a replaced element
+  await expect(async () => {
+    await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+    await item(page, key).scrollIntoViewIfNeeded({ timeout: 2000 });
+  }).toPass({ timeout: 10_000 });
   await expect(target).toBeVisible();
   const from = (await item(page, key).boundingBox())!;
   const to = (await target.boundingBox())!;
@@ -453,4 +456,87 @@ test('large screens: the edge is a strip above the scale that scrolls sideways; 
   await dragTo(alice, 'TIX-2', strip);
   await expect(strip.locator('.mg-drop > .mg-item').nth(1)).toHaveText(/TIX-2/);
   await expect(strip.locator('.mg-sl')).toHaveText('not estimated · 14');
+});
+
+/* nothing of a drag may stay behind: no item under the pointer, no placeholder, no target */
+async function noDragLeft(page: Page): Promise<void> {
+  await expect(page.locator('body > .mg-flyer')).toHaveCount(0);
+  await expect(page.locator('#magic .mg-item.lifted')).toHaveCount(0);
+  await expect(page.locator('#magic .target')).toHaveCount(0);
+}
+
+test('every end of a drag clears it: same bucket, Escape, a denied grab, the window losing the focus', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Drag End');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+  await noDragLeft(alice);
+
+  // dropped in the same bucket: nothing changes on the server, the table is not built again - the drag still goes
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await noDragLeft(alice);
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await expect(item(alice, 'TIX-1')).toHaveAttribute('aria-label', /in bucket 5(?!.*moved)/);
+
+  // Escape while dragging: back where it was
+  const from = (await item(alice, 'TIX-2').boundingBox())!;
+  const to = (await bucket(alice, 'eight01').boundingBox())!;
+  await alice.mouse.move(from.x + 20, from.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await alice.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+  await expect(alice.locator('body > .mg-flyer')).toHaveCount(1);
+  await alice.keyboard.press('Escape');
+  await noDragLeft(alice);
+  await alice.mouse.up();
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(0);
+  await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-2/, /TIX-3/]);
+
+  // the window loses the focus while dragging
+  await alice.mouse.move(from.x + 20, from.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+  await expect(alice.locator('body > .mg-flyer')).toHaveCount(1);
+  await alice.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await noDragLeft(alice);
+  await alice.mouse.up();
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(0);
+
+  // a grab that the server refuses (someone else holds it): the drag goes, the item stays
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  await joinAsPlayer(bob, url, 'Bob');
+  await expect(bob.locator('html')).toHaveClass(/pk-magic/);
+  await item(bob, 'TIX-3').click(); // Bob picks (holds) TIX-3
+  await expect(item(bob, 'TIX-3')).toHaveClass(/picked/);
+  const f3 = (await item(alice, 'TIX-3').boundingBox())!;
+  await alice.mouse.move(f3.x + 20, f3.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+  await expect(alice.locator('#toast')).toContainText('moving TIX-3');
+  await noDragLeft(alice);
+  await alice.mouse.up();
+  await noDragLeft(alice);
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(0);
+});
+
+test('compact buckets: the titles line up, the strokes sit at the right end', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Compact');
+  for (let i = 4; i <= 10; i++) await addItem(alice, t, `TIX-${i}`, `Item ${i}`);
+  magicMode(t);
+  await alice.setViewportSize({ width: 1400, height: 600 }); // low: the bucket gets full sooner
+  await alice.reload();
+  await pageReady(alice);
+  // TIX-1 gets a stroke (5 -> 3), then everything into 3
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  let n = 0;
+  for (const key of ['TIX-1', 'TIX-2', 'TIX-3', 'TIX-4', 'TIX-5', 'TIX-6', 'TIX-7', 'TIX-8', 'TIX-9', 'TIX-10']) {
+    await dragTo(alice, key, bucket(alice, 'three01'));
+    await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveCount(++n);
+  }
+  await expect(bucket(alice, 'three01')).toHaveClass(/crowded/);
+  const lefts = await bucket(alice, 'three01').locator('.mg-item .mg-t').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().left)));
+  expect(new Set(lefts).size).toBe(1); // TIX-1 (with a stroke) like the others
 });
