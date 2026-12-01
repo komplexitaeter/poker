@@ -711,6 +711,14 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-169 Magic Estimation (Silent Estimation)
+Status: neu (Andreas, 2026-12-01). Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
+Skala von **Buckets** auf dem Tisch, alle ungeschätzten Items am Rand. Alle ziehen Items gleichzeitig vom Rand in einen
+Bucket oder von Bucket zu Bucket. Spieler werden zu kleinen Männchen (Name, Verbindungs-/Abwesenheitsstatus, Emotionen
+bleiben); beim Ziehen hängt das Männchen der ziehenden Person sichtbar an der Karte, die Bewegung ist live zu sehen.
+Eine Karte bewegt immer nur eine Person gleichzeitig. Runde beenden → jedes Item bekommt den Wert seines Buckets.
+Kontrollkarten als eigene Buckets in einem Extra-Abschnitt. Mockup: `mockups/magic-estimation/` (Delia, in Arbeit).
+
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
 Aufdecken weiter die echte `mkey` je Karte (nur der Name wird `******`); vor dem Aufdecken ist mkey → Name sichtbar.
