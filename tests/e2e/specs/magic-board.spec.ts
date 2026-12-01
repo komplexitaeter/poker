@@ -184,3 +184,27 @@ test('Finish round asks: write the values to the items, or not', async ({ browse
   expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-2'`))
     .toBe('done eight01');
 });
+
+test('a pick that waits lets the item go: another player can take it', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Pick Idle');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  await joinAsPlayer(bob, url, 'Bob');
+  await expect(bob.locator('html')).toHaveClass(/pk-magic/);
+
+  await alice.evaluate('gMagicPickIdleMs = 1500'); // test hook: 30 s in the app
+  await item(alice, 'TIX-1').click();
+  await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+  // Alice holds it: Bob cannot take it (a grab does not notify; the live view of holds comes with step 5)
+  await item(bob, 'TIX-1').click();
+  await expect(bob.locator('#toast')).toContainText('moving TIX-1 right now');
+  await expect(item(bob, 'TIX-1')).not.toHaveClass(/picked/);
+
+  // nothing happens: Alice's pick lets go, Bob can move the item
+  await expect(alice.locator('#toast')).toContainText('TIX-1 was put back');
+  await expect(item(alice, 'TIX-1')).not.toHaveClass(/picked/);
+  await dragTo(bob, 'TIX-1', bucket(bob, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+});
