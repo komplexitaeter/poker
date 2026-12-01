@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agile Poker – magic estimation: decisions and open questions (B-169)</title>
+<style>
+    body { font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; padding: 2rem; background: #0c0e12; color: #d9dee8; }
+    main { max-width: 60rem; }
+    h1 { font-size: 20px; margin: 0 0 .3rem; } h1::before { content: "$ "; color: #5af78e; }
+    h2 { font-size: 15px; margin: 1.8rem 0 .4rem; color: #8b94a5; } h2::before { content: "## "; color: #586174; }
+    p, li { color: #b9c0cc; } li { margin: .45rem 0; } b { color: #d9dee8; }
+    .q { color: #ffb547; } .ok { color: #5af78e; }
+    a { color: #84cbff; }
+    small { color: #8b94a5; }
+</style>
+</head>
+<body>
+<main>
+<h1>Magic estimation – decisions and open questions (B-169)</h1>
+<p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
+
+<h2>Already decided (Andreas, 2026-12-01)</h2>
+<ul>
+    <li class="ok"><b>Strokes:</b> every time an item is taken out of a bucket it gets a stroke (tally mark on the item, visible to everyone).
+        A limit per item is optional (mockup: side bar “Strokes · Per item”: no limit / stop at 3 / stop at 5). At the limit the item
+        stops (lock, “talk”, amber) and nobody can move it any more. <small>See <a href="./?state=live&amp;max=3">live with limit 3</a>.</small></li>
+    <li class="ok"><b>Start / stop:</b> like a round on the board today – “New round” starts, “Finish round” ends it (no new concept).</li>
+    <li class="ok"><b>Items still at the edge</b> when the round ends get no estimate and are not done: they stay open in the item list.</li>
+</ul>
+
+<h2>Open questions</h2>
+<ol>
+    <li><b>Which moves count as a stroke?</b> Mockup: every move <i>out of</i> a bucket (bucket → bucket and bucket → edge);
+        the first move from the edge onto the scale is free. Or only bucket → bucket? (Then “back to the edge and in again” would not count.)</li>
+    <li><b>What happens at the limit?</b> Mockup: the item stays in its current bucket and is locked (“talk”). After “Finish round”: does it get
+        that value anyway, or does it stay open and wait for a normal poker round? Can someone unlock it (e.g. after the talk) – and who?</li>
+    <li><b>Who may finish the round?</b> Everyone (like “New round” today), or should we ask once when items are still moving / still at the edge?</li>
+    <li><b>Can observers move items?</b> In the mockup they only watch (outlined meeple). In magic estimation a Product Owner often sorts along.</li>
+    <li><b>? and ☕ buckets:</b> items there get no value and stay open (like the edge) – should they get a mark in Topics (e.g. “question”)?
+        Does ☕ as a bucket make sense at all, or only ? (and maybe ∞ “too big”) in the control section?</li>
+    <li><b>Order and amount at the edge:</b> in Topics order, newest first, or shuffled? With 30+ items: does the edge get a search / page,
+        or do we cap a round (e.g. 15 items)?</li>
+    <li><b>Relation to the normal poker round:</b> a mode per board (“Poker / Magic estimation” switch next to the deck), or one magic round
+        and then back to poker automatically? Which deck sets make sense (only number sets; T-shirt sizes too)?</li>
+    <li><b>Phones:</b> on narrow screens the scale becomes a list (see the narrow width) and dragging competes with scrolling.
+        Is “tap an item, tap a bucket” enough there (works in the mockup), or do we leave phones at watching?</li>
+</ol>
+
+<h2>Design notes</h2>
+<ul>
+    <li>People become small <b>meeples</b> (board-game pieces) in their own colour; “you” in the accent colour like the name label on the board.
+        Away: faded with the board’s “no connection” sign. Observers: an outlined meeple behind “// observing”. Reactions pop up over the head.</li>
+    <li>While someone moves a card, <b>their meeple rides on the card’s corner</b> with name and lock; at their seat a dashed outline stays
+        with “→ TIX-7”. The bucket under the card gets a dashed border in their colour. Clicking that card shakes it: “Ben is moving this one”.</li>
+    <li>Buckets are headed by the <b>real card</b> (symbol and colour from the deck), the count next to it. From 5 items a bucket gets compact
+        (one line per item, full title on hover), then scrolls.</li>
+    <li>Moving works with mouse and finger (drag), with a click (click an item, then a bucket) and with keys (Tab to an item, Enter, ← →, Enter;
+        Esc cancels).</li>
+    <li>Technically this needs live positions while dragging (WebSocket messages like the emoji throws, a few per second) and a lock per item
+        on the server. To be cut with Ben and Fred before planning.</li>
+</ul>
+</main>
+</body>
+</html>
