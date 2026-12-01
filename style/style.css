@@ -7867,3 +7867,161 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .magic-side { grid-area: side; }
 @media (min-width: 800px) { .sidebar > .magic-side { grid-area: 3 / 1; } }
 @media (max-width: 799.98px) { .magic-side { max-height: 40vh; padding: var(--space-2); } .magic-side .mg-sec:first-child { display: none; } }
+
+/* ---------- Magic estimation step 4 (B-169, Mockup V4): one-row scale, zoom, touch grip, meeples, results ----------
+ * Large screens: the scale is ONE row left to right (buckets down to about 116 px, then it scrolls sideways; arrows
+ * with the number of buckets beyond, .can-l / .can-r and .auto-l / .auto-r set by magic.js); the control cards one row
+ * too. Zoom (#magic.mg-zoom-fit): every bucket in view, as narrow as it takes (narrow buckets: the key only, the title
+ * in the tooltip). Phones: the list as before. Fred, ported from the mockup; Delia polishes. */
+.mg-scale-bar { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+.mg-zoom { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-l); overflow: hidden; }
+.mg-zoom button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 10px; font: inherit; font-size: var(--fs-xs); cursor: pointer; color: var(--muted); }
+.mg-zoom button:last-child { border-right: 0; }
+.mg-zoom button[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.mg-zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mg-hs { position: relative; min-height: 0; }
+.mg-hs-arrow { display: none; }
+@media (min-width: 800px) {
+    .mg-scale-wrap > .mg-hs { flex: 1; display: flex; min-height: 0; }
+    .mg-scale-wrap > .mg-hs > .mg-scale { flex: 1; }
+    .magic .mg-scale { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity;
+        padding-bottom: 6px; grid-auto-rows: auto; align-content: stretch; }
+    .magic .mg-scale > .mg-bucket { flex: 1 0 116px; min-width: 116px; scroll-snap-align: start; }
+    .magic.mg-zoom-fit .mg-scale > .mg-bucket { flex: 1 1 0; min-width: 0; }
+    .magic.mg-zoom-fit .mg-scale { scroll-snap-type: none; }
+    .magic .mg-scale > .mg-bucket .mg-drop { max-height: none; }
+    .magic .mg-ctrl-row { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 6px; height: 84px; }
+    .magic .mg-ctrl-row > .mg-bucket { flex: 1 0 200px; min-height: 0; }
+    .magic.mg-zoom-fit .mg-ctrl-row > .mg-bucket { flex: 1 1 0; min-width: 0; }
+    .magic .mg-bucket.ctrl .mg-drop { max-height: none; overflow: auto; }
+    .mg-hs::before, .mg-hs::after { content: ""; position: absolute; top: 0; bottom: 6px; width: 48px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    .mg-hs::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+    .mg-hs::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+    .mg-hs.can-l::before, .mg-hs.can-r::after { opacity: 1; }
+    .mg-hs-arrow { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); display: none; align-items: center; gap: 2px;
+        min-height: 56px; padding: 0 6px; border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); border-radius: 8px;
+        box-shadow: var(--tray-shadow); cursor: pointer; font: inherit; font-size: var(--fs-xs); }
+    .mg-hs-arrow .mg-ch { font-size: 22px; line-height: 1; }
+    .mg-hs-arrow .mg-hn { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mg-hs-arrow.left { left: 4px; }
+    .mg-hs-arrow.right { right: 4px; }
+    .mg-hs.can-l .mg-hs-arrow.left, .mg-hs.can-r .mg-hs-arrow.right { display: inline-flex; }
+    .mg-controls .mg-hs-arrow { min-height: 40px; }
+    .mg-hs-arrow:hover, .mg-hs-arrow:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+    .mg-hs.auto-l::before, .mg-hs.auto-r::after { opacity: 1; width: 64px; }
+    .mg-hs.auto-l::before { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    .mg-hs.auto-r::after { background: linear-gradient(270deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    /* narrow buckets (the bucket's own width decides) */
+    .magic .mg-bucket { container-type: inline-size; }
+}
+@container (max-width: 104px) {
+    .magic .mg-bucket .mg-bh { flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; }
+    .magic .mg-bucket .mg-cnt { margin: 0; }
+    .magic .mg-bucket .mg-mc { width: 32px; height: 44px; }
+    .magic .mg-bucket .mg-drop { padding: 4px; }
+    .magic .mg-bucket .mg-item { padding: 3px 5px; }
+    .magic .mg-bucket .mg-t { display: none; }  /* Fit all: the key only, the title in the tooltip */
+    .magic .mg-bucket .mg-k { flex-wrap: wrap; }
+    .magic .mg-bucket.rich .mg-bt { padding: 5px 5px 6px; }
+}
+@container (max-width: 84px) { .magic .mg-bucket.rich .mg-bt span { display: none; } }
+@container (max-width: 190px) {
+    .magic .mg-bucket.ctrl .mg-bh { width: 52px; grid-template-columns: auto; justify-items: center; padding: 6px 4px; }
+    .magic .mg-bucket.ctrl .mg-mc { grid-row: auto; }
+    .magic .mg-bucket.ctrl .mg-lbl { display: none; }
+    .magic .mg-bucket.ctrl .mg-cnt { justify-self: center; }
+}
+@media (max-width: 799.98px) { .mg-scale-bar { display: none; } }
+
+/* the part of #magic built on every render (magic.js): it takes the room below the people */
+.mg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+/* the edge: room around a picked (lifted, ringed) item, so it is not cut */
+.mg-rail .mg-drop { padding: 6px 5px; }
+
+/* touch: the grip where a finger starts a drag (the rest of the item scrolls the page, a tap picks it) */
+.mg-grip { display: none; }
+@media (pointer: coarse), (max-width: 799.98px) {
+    .mg-item { touch-action: manipulation; }
+    .mg-grip { display: inline-block; width: 16px; height: 16px; margin: -2px 0 -2px -3px; flex: none; touch-action: none; cursor: grab;
+        background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 5px; }
+}
+
+/* the people: meeples in the name tags (players), observers as on the poker board; reactions land on them */
+.magic .mg-people { flex: none; justify-content: flex-start; margin: 0; padding: 0 0 var(--obs-pad); }
+.mg-people .mg-obs-label { margin-left: var(--space-3); }
+.mg-people .mg-obs-label[hidden] { display: none; }
+.mg-who.mg-player .obs-name::before { display: none; }
+.mg-who .mg-mp { width: 16px; height: 16px; flex: none; fill: var(--muted); stroke: none; }
+.mg-who.is-me .mg-mp { fill: var(--on-accent); }
+.mg-who.mg-anon .obs-name { min-width: 32px; justify-content: center; }
+.mg-who.mg-away .obs-name { opacity: .5; }
+
+/* the results of the last round: above "Finish round", foldable */
+.mg-results summary { cursor: pointer; list-style-position: inside; }
+.mg-results summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mg-results[open] summary { margin-bottom: 6px; }
+/* auto-scroll while dragging: no snapping back between the small steps */
+.mg-hs.auto-l .mg-hs-sc, .mg-hs.auto-r .mg-hs-sc { scroll-snap-type: none; }
+
+/* ---------- Magic estimation step 4, polish (Delia): meeples as in the mockup, narrow keys, results ----------
+ * The players are meeples in their colour with the name below (you: the name on the accent), away: pale with the
+ * "no connection" sign, anonymous: grey without a name; observers keep the tag with the eye (as on the poker board).
+ * The circles (nudge, smiley) sit over the meeple's head on hover/tap; reactions land on the name, the nudge shakes
+ * meeple and name together (.obs-name). Colours: by place in the row (own first) – see the note to Fred in B-169. */
+.magic .mg-people { align-items: flex-end; gap: var(--space-1) var(--space-3); padding-top: 2px; }
+.magic .mg-who.mg-player { --mg-pc: var(--c-v5); padding-top: 0; min-width: 56px; }
+.magic .mg-players > .mg-who:nth-child(6n+2) { --mg-pc: var(--c-v5); }
+.magic .mg-players > .mg-who:nth-child(6n+3) { --mg-pc: var(--c-v3); }
+.magic .mg-players > .mg-who:nth-child(6n+4) { --mg-pc: var(--c-v1); }
+.magic .mg-players > .mg-who:nth-child(6n+5) { --mg-pc: var(--c-v21); }
+.magic .mg-players > .mg-who:nth-child(6n+6) { --mg-pc: var(--c-v89); }
+.magic .mg-players > .mg-who:nth-child(6n+1) { --mg-pc: var(--c-v13); }
+.magic .mg-who.mg-player.is-me { --mg-pc: var(--accent); }
+.magic .mg-who.mg-player.mg-anon { --mg-pc: var(--line-strong); }
+.magic .mg-who.mg-player .obs-name { flex-direction: column; gap: 2px; height: auto; max-width: 12ch; padding: 0; border: 0; background: none;
+    color: var(--text); font-weight: normal; overflow: visible; }
+.magic .mg-who.mg-player .mg-mp { width: 34px; height: 34px; fill: var(--mg-pc); stroke: #15171c; stroke-width: 1.1; stroke-linejoin: round; }
+.magic .mg-who.mg-player .mg-nm { display: block; max-width: 12ch; padding: 0 6px; border-radius: var(--radius-s); line-height: 18px;
+    font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.magic .mg-who.mg-player .mg-nm:empty { display: none; }
+.magic .mg-who.mg-player.is-me .mg-nm { background: var(--accent); color: var(--on-accent); font-weight: bold; }
+.magic .mg-who.mg-player:not(.is-me):hover .obs-name { border-color: transparent; }
+.magic .mg-who.mg-player:not(.is-me):hover .mg-mp { filter: drop-shadow(0 0 3px var(--bluish)); }
+.magic .mg-who.mg-player.mg-away .obs-name { opacity: 1; }
+.magic .mg-who.mg-player.mg-away .mg-mp { opacity: .35; filter: saturate(.3); }
+.magic .mg-who.mg-player.mg-away .mg-nm { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.magic .mg-who.mg-player :is(.mg-nm)::before { content: none; }
+.magic .mg-who.mg-player.mg-away .mg-nm::before,
+.magic .mg-who.mg-player.via-ai .mg-nm::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor;
+    -webkit-mask: var(--icon-away) center / contain no-repeat; mask: var(--icon-away) center / contain no-repeat; }
+.magic .mg-who.mg-player.via-ai .mg-nm { display: inline-flex; align-items: center; gap: 3px; }
+.magic .mg-who.mg-player.via-ai .mg-nm::before { -webkit-mask-image: var(--icon-bot); mask-image: var(--icon-bot); }
+.magic .mg-who.mg-player.via-ai.mg-away .mg-nm::before { width: 26px; -webkit-mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat;
+    mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat; }
+.magic .mg-who.mg-player.mg-anon .obs-name { min-width: 0; }
+/* the circles over the head, the frame around meeple and name */
+.magic .mg-who.mg-player :is(.react, .nudge) { top: -2px; }
+.magic .mg-who.mg-player:has(.react)::before { top: -6px; }
+/* a reaction lands on the name (bottom), not on the head */
+.magic .mg-who.mg-player .react-land { top: calc(100% - 9px); }
+
+/* narrow buckets (Fit all): the end of the key ("…X-11") stays in view, the lock without its words, no strokes */
+@container (max-width: 104px) {
+    .magic .mg-bucket .mg-k { min-width: 0; }
+    .magic .mg-bucket .mg-key { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; flex: 1 1 auto; }
+    .magic .mg-bucket .mg-need { font-size: 0; justify-content: center; }
+    .magic .mg-bucket .mg-need .i { width: 13px; height: 13px; }
+}
+@container (max-width: 64px) {
+    .magic .mg-bucket .mg-item { padding: 2px 3px; }
+    .magic .mg-bucket .mg-tally { display: none; }
+    .magic .mg-bucket .mg-kp { display: none; } /* only the number of the key ("12") */
+    .magic .mg-bucket .mg-bh { padding: 5px 2px; }
+    .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
+    .magic .mg-bucket .mg-mc .mini { width: 20px; height: 26px; }
+    .magic .mg-bucket .mg-drop { padding: 4px 3px; }
+}
+
+/* the results of the last round: a long list scrolls, "Finish round" below it stays in view */
+.mg-results .mg-list { max-height: 34vh; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }

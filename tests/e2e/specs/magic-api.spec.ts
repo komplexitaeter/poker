@@ -283,3 +283,35 @@ test('a grab after the round was finished or the mode changed leaves no hold beh
   await ok(request, ann, 'update_team.php', { game_mode: 'magic' });
   await ok(request, ben, 'magic_drop.php', { item, bucket: v1 });
 });
+
+test('the last result of "Finish round" for every board, until the next round begins', async ({ request }) => {
+  const { ann, ben, obs, v1, v2 } = await magicTeam(request, 'Magic result');
+  const one = await addItem(request, ann, 'R-1');
+  const two = await addItem(request, ann, 'R-2');
+  expect((await state(request, obs)).last_result).toBeNull();
+  await ok(request, ann, 'magic_drop.php', { item: one, bucket: v1 });
+  await ok(request, ann, 'magic_drop.php', { item: two, bucket: v2 });
+  const finished = await ok(request, ben, 'magic_finish.php', { write: 1 });
+  const benMkey = sql(`select mkey from pok_players_tbl where team_id = '${ann.t}' and id = '${ben.uid}'`);
+
+  const seen = (await state(request, obs)).last_result;
+  expect(seen).toEqual({ by: { mkey: benMkey, name: 'Ben' }, write: true, written: finished.written,
+                         at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) });
+  expect(seen.written.map((w: { item_id: number }) => w.item_id)).toEqual([one, two]);
+  expect(JSON.stringify(seen)).not.toContain(ben.uid);
+
+  // anonymous mode: nobody named, not even an older result
+  await ok(request, ann, 'update_team.php', { anonymous_request_toggle: 1 });
+  expect((await state(request, ann)).last_result.by).toBeNull();
+  const three = await addItem(request, ann, 'R-3');
+  await ok(request, ann, 'magic_drop.php', { item: three, bucket: v1 }); // the next round begins: result gone
+  expect((await state(request, obs)).last_result).toBeNull();
+  await ok(request, ben, 'magic_finish.php', { write: 0 });
+  await ok(request, ann, 'update_team.php', { anonymous_request_toggle: 0 });
+  expect((await state(request, obs)).last_result).toEqual({ by: null, write: false, written: [], at: expect.any(String) });
+
+  // a change of the game mode clears it, planning poker shows none
+  await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
+  expect((await state(request, ann)).last_result).toBeNull();
+  expect(sql(`select ifnull(magic_last_result, 'none') from pok_teams_tbl where id = '${ann.t}'`)).toBe('none');
+});

@@ -51,8 +51,15 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
   await page.mouse.up();
 }
 
-async function setup(browser: any, name: string) {
+/* step 4: the scale is one row; "Fit all" keeps every bucket in view (the tests drag to buckets far right) */
+async function fitAll(page: Page): Promise<Page> {
+  await page.addInitScript(() => { try { localStorage.setItem('MAGIC_ZOOM', 'fit'); } catch (e) { /* none */ } });
+  return page;
+}
+
+async function setup(browser: any, name: string, fit = true) {
   const alice = await newPlayer(browser, { viewport: DESKTOP });
+  if (fit) await fitAll(alice);
   const url = await createTeam(alice, name);
   await joinAsPlayer(alice, url, 'Alice');
   const t = teamOf(url);
@@ -64,7 +71,7 @@ async function setup(browser: any, name: string) {
 
 test('magic mode: the edge and the scale; mouse and keys move items, the other board follows', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Board');
-  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
   await joinAsPlayer(bob, url, 'Bob');
 
   // planning poker as before: no magic table
@@ -169,6 +176,7 @@ test('Finish round asks: write the values to the items, or not', async ({ browse
   await alice.locator('#magic_finish_btn').click();
   await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
   await expect(alice.locator('#magic_results')).toContainText('not written');
+  await expect(alice.locator('#magic_results summary')).toContainText('finished by Alice');
   await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
   expect(sql(`select count(*) from pok_topic_items_tbl where team_id = '${t}' and status = 'open'`)).toBe('3');
 
@@ -190,7 +198,7 @@ test('a pick that waits lets the item go: another player can take it', async ({ 
   magicMode(t);
   await alice.reload();
   await pageReady(alice);
-  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
   await joinAsPlayer(bob, url, 'Bob');
   await expect(bob.locator('html')).toHaveClass(/pk-magic/);
 
@@ -233,4 +241,130 @@ test('no active item in magic estimation: no "now" in the items list, no item in
   await expect(alice.locator('#ti_open .ti-it.now')).toHaveCount(0);
   await expect(alice.locator('#ti_open .ti-tag')).toHaveCount(0);
   await expect(alice.locator('#topic_panel_open .ti-note')).toHaveText('All open items are on the table, in this order.');
+});
+
+test('step 4: the scale in one row scrolls sideways, the arrows count the buckets beyond; the zoom is remembered', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Row', false);
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  // "Comfortable" at the start: the 12 values of Fibonacci do not fit, one row that scrolls
+  await expect(alice.locator('#magic [data-mg-zoom="comfy"]')).toHaveAttribute('aria-checked', 'true');
+  const tops = await alice.locator('#magic .mg-scale > .mg-bucket').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+  expect(tops.length).toBeGreaterThan(8);
+  expect(new Set(tops).size).toBe(1); // one row
+  const hs = alice.locator('#magic .mg-scale-wrap > .mg-hs');
+  await expect(hs).toHaveClass(/can-r/);
+  await expect(hs).not.toHaveClass(/can-l/);
+  const right = hs.locator('.mg-hs-arrow.right');
+  await expect(right).toBeVisible();
+  expect(Number(await right.locator('.mg-hn').textContent())).toBeGreaterThan(0);
+  await right.click();
+  await expect(hs).toHaveClass(/can-l/);
+  await expect.poll(() => alice.locator('#magic .mg-scale').evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+
+  // dragging at the right end scrolls the row: an item reaches ∞ (the last bucket)
+  await alice.waitForTimeout(800); // the smooth scroll of the arrow has ended
+  await alice.locator('#magic .mg-scale').evaluate(el => el.scrollTo({ left: 0, behavior: 'instant' }));
+  await expect(hs).not.toHaveClass(/can-l/);
+  const from = (await item(alice, 'TIX-1').boundingBox())!;
+  const row = (await alice.locator('#magic .mg-scale').boundingBox())!;
+  await alice.mouse.move(from.x + 20, from.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await alice.mouse.move(row.x + row.width - 20, row.y + row.height / 2, { steps: 8 });
+  await expect(hs).toHaveClass(/auto-r/);
+  await expect(hs).not.toHaveClass(/can-r/, { timeout: 10_000 }); // scrolled to the end
+  await alice.mouse.move(row.x + row.width - 30, row.y + row.height / 2, { steps: 2 });
+  const last = alice.locator('#magic .mg-scale > .mg-bucket').last();
+  await expect(last).toHaveClass(/target/);
+  await alice.mouse.up();
+  await expect(last.locator('.mg-item')).toHaveText(/TIX-1/);
+
+  // "Fit all": every bucket in view; kept for this browser
+  await alice.locator('#magic [data-mg-zoom="fit"]').click();
+  await expect(alice.locator('#magic')).toHaveClass(/mg-zoom-fit/);
+  await expect(hs).not.toHaveClass(/can-r/);
+  await expect(hs).not.toHaveClass(/can-l/);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic [data-mg-zoom="fit"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(alice.locator('#magic')).toHaveClass(/mg-zoom-fit/);
+});
+
+test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it there', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Touch');
+  magicMode(t);
+  const phone = await newPlayer(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await joinAsPlayer(phone, url, 'Pat');
+  await expect(phone.locator('html')).toHaveClass(/pk-magic/);
+  const grip = item(phone, 'TIX-1').locator('.mg-grip');
+  await expect(grip).toBeVisible();
+  const target = bucket(phone, 'one0001');
+  await target.scrollIntoViewIfNeeded();
+  const g = (await grip.boundingBox())!;
+  const b = (await target.boundingBox())!;
+  // real touch events (pointerType touch) through the DevTools protocol
+  const cdp = await phone.context().newCDPSession(phone);
+  const touch = (type: string, x: number, y: number) => cdp.send('Input.dispatchTouchEvent',
+    { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] } as any);
+  const steps = 10;
+  await touch('touchStart', g.x + g.width / 2, g.y + g.height / 2);
+  for (let i = 1; i <= steps; i++) {
+    await touch('touchMove', g.x + (b.x + 30 - g.x) * i / steps, g.y + (b.y + b.height / 2 - g.y) * i / steps);
+  }
+  await expect(target).toHaveClass(/target/);
+  await touch('touchEnd', 0, 0);
+  await expect(target.locator('.mg-item')).toHaveText(/TIX-1/);
+  await expect(bucket(alice, 'one0001').locator('.mg-item')).toHaveText(/TIX-1/);
+
+  // a tap on an item picks it, a tap on a bucket puts it there
+  await item(phone, 'TIX-2').tap();
+  await expect(item(phone, 'TIX-2')).toHaveClass(/picked/);
+  await bucket(phone, 'two0001').tap({ position: { x: 8, y: 8 } });
+  await expect(bucket(phone, 'two0001').locator('.mg-item')).toHaveText(/TIX-2/);
+});
+
+test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: no names, nothing to aim at', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic People');
+  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  await joinAsPlayer(bob, url, 'Bob');
+  const olga = await newPlayer(browser, { viewport: DESKTOP });
+  await olga.goto(url);
+  await olga.locator('#nameinput').fill('Olga');
+  await olga.locator('#become_observer_btn').click();
+  magicMode(t);
+  for (const page of [alice, bob, olga]) { // nothing tells the boards about the mode set in the database
+    await page.reload();
+    await pageReady(page);
+  }
+  const people = alice.locator('#magic_people');
+  await expect(people.locator('.mg-players .mg-who')).toHaveCount(2);
+  await expect(people.locator('.mg-players .mg-who').first()).toHaveClass(/is-me/); // the own one first
+  await expect(people.locator('.mg-players .mg-who .mg-nm')).toHaveText(['Alice', 'Bob']);
+  await expect(people.locator('.mg-observers .mg-who .mg-nm')).toHaveText(['Olga']);
+  await expect(people.locator('.mg-obs-label')).toBeVisible();
+  // a nudge at Bob's meeple: Bob's board shakes his own one
+  const bobMeeple = people.locator('.mg-players .mg-who').nth(1);
+  await bobMeeple.hover();
+  await bobMeeple.locator('.nudge').click();
+  await expect(bob.locator('#magic_people .mg-who.is-me')).toHaveClass(/is-nudged/);
+  // an emoji at Olga lands on her meeple on every board
+  const olgaMeeple = people.locator('.mg-observers .mg-who');
+  await olgaMeeple.hover();
+  await olgaMeeple.locator('.react').click();
+  await alice.locator('#react_bar button[data-react]').first().click();
+  await expect(olga.locator('#magic_people .mg-who.is-me .react-land')).toHaveCount(1);
+
+  // anonymous mode: the others are meeples without name and without anything to aim at
+  sql(`update pok_teams_tbl set anonymous_mode = 1 where id = '${t}'`);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(people.locator('.mg-players .mg-who')).toHaveCount(2);
+  await expect(people.locator('.mg-players .mg-who .mg-nm')).toHaveText(['Alice', '']);
+  const anon = people.locator('.mg-players .mg-who.mg-anon');
+  await expect(anon).toHaveCount(1);
+  await expect(anon).toHaveAttribute('data-mkey', '');
+  await expect(anon.locator('.react, .nudge')).toHaveCount(0);
+  await expect(people.locator('.mg-players')).not.toContainText('Bob');
 });
