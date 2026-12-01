@@ -760,7 +760,8 @@ Refinement-Ergebnis (Andreas, 2026-12-01):
 - Strich-Limit mitten in der Runde senken: sofort wirksam (ok). Timer wie heute (Auto-Start mit der neuen Runde).
 - Statistik: Magic-Runden zählen (eigene Kennung) – später, optional.
 - Rich Cards: Titel + gekürzte Beschreibung direkt im Bucket (wie Mockup V3), voller Text bei Hover/Fokus; eigene
-  Kartensets mit Überschriften genauso; schlichte Mini-Karte für alle Sets.
+  Kartensets mit Überschriften genauso; schlichte Mini-Karte für alle Sets. Kein Unterschied zwischen eigenen und
+  Standard-Sets (Andreas).
 - Anonymer Modus: Sina prüft vor dem Schreib-Schritt, dass die API nicht verrät, wer zieht (wie B-163).
 Plan (Ben/Fred, 2026-12-01; jeder Schritt einzeln deploybar, bis Schritt 6 für Teams unsichtbar):
 1. DDL + Lesen (`dao.php`-Felder, eigener Endpunkt für den Magic-Zustand) – Ben, S–M
