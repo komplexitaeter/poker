@@ -737,6 +737,12 @@ Nachrichten/s je ziehender Person, ähnlich Emoji-Würfe) und Sperre je Item auf
 Entschieden (Andreas, 2026-12-01): Item an der Strich-Grenze bekommt beim Beenden den Wert seines Buckets, bleibt
 markiert; entsperren darf jeder. Anonymer Modus: Männchen ohne Namen, Ziehen und Sperre bleiben sichtbar. Presenter-
 Modus: keine Fernbedienung, nur die aufgeräumte Ansicht. Platz: Mockup V2 mit vielen Items und großem Kartenset (Delia).
+Mockup V2 (Delia, 2026-12-01) auf release. Antworten (Andreas, 2026-12-01): anonymer Modus ohne Markierung am Sitzplatz
+(passt); im Presenter-Modus darf man weiter ziehen; Magic Estimation für alle Kartensets; keine Obergrenze für Items
+(die Methode ist gerade für viele Items gedacht). Stapel: nur das oberste nehmen oder durchsehen – je nach Aufwand
+(Fred schätzt). Offen: „unlock“ – Tendenz: nimmt alle Striche weg; aber ohne Bindung an eine neue Runde kann jeder am
+Ende folgenlos entsperren. Vorschlag Kai: kein Unlock-Knopf in der laufenden Runde, gesperrte Items bleiben bis zum
+Beenden gesperrt (Wert + Markierung); erst „New round“ setzt die Striche zurück.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
