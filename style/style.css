@@ -7691,7 +7691,7 @@ html.pk-magic :is(#cbox, #table_summary, #observers, .down-container, aside.side
 .mg-obs-note { display: inline-flex; align-items: center; gap: 5px; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-m); padding: 0 7px; }
 .mg-obs-note .i { width: 14px; height: 14px; }
 
-.mg-field { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--mg-rail-w) minmax(0, 1fr); gap: 16px; }
+.mg-field { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--mg-rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
 .mg-drop { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .mg-rail { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
 .mg-rail .mg-drop { flex: 1; overflow: auto; padding: 2px; border-radius: 8px; }
@@ -7699,26 +7699,46 @@ html.pk-magic :is(#cbox, #table_summary, #observers, .down-container, aside.side
 .mg-scale-wrap { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 /* as many columns as fit (magicFitScale() sets --cols), several rows share the height */
 .mg-scale { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, var(--n, 7)), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
-.mg-controls { display: flex; flex-direction: column; gap: 6px; }
+/* large screens: each row as high as its fullest bucket (empty rows stay low, at least the card plus one item); a full
+ * bucket stops growing at --mg-drop-max, gets compact (.crowded, magicFitScale()) and only then scrolls; if the rows
+ * still do not fit, the scale scrolls – the control cards below stay in view */
+@media (min-width: 800px) {
+    .mg-scale { flex: 0 1 auto; grid-auto-rows: minmax(118px, auto); align-content: start; overflow-y: auto; scrollbar-width: thin; }
+    .mg-bucket .mg-drop { max-height: var(--mg-drop-max, 34vh); }
+}
+.mg-controls { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-height: 0; }
+/* large screens: the control cards take at most ~40 % of the height, the rest scrolls; the scale keeps its room */
+@media (min-width: 800px) { .mg-controls { max-height: 40%; } }
 .mg-controls[hidden] { display: none; }
-.mg-ctrl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; height: 118px; }
+/* the control cards: as many side by side as fit, each row as high as its content (no fixed height: with 5+ control
+ * cards the rows used to squeeze and the cards stuck out over the heading) */
+.mg-ctrl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: minmax(64px, auto); gap: 8px; min-height: 0; overflow-y: auto; }
 
 .mg-bucket { min-height: 0; display: flex; flex-direction: column; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; transition: border-color .15s, background .15s; }
 .mg-bh { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; border-bottom: 1px dashed var(--line); }
 .mg-cnt { margin-left: auto; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: 0 5px; }
 .mg-cnt.zero { opacity: .5; }
 .mg-bucket .mg-drop { flex: 1; overflow: auto; padding: 6px; scrollbar-width: thin; }
-.mg-bucket.ctrl { flex-direction: row; }
-.mg-bucket.ctrl .mg-bh { flex-direction: column; justify-content: center; border-bottom: 0; border-right: 1px dashed var(--line); padding: 8px 10px; gap: 4px; }
-.mg-bucket.ctrl .mg-lbl { font-size: var(--fs-xs); color: var(--muted); max-width: 9ch; text-align: center; }
-.mg-bucket.ctrl .mg-cnt { margin: 0; }
-.mg-bucket.ctrl .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
-.mg-bucket.ctrl .mg-drop .mg-item { width: 150px; }
+.mg-bucket.ctrl { flex-direction: row; min-width: 0; }
+/* the head of a control bucket: the card on the left, the label and the count beside it (fits the row's height) */
+.mg-bucket.ctrl .mg-bh { flex: none; width: 124px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto; align-content: center; align-items: center; gap: 2px 8px; border-bottom: 0;
+    border-right: 1px dashed var(--line); padding: 8px; }
+.mg-bucket.ctrl .mg-mc { grid-row: 1 / 3; width: 32px; height: 44px; }
+.mg-bucket.ctrl .mg-mc .mini { width: 24px; height: 29px; }
+.mg-bucket.ctrl .mg-lbl { font-size: var(--fs-xs); color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
+.mg-bucket.ctrl .mg-cnt { margin: 0; justify-self: start; align-self: start; }
+.mg-bucket.ctrl .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; min-width: 0; max-height: 92px; }
+.mg-bucket.ctrl .mg-drop .mg-item { width: 100%; padding: 3px 7px; }
+.mg-bucket.ctrl .mg-t { -webkit-line-clamp: 1; }
 /* rich cards: the heading and, as far as there is room, the description (full text in the info line) */
 .mg-bucket.rich .mg-bt { padding: 6px 8px 7px; border-bottom: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); line-height: 1.3; }
-.mg-bucket.rich .mg-bt b { font-size: var(--fs-s); overflow-wrap: anywhere; }
-.mg-bucket.rich .mg-bt span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-@media (max-height: 820px) { .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; } }
+/* the heads of one row end on one line (the dashed lines and the first items line up): room for two heading lines
+ * and for the description's lines is kept, also when a text is shorter */
+.mg-bucket.rich .mg-bt { --mg-desc-lines: 3; }
+@media (max-height: 820px) { .mg-bucket.rich .mg-bt { --mg-desc-lines: 2; } }
+.mg-bucket.rich .mg-bt b { font-size: var(--fs-s); line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.mg-bucket.rich .mg-bt span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: var(--mg-desc-lines); -webkit-box-orient: vertical; overflow: hidden; min-height: calc(var(--mg-desc-lines) * 1.3em); }
 .mg-info { margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted); min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mg-info[hidden] { display: none; }
 /* the target while moving (pointer: under it; keys / click: the chosen one) */
@@ -7755,10 +7775,17 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 /* picked (click / keys): lifted in place, waiting for a bucket; dragged: the place stays as a placeholder */
 .mg-item.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--tray-shadow); transform: translateY(-2px) rotate(-1deg); }
 .mg-item.lifted { opacity: .35; border-style: dashed; }
-.mg-bucket.crowded .mg-item { padding: 3px 7px; }
-.mg-bucket.crowded .mg-t { -webkit-line-clamp: 1; }
+.mg-bucket.crowded .mg-item { padding: 3px 7px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.mg-bucket.crowded .mg-k { flex: none; }
+.mg-bucket.crowded .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-bucket.crowded .mg-need { flex-basis: 100%; }
 .mg-bucket.crowded .mg-drop { gap: 4px; }
-.mg-bucket.scrolls .mg-drop { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+.mg-bucket.scrolls .mg-drop { scroll-snap-type: y proximity; scroll-padding: 6px 0;
+    -webkit-mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent);
+    mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+.mg-bucket.scrolls .mg-drop > .mg-item { scroll-snap-align: start; }
+/* "more below": the count gets the accent ring */
+.mg-bucket.scrolls .mg-cnt { border-color: var(--line-strong); color: var(--text); }
 .magic.mg-observer .mg-item { cursor: default; }
 /* the edge: the stack (backlog order, only the top item can be taken) */
 .mg-pile { position: relative; margin: 4px 0 14px; flex: none; }
@@ -7816,7 +7843,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
     .mg-rail .mg-drop { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
     .mg-rail .mg-item { width: 190px; }
     .mg-pile { margin: 0 14px 6px 0; width: 190px; }
-    .mg-scale { display: flex; flex-direction: column; gap: 6px; }
+    .mg-scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; }
     .mg-bucket { flex-direction: row; min-height: 64px; }
     /* the card at the top of the row (a full bucket is tall: the value stays in view) */
     .mg-bh { flex-direction: column; border-bottom: 0; border-right: 1px dashed var(--line); padding: 6px 8px; justify-content: flex-start; }
@@ -7824,12 +7851,14 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
     .mg-bucket.rich { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh bt" "bh drop"; }
     .mg-bucket.rich .mg-bh { grid-area: bh; }
     .mg-bucket.rich .mg-bt { grid-area: bt; }
-    .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; }
+    .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; min-height: 0; }
+    .mg-bucket.rich .mg-bt b { min-height: 0; }
     .mg-bucket.rich .mg-drop { grid-area: drop; }
     .mg-cnt { margin: 0; }
     .mg-bucket .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; overflow: visible; }
     .mg-bucket .mg-drop .mg-item, .mg-bucket.ctrl .mg-drop .mg-item { width: calc(50% - 3px); }
-    .mg-ctrl-row { height: auto; grid-template-columns: 1fr; }
+    .mg-ctrl-row { grid-template-columns: 1fr; }
+    .mg-bucket.ctrl .mg-drop { max-height: none; }
     .mg-info { display: none; }
 }
 /* large screens: the table reaches down to the bottom (no deck tray in magic mode; the dock stays in the column) */

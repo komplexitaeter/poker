@@ -208,3 +208,29 @@ test('a pick that waits lets the item go: another player can take it', async ({ 
   await dragTo(bob, 'TIX-1', bucket(bob, 'five001'));
   await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
 });
+
+test('no active item in magic estimation: no "now" in the items list, no item in the column', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Items');
+  // planning poker: the first item is the active one
+  await expect(alice.locator('#topic')).toContainText('Password reset via email');
+  await expect(alice.locator('#rail_item')).toHaveAttribute('aria-label', /3 open items/);
+  await alice.locator('#topic_btn').click();
+  await alice.locator('#topic_tab_open').click();
+  await expect(alice.locator('#ti_open .ti-it.now .ti-tag')).toHaveText('now');
+  await expect(alice.locator('#topic_panel_open .ti-note')).toHaveText('The top item is shown to everyone.');
+  await alice.keyboard.press('Escape');
+
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await expect(alice.locator('#topic')).toBeHidden(); // no item in the column
+  await expect(alice.locator('#rail_item')).toBeHidden();
+  await expect(alice.locator('#nextitem_btn')).toBeHidden();
+  await alice.locator('#topic_btn').click();
+  await alice.locator('#topic_tab_open').click();
+  await expect(alice.locator('#ti_open .ti-it')).toHaveCount(3);
+  await expect(alice.locator('#ti_open .ti-it.now')).toHaveCount(0);
+  await expect(alice.locator('#ti_open .ti-tag')).toHaveCount(0);
+  await expect(alice.locator('#topic_panel_open .ti-note')).toHaveText('All open items are on the table, in this order.');
+});
