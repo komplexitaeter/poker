@@ -7963,3 +7963,64 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .mg-results[open] summary { margin-bottom: 6px; }
 /* auto-scroll while dragging: no snapping back between the small steps */
 .mg-hs.auto-l .mg-hs-sc, .mg-hs.auto-r .mg-hs-sc { scroll-snap-type: none; }
+
+/* ---------- Magic estimation step 4, polish (Delia): meeples as in the mockup, narrow keys, results ----------
+ * The players are meeples in their colour with the name below (you: the name on the accent), away: pale with the
+ * "no connection" sign, anonymous: grey without a name; observers keep the tag with the eye (as on the poker board).
+ * The circles (nudge, smiley) sit over the meeple's head on hover/tap; reactions land on the name, the nudge shakes
+ * meeple and name together (.obs-name). Colours: by place in the row (own first) – see the note to Fred in B-169. */
+.magic .mg-people { align-items: flex-end; gap: var(--space-1) var(--space-3); padding-top: 2px; }
+.magic .mg-who.mg-player { --mg-pc: var(--c-v5); padding-top: 0; min-width: 56px; }
+.magic .mg-players > .mg-who:nth-child(6n+2) { --mg-pc: var(--c-v5); }
+.magic .mg-players > .mg-who:nth-child(6n+3) { --mg-pc: var(--c-v3); }
+.magic .mg-players > .mg-who:nth-child(6n+4) { --mg-pc: var(--c-v1); }
+.magic .mg-players > .mg-who:nth-child(6n+5) { --mg-pc: var(--c-v21); }
+.magic .mg-players > .mg-who:nth-child(6n+6) { --mg-pc: var(--c-v89); }
+.magic .mg-players > .mg-who:nth-child(6n+1) { --mg-pc: var(--c-v13); }
+.magic .mg-who.mg-player.is-me { --mg-pc: var(--accent); }
+.magic .mg-who.mg-player.mg-anon { --mg-pc: var(--line-strong); }
+.magic .mg-who.mg-player .obs-name { flex-direction: column; gap: 2px; height: auto; max-width: 12ch; padding: 0; border: 0; background: none;
+    color: var(--text); font-weight: normal; overflow: visible; }
+.magic .mg-who.mg-player .mg-mp { width: 34px; height: 34px; fill: var(--mg-pc); stroke: #15171c; stroke-width: 1.1; stroke-linejoin: round; }
+.magic .mg-who.mg-player .mg-nm { display: block; max-width: 12ch; padding: 0 6px; border-radius: var(--radius-s); line-height: 18px;
+    font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.magic .mg-who.mg-player .mg-nm:empty { display: none; }
+.magic .mg-who.mg-player.is-me .mg-nm { background: var(--accent); color: var(--on-accent); font-weight: bold; }
+.magic .mg-who.mg-player:not(.is-me):hover .obs-name { border-color: transparent; }
+.magic .mg-who.mg-player:not(.is-me):hover .mg-mp { filter: drop-shadow(0 0 3px var(--bluish)); }
+.magic .mg-who.mg-player.mg-away .obs-name { opacity: 1; }
+.magic .mg-who.mg-player.mg-away .mg-mp { opacity: .35; filter: saturate(.3); }
+.magic .mg-who.mg-player.mg-away .mg-nm { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.magic .mg-who.mg-player :is(.mg-nm)::before { content: none; }
+.magic .mg-who.mg-player.mg-away .mg-nm::before,
+.magic .mg-who.mg-player.via-ai .mg-nm::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor;
+    -webkit-mask: var(--icon-away) center / contain no-repeat; mask: var(--icon-away) center / contain no-repeat; }
+.magic .mg-who.mg-player.via-ai .mg-nm { display: inline-flex; align-items: center; gap: 3px; }
+.magic .mg-who.mg-player.via-ai .mg-nm::before { -webkit-mask-image: var(--icon-bot); mask-image: var(--icon-bot); }
+.magic .mg-who.mg-player.via-ai.mg-away .mg-nm::before { width: 26px; -webkit-mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat;
+    mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat; }
+.magic .mg-who.mg-player.mg-anon .obs-name { min-width: 0; }
+/* the circles over the head, the frame around meeple and name */
+.magic .mg-who.mg-player :is(.react, .nudge) { top: -2px; }
+.magic .mg-who.mg-player:has(.react)::before { top: -6px; }
+/* a reaction lands on the name (bottom), not on the head */
+.magic .mg-who.mg-player .react-land { top: calc(100% - 9px); }
+
+/* narrow buckets (Fit all): the end of the key ("…X-11") stays in view, the lock without its words, no strokes */
+@container (max-width: 104px) {
+    .magic .mg-bucket .mg-k { min-width: 0; }
+    .magic .mg-bucket .mg-key { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; flex: 1 1 auto; }
+    .magic .mg-bucket .mg-need { font-size: 0; justify-content: center; }
+    .magic .mg-bucket .mg-need .i { width: 13px; height: 13px; }
+}
+@container (max-width: 64px) {
+    .magic .mg-bucket .mg-item { padding: 2px 3px; }
+    .magic .mg-bucket .mg-tally { display: none; }
+    .magic .mg-bucket .mg-bh { padding: 5px 2px; }
+    .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
+    .magic .mg-bucket .mg-mc .mini { width: 20px; height: 26px; }
+    .magic .mg-bucket .mg-drop { padding: 4px 3px; }
+}
+
+/* the results of the last round: a long list scrolls, "Finish round" below it stays in view */
+.mg-results .mg-list { max-height: 34vh; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
