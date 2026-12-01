@@ -1454,3 +1454,31 @@ select table_name, column_name, column_type from information_schema.columns
         or (table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk')
         or table_name = 'pok_magic_places_tbl');
 /* end B-169 magic */
+
+/* B-169 magic results: pok_teams_tbl.magic_last_result = the result of the last "Finish round" of a magic estimation
+   round as JSON {by_mkey (null in anonymous mode), write (0|1), written: [{item_id, key, title, card_key, value,
+   needs_talk}], at (unix time)}, so every board of the team can show it (api/magic_state.php last_result). Cleared by
+   the first drop of the next round and by a change of the game mode. null = none. No person data besides the mkey
+   (the name is looked up when it is read). Needs the block "B-169 magic" before. Additive (instant), idempotent,
+   before or after deploying the code (without the column the result is simply not kept). If MySQL refuses
+   algorithm = instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none".
+   Run only this block: sed -n '/^\/\* B-169 magic results:/,/^\/\* end B-169 magic results/p' db_schema_pok_inc.sql */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'magic_last_result';
+
+set session lock_wait_timeout = 5;
+set @b169r_sql = if((select count(1) from information_schema.columns
+                      where table_schema = database() and table_name = 'pok_teams_tbl'
+                        and column_name = 'magic_last_result') = 0,
+  'alter table pok_teams_tbl
+     add column magic_last_result mediumtext character set utf8mb4 collate utf8mb4_0900_ai_ci null default null
+       comment ''B-169: JSON result of the last finished magic estimation round'',
+     algorithm = instant',
+  'select ''already done'' as b169_magic_last_result');
+prepare b169r_stmt from @b169r_sql;
+execute b169r_stmt;
+deallocate prepare b169r_stmt;
+
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'magic_last_result';
+/* end B-169 magic results */

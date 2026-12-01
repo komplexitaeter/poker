@@ -36,7 +36,7 @@ test('a new team plays planning poker: dao.php fields and an empty magic state',
   expect(dao.magic_rev).toBe(0);
   expect(dao.magic_stroke_limit).toBeNull();
 
-  expect(await state(request, t, uid)).toEqual({ game_mode: 'poker', magic_rev: 0, stroke_limit: null, places: [] });
+  expect(await state(request, t, uid)).toEqual({ game_mode: 'poker', magic_rev: 0, stroke_limit: null, places: [], last_result: null });
 });
 
 test('magic_state.php only for members of the team', async ({ request }) => {
@@ -73,7 +73,7 @@ test('places, ranks, strokes, locks and who holds an item - never who in anonymo
 
   const named = await state(request, t, anna.uid);
   expect(named).toEqual({
-    game_mode: 'magic', magic_rev: 7, stroke_limit: 2, places: [ // the done item d is left out
+    game_mode: 'magic', magic_rev: 7, stroke_limit: 2, last_result: null, places: [ // the done item d is left out
       { item_id: a, bucket: 'five001', strokes: 0, locked: false, rank: 2, held: true, held_by_me: false, held_by: benMkey },
       { item_id: b, bucket: 'five001', strokes: 2, locked: true, rank: 1, held: true, held_by_me: true, held_by: null },
       { item_id: c, bucket: null, strokes: 1, locked: false, rank: null, held: false, held_by_me: false, held_by: null },

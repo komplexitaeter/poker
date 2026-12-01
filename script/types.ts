@@ -167,6 +167,14 @@ export interface MagicStateJsonType {
     magic_rev: number;
     stroke_limit: number | null;
     places: MagicPlace[];        // only items moved in the running round; every other open item: edge, 0 strokes
+    last_result: MagicResult | null; // B-169 step 4: the last "Finish round", until the first drop of the next round
+}
+
+interface MagicResult {
+    by: { mkey: string; name: string } | null; // who finished; null in anonymous mode or if the person is gone
+    write: boolean;              // the values were written to the items
+    written: { item_id: number; key: string | null; title: string; card_key: string; value: string; needs_talk: boolean }[];
+    at: string;                  // ISO 8601 UTC
 }
 
 interface MagicPlace {
