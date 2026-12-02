@@ -8364,4 +8364,4 @@ html.pk-magic { overflow-x: clip; }
 .seg label .seg-beta { position: absolute; top: -10px; right: -4px; z-index: 1; margin: 0; padding: 0 6px; font-size: 10px; line-height: 1.5;
     background: var(--bg-3); pointer-events: none; }
 #cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
-/* "Maximum moves per item": an own number with "Other" */
+/* "Maximum moves per item": the own number uses the row of the timebox (.tmr-other) */

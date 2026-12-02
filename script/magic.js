@@ -1502,7 +1502,6 @@ document.addEventListener('DOMContentLoaded', () => {
         strokesField.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                saveStrokeNumber();
                 strokesField.blur();
             } else if (event.key === 'Escape') { // drop the input; preventDefault keeps the menu open
                 event.preventDefault();
