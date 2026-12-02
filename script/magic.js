@@ -558,7 +558,9 @@ function magicSkeleton() {
         lockBadge.setAttribute('aria-hidden', 'true');
         lockBadge.append(magicIcon('lock'), magicEl('span', 'mg-nr-lock-n'));
         newRound.append(magicEl('span', 'mg-nr-label', 'New round'), lockBadge);
-        newRound.addEventListener('click', openMagicNewRound);
+        newRound.addEventListener('click', () => {
+            if (newRound.getAttribute('aria-disabled') !== 'true') openMagicNewRound();
+        });
         const round = magicEl('div', 'mg-round');
         round.appendChild(newRound);
         const actions = magicEl('div', 'mg-actions');
@@ -1431,6 +1433,21 @@ function magicSyncNewRoundBtn() {
         if (count !== null && count.textContent !== String(m)) count.textContent = String(m);
     }
     setAttrIfChanged(button, 'aria-label', m === 0 ? 'New round' : 'New round, ' + m + (m === 1 ? ' locked item' : ' locked items'));
+    // nothing to do yet (no clear estimate, no move, no lock): greyed out with the reason as tooltip (Andreas).
+    // aria-disabled, not disabled: a disabled button gets no hover in some browsers, so no tooltip
+    const idle = m === 0 && !magicNewRoundUseful();
+    setAttrIfChanged(button, 'aria-disabled', idle ? 'true' : 'false');
+    if (idle) setAttrIfChanged(button, 'title', 'Nothing to finish yet');
+    else if (button.hasAttribute('title')) button.removeAttribute('title');
+}
+
+/* does "New round" change anything: an item with a clear estimate or with moves (strokes); locks: magicLockedCount */
+function magicNewRoundUseful() {
+    if (magicClearCount() > 0) return true;
+    return (gMagic.items || []).some(item => {
+        const place = magicPlace(item.id);
+        return place !== null && place.strokes > 0;
+    });
 }
 
 /* "New round": always takes the strokes and "needs a talk" back; asks what happens with the clear ones */

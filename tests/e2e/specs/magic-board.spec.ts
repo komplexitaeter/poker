@@ -199,20 +199,34 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   });
   expect(place).toEqual({ left: true, sameHeight: true, centred: true, width: 200 });
 
-  // nothing with a value yet: a plain question
+  // nothing to do yet (no estimate, no move, no lock): greyed out, the reason as tooltip, a click opens nothing
+  await expect(newRound).toHaveAttribute('aria-disabled', 'true');
+  await expect(newRound).toHaveAttribute('title', 'Nothing to finish yet');
+  await newRound.click({ force: true }); // Playwright waits for aria-disabled buttons otherwise
+  await alice.waitForTimeout(300);
+  await expect(dialog).toBeHidden();
+
+  // TIX-2 on a control card first: no clear estimate, no stroke - still nothing to do
+  const control = alice.locator('#magic .mg-controls .mg-bucket').first();
+  await dragTo(alice, 'TIX-2', control);
+  await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(newRound).toHaveAttribute('aria-disabled', 'true');
+  // a move to another place is a stroke: something to take back - the plain question
+  await dragTo(alice, 'TIX-2', alice.locator('#magic .mg-controls .mg-bucket').nth(1));
+  await expect(newRound).toHaveAttribute('aria-disabled', 'false');
+  await expect(newRound).not.toHaveAttribute('title', /./);
   await newRound.click();
   await expect(dialog).toBeVisible();
   await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
   await expect(dialog.getByRole('button', { name: /^Finish/ })).toBeHidden();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
+  await dragTo(alice, 'TIX-2', control);
 
   // TIX-1 in 5, moved on to 8 (a stroke); TIX-2 on a control card (no clear estimate)
   await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
   await dragTo(alice, 'TIX-1', bucket(alice, 'eight01'));
   await expect(item(alice, 'TIX-1')).toHaveAttribute('aria-label', /moved 1 time/);
-  const control = alice.locator('#magic .mg-controls .mg-bucket').first();
-  await dragTo(alice, 'TIX-2', control);
   await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
 
   // Keep on board: the strokes go, everything stays where it is
@@ -232,6 +246,9 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-3/]);
   expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-1'`))
     .toBe('done eight01');
+  // after the round: nothing to do again (TIX-2 on a control card, the strokes back to 0)
+  await expect(newRound).toHaveAttribute('aria-disabled', 'true');
+  await expect(newRound).toHaveAttribute('title', 'Nothing to finish yet');
 });
 
 test('New round: the dialog like "leave this item" (rows with a line below); locked items as a badge on the button', async ({ browser }) => {
@@ -896,10 +913,8 @@ test('an item with a value the deck does not have: at the edge with a muted tag,
   await expect(tix3.locator('.mg-old')).toHaveAttribute('title', 'Earlier estimate: 13 (not in this card set)');
   await expect(edge(alice).locator('.mg-old')).toHaveCount(1); // the others have none
   await expect(tix3).toHaveAttribute('aria-label', /earlier estimate 13/);
-  // not a clear estimate: the dialog asks plainly
-  await alice.locator('#magic_new_round_btn').click();
-  await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
-  await alice.locator('#magic_new_round').getByRole('button', { name: 'Cancel' }).click();
+  // not a clear estimate: nothing to finish, "New round" waits
+  await expect(alice.locator('#magic_new_round_btn')).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('no items yet: the backlog offers "Add item", which opens the item form directly', async ({ browser }) => {
