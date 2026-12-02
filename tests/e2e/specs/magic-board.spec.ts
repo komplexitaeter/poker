@@ -189,13 +189,15 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   await pageReady(alice);
   const dialog = alice.locator('#magic_new_round');
   const newRound = alice.locator('#magic_new_round_btn');
-  // at the right end of the meeples' row, above the switch Lanes | Columns
+  // at the right end of the meeples' row, in one row left of the switch Lanes | Columns: the same height, centred,
+  // a fixed width (the lock badge fits in, nothing grows)
   const place = await alice.evaluate(() => {
     const b = document.querySelector('#magic_new_round_btn')!.getBoundingClientRect();
     const v = document.querySelector('#magic .mg-view')!.getBoundingClientRect();
-    return { above: b.bottom <= v.top + 1, right: Math.abs(b.right - v.right) < 2 };
+    return { left: b.right <= v.left, sameHeight: Math.abs(b.height - v.height) < 1,
+             centred: Math.abs((b.top + b.bottom) / 2 - (v.top + v.bottom) / 2) < 1, width: Math.round(b.width) };
   });
-  expect(place).toEqual({ above: true, right: true });
+  expect(place).toEqual({ left: true, sameHeight: true, centred: true, width: 200 });
 
   // nothing with a value yet: a plain question
   await newRound.click();
@@ -251,6 +253,9 @@ test('New round: the dialog like "leave this item" (rows with a line below); loc
   await dragTo(alice, 'TIX-2', bucket(alice, 'three01'));
   await expect(badge).toBeVisible();
   await expect(badge).toHaveText('1');
+  // the badge fits into the button: it keeps its width and stays on one line
+  const box = await newRound.evaluate(el => ({ w: Math.round(el.getBoundingClientRect().width), fits: el.scrollWidth <= el.clientWidth }));
+  expect(box).toEqual({ w: 200, fits: true });
   await expect(newRound).toHaveAttribute('aria-label', 'New round, 1 locked item');
 
   await newRound.click();
