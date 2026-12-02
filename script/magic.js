@@ -56,6 +56,8 @@ const gMagic = {
     renew: null,         // interval that renews the hold
     pickIdle: null,      // timer: the pick lets go after gMagicPickIdleMs without an action
     renderKey: '',       // what the table shows now (renderMagic builds it again only when this changes)
+    rowsKey: null,       // deck and zoom the sideways rows were laid out for: another one starts them at the left
+    hsFrame: 0,          // requestAnimationFrame of the pending magicUpdateHs (one per frame while scrolling)
     results: null,       // the answer of the last own "Finish round": {write, list} (until the server has last_result)
     resultsClosed: '',   // the results shown folded (their key), per page
     zoom: magicStoredZoom(),
@@ -378,7 +380,12 @@ function renderMagic() {
         ? Number(document.activeElement.dataset.id) : null;
     const scrolls = Array.from(root.querySelectorAll('[data-mg-bucket] .mg-drop, .mg-rail .mg-drop'))
         .map(el => [el.closest('[data-mg-bucket]').dataset.mgBucket, el.scrollTop]);
-    const sideways = Array.from(root.querySelectorAll('.mg-hs-sc')).map(el => [el.dataset.mgRow, el.scrollLeft]);
+    // the sideways rows keep where the user scrolled them - not on the first build, nor after another deck or zoom: then
+    // they start at the left (Andreas: the scale opened at "1" with "‹ 2" hidden)
+    const rowsKey = JSON.stringify([typeof gDeck === 'object' && gDeck !== null ? gDeck.rev : null, gMagic.zoom]);
+    const keepRows = gMagic.rowsKey === rowsKey;
+    gMagic.rowsKey = rowsKey;
+    const sideways = keepRows ? Array.from(root.querySelectorAll('.mg-hs-sc')).map(el => [el.dataset.mgRow, el.scrollLeft]) : [];
 
     // the open items by bucket; the edge in backlog order, a bucket in the order the items came in (rank)
     const order = magicOrder();
@@ -469,11 +476,12 @@ function renderMagic() {
     root.classList.toggle('mg-zoom-fit', gMagic.zoom === 'fit');
     root.classList.toggle('mg-zoom-comfy', gMagic.zoom !== 'fit');
     document.documentElement.classList.toggle('mg-picking', gMagic.pick !== null);
+    root.querySelectorAll('.mg-hs-sc').forEach(el => { el.scrollLeft = 0; }); // a browser restoring a position: not here
     sideways.forEach(([row, left]) => {
         const el = root.querySelector('.mg-hs-sc[data-mg-row="' + row + '"]');
         if (el !== null) el.scrollLeft = left;
     });
-    root.querySelectorAll('.mg-hs-sc').forEach(el => el.addEventListener('scroll', magicUpdateHs, { passive: true }));
+    root.querySelectorAll('.mg-hs-sc').forEach(el => el.addEventListener('scroll', magicScheduleHs, { passive: true }));
     magicFitScale();
     const target = gMagic.drag !== null && gMagic.drag.on ? gMagic.drag.target : gMagic.pick !== null ? gMagic.pick.target : undefined;
     magicShowTarget(target);
@@ -506,22 +514,42 @@ function magicHs(scroller, what) {
     return hs;
 }
 
-/* the arrows of the sideways rows: shown while there is more on that side, with the number of buckets beyond */
+/* while a row scrolls: the arrows at most once per frame (a scroll event comes many times per frame on a trackpad) */
+function magicScheduleHs() {
+    if (gMagic.hsFrame !== 0) return;
+    gMagic.hsFrame = requestAnimationFrame(() => {
+        gMagic.hsFrame = 0;
+        magicUpdateHs();
+    });
+}
+
+/* the arrows of the sideways rows: shown while there is more on that side, with the number of buckets beyond.
+ * First everything is read, then only what changed is written (no layout in between, nothing while nothing changes) */
 function magicUpdateHs() {
-    document.querySelectorAll('#magic .mg-hs').forEach(hs => {
+    const on = !MAGIC_NARROW.matches;
+    const rows = Array.from(document.querySelectorAll('#magic .mg-hs')).map(hs => {
         const sc = hs.querySelector('.mg-hs-sc');
-        const on = !MAGIC_NARROW.matches;
         const left = on && sc.scrollLeft > 2;
         const right = on && sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 2;
-        hs.classList.toggle('can-l', left);
-        hs.classList.toggle('can-r', right);
-        const box = sc.getBoundingClientRect();
-        const beyond = side => Array.from(sc.children).filter(b => {
-            const r = b.getBoundingClientRect();
-            return side < 0 ? r.left < box.left - r.width / 2 : r.right > box.right + r.width / 2;
-        }).length;
-        hs.querySelector('.mg-hs-arrow.left .mg-hn').textContent = left ? String(beyond(-1)) : '';
-        hs.querySelector('.mg-hs-arrow.right .mg-hn').textContent = right ? String(beyond(1)) : '';
+        let nLeft = 0;
+        let nRight = 0;
+        if (left || right) {
+            const box = sc.getBoundingClientRect();
+            Array.from(sc.children).forEach(b => {
+                const r = b.getBoundingClientRect();
+                if (r.left < box.left - r.width / 2) nLeft++;
+                else if (r.right > box.right + r.width / 2) nRight++;
+            });
+        }
+        return { hs, left, right, nLeft: left ? String(nLeft) : '', nRight: right ? String(nRight) : '' };
+    });
+    rows.forEach(({ hs, left, right, nLeft, nRight }) => {
+        if (hs.classList.contains('can-l') !== left) hs.classList.toggle('can-l', left);
+        if (hs.classList.contains('can-r') !== right) hs.classList.toggle('can-r', right);
+        const l = hs.querySelector('.mg-hs-arrow.left .mg-hn');
+        const r = hs.querySelector('.mg-hs-arrow.right .mg-hn');
+        if (l.textContent !== nLeft) l.textContent = nLeft;
+        if (r.textContent !== nRight) r.textContent = nRight;
     });
 }
 
@@ -1200,7 +1228,9 @@ function magicFinish(write) {
 /* a horizontal trackpad swipe that a scale cannot take any more (at its end, or outside a scale) must not become the
  * browser's back/forward gesture: CSS overscroll-behavior alone does not stop it everywhere (Safari, repeated swipes) */
 function magicStopSwipeBack(event) {
-    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return; // vertical: the page and the buckets scroll as usual
+    // only a clearly sideways swipe: a mostly vertical (or diagonal) one scrolls the page and the buckets as usual,
+    // the sideways noise of a vertical trackpad swipe must never stop it
+    if (Math.abs(event.deltaX) <= 1.5 * Math.abs(event.deltaY)) return;
     const target = event.target instanceof Element ? event.target : null;
     const scroller = target !== null ? target.closest('.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop') : null;
     if (scroller !== null) {

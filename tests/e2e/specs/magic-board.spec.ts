@@ -540,3 +540,38 @@ test('compact buckets: the titles line up, the strokes sit at the right end', as
   const lefts = await bucket(alice, 'three01').locator('.mg-item .mg-t').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().left)));
   expect(new Set(lefts).size).toBe(1); // TIX-1 (with a stroke) like the others
 });
+
+test('sideways scrolling: wheel steps move the scale evenly (no snapping back); it opens at the start', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Wheel', false); // Comfortable: 12 values do not fit
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const scale = alice.locator('#magic .mg-scale');
+  const left = () => scale.evaluate(el => el.scrollLeft);
+  expect(await left()).toBe(0);
+  const box = (await scale.boundingBox())!;
+  await alice.mouse.move(box.x + 200, box.y + box.height / 2);
+  const steps: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    await alice.mouse.wheel(30, 0);
+    await expect.poll(left).toBeGreaterThanOrEqual(30 * (i + 1) - 1);
+    steps.push(await left());
+  }
+  steps.forEach((v, i) => expect(v).toBeGreaterThan(i === 0 ? 0 : steps[i - 1])); // only forward
+  await alice.waitForTimeout(600);
+  expect(await left()).toBe(steps[steps.length - 1]); // stays where it was put
+  await expect(alice.locator('#magic .mg-scale-wrap > .mg-hs')).toHaveClass(/can-l/);
+
+  // another zoom and back, and a reload: the scale starts at the left again
+  await alice.locator('#magic [data-mg-zoom="fit"]').click();
+  await alice.locator('#magic [data-mg-zoom="comfy"]').click();
+  expect(await left()).toBe(0);
+  await alice.mouse.move(box.x + 200, box.y + box.height / 2);
+  await alice.mouse.wheel(120, 0);
+  await expect.poll(left).toBeGreaterThan(0);
+  await alice.reload();
+  await pageReady(alice);
+  await alice.waitForTimeout(500);
+  expect(await left()).toBe(0);
+  await expect(alice.locator('#magic .mg-scale-wrap > .mg-hs')).not.toHaveClass(/can-l/);
+});
