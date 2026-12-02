@@ -658,3 +658,53 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await dragTo(alice, 'TIX-3', bucket(alice, 'one0001'));
   await expect(bucket(alice, 'one0001').locator('.mg-item')).toHaveText(/TIX-3/);
 });
+
+test('Board settings, tab "Game": Planning Poker | Magic Estimation with the options of each game', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Game Tab');
+  await alice.locator('#cset_btn').click();
+  const gameTab = alice.locator('#cset_box').getByRole('tab', { name: 'Game' });
+  await gameTab.click();
+  const panel = alice.locator('#cset_panel_results');
+  // planning poker: the four options of before
+  await expect(panel.locator('input[name="cet_game"][value="poker"]')).toBeChecked();
+  await expect(panel.locator('#cet_game .beta-badge')).toHaveText('Beta');
+  for (const id of ['#cet_anonymous', '#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeVisible();
+  await expect(panel.locator('#cet_strokes')).toBeHidden();
+  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Names on revealed cards');
+
+  // Magic Estimation: the board switches, the options are the names and the strokes
+  await panel.locator('#cet_game label', { hasText: 'Magic Estimation' }).click();
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
+  for (const id of ['#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeHidden();
+  await expect(panel.locator('#cet_strokes')).toBeVisible();
+  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Names at the meeples');
+  await expect(panel.locator('input[name="cet_strokes"][value=""]')).toBeChecked();
+  await panel.locator('#cet_strokes label', { hasText: /^3$/ }).click();
+  await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('3');
+  await expect(panel.locator('input[name="cet_strokes"][value="3"]')).toBeChecked();
+  await alice.keyboard.press('Escape');
+
+  // back to planning poker while an item lies on the table: "Finish the round first", the game stays
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await alice.locator('#cset_btn').click();
+  await gameTab.click();
+  await panel.locator('#cet_game label', { hasText: 'Planning Poker' }).click();
+  await expect(panel.locator('#cet_game_error')).toBeVisible();
+  await expect(panel.locator('#cet_game_error')).toContainText('Finish the round first');
+  await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await alice.keyboard.press('Escape');
+  // finished (not written): now it switches
+  await alice.locator('#magic_finish_btn').click();
+  await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(0);
+  await alice.locator('#cset_btn').click();
+  await gameTab.click();
+  await panel.locator('#cet_game label', { hasText: 'Planning Poker' }).click();
+  await expect(alice.locator('html')).not.toHaveClass(/pk-magic/);
+  await expect(panel.locator('#cet_game_error')).toBeHidden();
+  await expect(panel.locator('#cet_order_by')).toBeVisible();
+  await expect(alice.locator('#cbox')).toBeVisible();
+});

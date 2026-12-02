@@ -102,11 +102,70 @@ function magicTeamParam() {
     return 't=' + encodeURIComponent(t);
 }
 
+/* ---------------------------------------------------------------- the game in "Board settings" (tab "Game") */
+
+/* the tab "Game" (Andreas): on top Planning Poker | Magic Estimation, below only the options of that game - poker:
+ * names on revealed cards, sort order, average and median, changed cards; magic: the names at the meeples (the same
+ * stored setting) and the strokes per item. */
+function updateGameConfig(json) {
+    const magic = json.game_mode === 'magic';
+    checkRadio('cet_game', magic ? 'magic' : 'poker');
+    const error = document.getElementById('cet_game_error');
+    if (error !== null && !magic && !error.hidden) error.hidden = true; // switched after all (round finished)
+    const hint = document.getElementById('cet_game_hint');
+    const text = magic ? 'Everyone sorts the items onto the scale at the same time.'
+        : 'Everyone plays a card, the cards are revealed together.';
+    if (hint !== null && hint.textContent !== text) hint.textContent = text;
+    ['cet_order_by', 'cet_dark_side', 'cet_show_card_changes'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el !== null && el.hidden !== magic) el.hidden = magic;
+    });
+    const strokes = document.getElementById('cet_strokes');
+    if (strokes !== null && strokes.hidden !== !magic) strokes.hidden = !magic;
+    const limit = json.magic_stroke_limit;
+    checkRadio('cet_strokes', limit === null || limit === undefined ? '' : String(limit));
+    const label = document.getElementById('cet_anonymous_label');
+    const name = magic ? 'Names at the meeples' : 'Names on revealed cards';
+    if (label !== null && label.textContent !== name) label.textContent = name;
+    if (magic) { // no cards in magic estimation: the setting applies at once, no "with the next round"
+        const pending = document.getElementById('cet_anonymous_hint');
+        if (pending !== null) pending.classList.add('display_none');
+    }
+}
+
+/* the game of the team. Magic -> poker while items lie on the table: 409 magic_unfinished, a hint at the switch */
+function changeGameMode(mode) {
+    const game = mode === 'magic' ? 'magic' : 'poker';
+    const error = document.getElementById('cet_game_error');
+    if (error !== null) error.hidden = true;
+    apiWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&game_mode=' + game).then(response => {
+        if (response !== null && response.ok) return;
+        const back = () => checkRadio('cet_game', gLastJson !== null && gLastJson.game_mode === 'magic' ? 'magic' : 'poker');
+        if (response !== null && response.status === 409) {
+            response.json().catch(() => ({})).then(body => {
+                back();
+                if (body !== null && body.error === 'magic_unfinished' && error !== null) error.hidden = false;
+                else showToast('Not saved \u2013 please try again', 3000, 'error');
+            });
+            return;
+        }
+        back();
+        showToast('Not saved \u2013 please try again', 3000, 'error');
+    });
+}
+
+/* the strokes per item at which an item stops ('' = no limit) */
+function changeStrokeLimit(value) {
+    const limit = value === '' ? '' : String(Number(value));
+    settingWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&magic_stroke_limit=' + encodeURIComponent(limit));
+}
+
 /* ---------------------------------------------------------------- the data */
 
 /* from updateDom() in script.js (after setTeamDeck: the buckets follow the deck) */
 function updateMagic(json) {
     const on = json.game_mode === 'magic';
+    updateGameConfig(json);
     const changed = on !== gMagic.on;
     gMagic.on = on;
     document.documentElement.classList.toggle('pk-magic', on);
