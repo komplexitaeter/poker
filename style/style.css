@@ -7483,7 +7483,7 @@ html.pk-presenter:not(.pk-remote) .presenter-bar {
     display: flex;
     gap: var(--space-2);
 }
-html.pk-solo .presenter-reopen { display: none; }
+html.pk-solo .presenter-reopen, html.pk-magic .presenter-reopen { display: none; } /* B-169: no remote in Magic Estimation */
 
 .presenter-bar > button {
     min-height: var(--tap);

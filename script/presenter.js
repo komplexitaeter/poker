@@ -23,6 +23,10 @@
  * the remote (the board stays in presenter mode); becoming a player in solo presenter mode ends it while no card from
  * before lies down (no remote to vote in, and opening one without a click would be blocked). A player whose remote
  * was closed keeps the id (not "solo"): presenter mode stays.
+ * Magic Estimation (B-169, plan step 6 "Presenter without a remote"): no cards to pick, the players move the items on
+ * the shared board - presenter mode is only the tidy board. The button opens no remote (the id is kept, so the remote
+ * can be opened again after a switch back to Poker), style.css hides #presenter_reopen (html.pk-magic); a switch to
+ * Magic Estimation closes an open remote, the board stays in presenter mode.
  * A classic defer script before script.js: on the top level it reads nothing of other files. */
 
 const PRESENTER_WINDOW_PREFIX = 'poker-remote-';
@@ -67,6 +71,7 @@ let gPresenterWin = null;     // the remote opened by this board (null: none, or
 let gPresenterChannel = null; // BroadcastChannel from the board to its remote ("close")
 let gPresenterSeated = false; // the person is at the table (player or observer), set by updatePresenter()
 let gPresenterObserver = false; // ... as an observer (no remote), set by updatePresenter()
+let gPresenterMagic = false;  // the team plays Magic Estimation (no remote), set by updatePresenter()
 
 function isRemote() {
     return gIsRemote;
@@ -125,6 +130,16 @@ function openPresenter() {
     }
     const reuse = presenterOn() && gPresenterId !== null && gPresenterId !== PRESENTER_SOLO;
     const id = reuse ? gPresenterId : presenterNewId();
+    if (gPresenterMagic) { // Magic Estimation: the tidy board only, the remote waits for Poker (#presenter_reopen)
+        if (gPresenterId !== id) {
+            gPresenterId = id;
+            presenterStoreId(id);
+            boardChannel(id);
+        }
+        document.documentElement.classList.remove('pk-solo');
+        presenterBoard();
+        return;
+    }
     const url = new URL(location.pathname + '?t=' + encodeURIComponent(t), location.href).href; // the board link, no UID
     const win = window.open('', PRESENTER_WINDOW_PREFIX + id, PRESENTER_FEATURES);
     if (win === null) return; // blocked: the board stays as it is
@@ -198,13 +213,18 @@ function presenterTitle(title) {
 function updatePresenter(json) {
     gPresenterSeated = json.player_type === 'PLAYER' || json.player_type === 'OBSERVER';
     gPresenterObserver = json.player_type === 'OBSERVER';
+    const wasMagic = gPresenterMagic;
+    gPresenterMagic = json.game_mode === 'magic';
     if (!gIsRemote && presenterOn()) {
         const solo = gPresenterId === PRESENTER_SOLO;
         if (!gPresenterSeated) leavePresenter(true); // removed from the table: normal board
         else if (gPresenterObserver && !solo) presenterSolo(); // now an observer: no remote needed
         // now a player: the deck again - unless a card from before lies down (an observer keeps it), the deck would
-        // show it on the shared screen; then presenter mode stays until "Exit presenter mode" / Escape
-        else if (!gPresenterObserver && solo && !json.selected_card_key) leavePresenter(false);
+        // show it on the shared screen; then presenter mode stays until "Exit presenter mode" / Escape. In Magic
+        // Estimation there is no deck to go back to: presenter mode stays
+        else if (!gPresenterObserver && solo && !gPresenterMagic && !json.selected_card_key) leavePresenter(false);
+        // switched to Magic Estimation (or the board loaded so): an open remote closes, the board stays as it is
+        else if (gPresenterMagic && !wasMagic && !solo) closeRemote();
     }
     const line = document.getElementById('remote_vote');
     if (line === null) return;
