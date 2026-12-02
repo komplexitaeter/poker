@@ -327,3 +327,53 @@ test('the presenter button opens a closed remote again and never a second one, a
   await closed;
   await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
 });
+
+/* B-169: Magic Estimation has no cards to pick - presenter mode is the tidy board only, without a remote */
+async function gameMode(board: Page, mode: 'magic' | 'poker'): Promise<void> {
+  await board.evaluate(m => (window as any).changeGameMode(m), mode); // the switch in "Board settings", tab "Game"
+  if (mode === 'magic') await expect(board.locator('html')).toHaveClass(/pk-magic/);
+  else await expect(board.locator('html')).not.toHaveClass(/pk-magic/);
+}
+
+test('Magic Estimation: presenter mode without a remote; a switch to it closes the remote, back to Poker it can open again', async ({ browser }) => {
+  const board = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(board, 'Presenter Magic');
+  await joinAsPlayer(board, url, 'Pia');
+  await gameMode(board, 'magic');
+  const pages = () => board.context().pages().length;
+  const before = pages();
+
+  // the presenter button: the tidy board, no remote window, no button to open one
+  await board.evaluate(() => (window as unknown as { openPresenter: () => void }).openPresenter());
+  await expect(board.locator('html')).toHaveClass(/(^|\s)pk-presenter(\s|$)/);
+  await board.waitForTimeout(800);
+  expect(pages()).toBe(before);
+  await expect(board.locator('#presenter_exit')).toBeVisible();
+  await expect(board.locator('#presenter_reopen')).toBeHidden();
+  await expect(board.locator('#magic')).toBeVisible();
+  // a reload keeps it so
+  await board.reload();
+  await pageReady(board);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await expect(board.locator('#presenter_reopen')).toBeHidden();
+  expect(pages()).toBe(before);
+
+  // back to Poker: presenter mode stays, the remote can be opened
+  await gameMode(board, 'poker');
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await expect(board.locator('#presenter_reopen')).toBeVisible();
+  const popup = board.context().waitForEvent('page');
+  await board.locator('#presenter_reopen').click();
+  const remote = await popup;
+  await pageReady(remote);
+  await expect(remote.locator('html')).toHaveClass(/pk-remote/);
+
+  // to Magic Estimation again: the remote closes, the board stays in presenter mode
+  await gameMode(board, 'magic');
+  await expect.poll(() => remote.isClosed()).toBe(true);
+  await expect(board.locator('html')).toHaveClass(/pk-presenter/);
+  await expect(board.locator('#presenter_reopen')).toBeHidden();
+
+  await board.keyboard.press('Escape');
+  await expect(board.locator('html')).not.toHaveClass(/pk-presenter/);
+});
