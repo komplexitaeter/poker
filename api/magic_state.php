@@ -1,6 +1,7 @@
 <?php
 require '../config.php';
 require './lib.php';
+require './lib_core_items.php'; // item_card_texts(): the texts of the values
 
 /*
  * B-169: the Magic Estimation state of a team (read only, no notify). The board loads it when magic_rev in dao.php

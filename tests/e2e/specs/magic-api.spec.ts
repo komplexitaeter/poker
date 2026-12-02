@@ -4,7 +4,7 @@ import { asUser, newV1Member } from './helpers';
 
 /**
  * B-169 step 3: the API of Magic Estimation (no board UI yet). Game mode through update_team.php, grab / drop /
- * release / finish (api/magic_*.php), the guards of the planning poker paths and the clean-up of holds.
+ * release / new round (api/magic_*.php, new round model of 2026-12-02: every drop writes the value), the guards of the planning poker paths and the clean-up of holds.
  */
 
 const DB_USER = ['-h127.0.0.1', '-upok_e2e', '-ppok_e2e'];
@@ -84,7 +84,7 @@ test('game mode: poker by default, magic through the settings; poker paths answe
   const item = await addItem(request, ann, 'M-1');
   expect((await dao(request, ann)).game_mode).toBe('poker');
   await fails(request, ann, 'magic_grab.php', { item }, 409, 'wrong_game_mode');
-  await fails(request, ann, 'magic_finish.php', { write: 1 }, 409, 'wrong_game_mode');
+  await fails(request, ann, 'magic_new_round.php', { close: 1 }, 409, 'wrong_game_mode');
 
   // a card down in poker is taken back when the team switches to magic
   const card = (await dao(request, ann)).deck.cards[1] as string;
@@ -106,16 +106,20 @@ test('game mode: poker by default, magic through the settings; poker paths answe
   expect(d.magic_stroke_limit).toBeNull();
   expect(d.magic_rev).toBeGreaterThan(rev);
 
-  // magic -> poker only without items on the table
+  // magic -> poker is never refused: the value is in the item already, the places go
   await ok(request, ann, 'magic_grab.php', { item });
   const dropped = await ok(request, ann, 'magic_drop.php', { item, bucket: card });
   expect(dropped).toEqual({ ok: true, strokes: 0, locked: false });
-  await fails(request, ann, 'update_team.php', { game_mode: 'poker' }, 409, 'magic_unfinished');
-  await ok(request, ann, 'magic_drop.php', { item, bucket: '' }); // back to the edge
   await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
   expect((await dao(request, ann)).game_mode).toBe('poker');
   expect(sql(`select count(1) from pok_magic_places_tbl where team_id = '${ann.t}'`)).toBe('0');
+  expect(sql(`select concat(status, ':', result_card_key, ':', result_auto) from pok_topic_items_tbl where id = ${item}`))
+    .toBe(`open:${card}:0`);
   await ok(request, ann, 'setc.php', { cardkey: card });
+  await ok(request, ann, 'setc.php', { cardkey: '' }); // (a revealed Poker round would reset the chosen value, as in Poker)
+  // and back: the item lies in the bucket of its value at once
+  await ok(request, ann, 'update_team.php', { game_mode: 'magic' });
+  expect(place(await state(request, ann), item)).toMatchObject({ bucket: card, value: card, strokes: 0, rank: 1 });
 });
 
 test('one person moves an item at a time; observers move nothing', async ({ request }) => {
@@ -151,7 +155,7 @@ test('one person moves an item at a time; observers move nothing', async ({ requ
   await fails(request, obs, 'magic_release.php', { item }, 403);
   const stranger: Seat = { t: ann.t, uid: (await (await request.post('/api/uid.php')).json()).id };
   await fails(request, stranger, 'magic_grab.php', { item }, 403);
-  await fails(request, stranger, 'magic_finish.php', { write: 0 }, 403);
+  await fails(request, stranger, 'magic_new_round.php', { close: 0 }, 403);
   await fails(request, ann, 'magic_drop.php', { item, bucket: 'nocard1' }, 400, 'invalid_param');
   await fails(request, ann, 'magic_drop.php', { item, bucket: "x' or 1" }, 400, 'invalid_param');
   await fails(request, ann, 'magic_grab.php', { item: 'abc' }, 400, 'item');
@@ -164,67 +168,94 @@ test('one person moves an item at a time; observers move nothing', async ({ requ
   expect((await request.get(`/api/magic_grab.php?t=${ann.t}&item=${item}`, asUser(ann.uid))).status()).not.toBe(200);
 });
 
-test('strokes, the stroke limit and finishing a round with and without writing the values', async ({ request }) => {
-  const { ann, ben, obs, v1, v2, v3, q } = await magicTeam(request, 'Magic finish');
+test('every drop writes the value; strokes and the stroke limit; New round with and without closing', async ({ request }) => {
+  const { ann, ben, obs, v1, v2, v3, q } = await magicTeam(request, 'Magic round');
   await ok(request, ann, 'update_team.php', { magic_stroke_limit: 2 });
   const edge = await addItem(request, ann, 'S-1');
   const plain = await addItem(request, ann, 'S-2');
   const talk = await addItem(request, ann, 'S-3');
   const quest = await addItem(request, ann, 'S-4');
+  const item = (id: number) => sql(`select concat(status, ':', ifnull(result_card_key, '-'), ':', result_auto, ':', needs_talk)
+                                      from pok_topic_items_tbl where id = ${id}`);
 
-  const drop = (who: Seat, item: number, bucket: string) => ok(request, who, 'magic_drop.php', { item, bucket });
+  const drop = (who: Seat, id: number, bucket: string) => ok(request, who, 'magic_drop.php', { item: id, bucket });
   expect(await drop(ann, edge, v1)).toEqual({ ok: true, strokes: 0, locked: false }); // first move from the edge: free
+  expect(item(edge)).toBe(`open:${v1}:0:0`);                                          // the value at once, still open
   expect(await drop(ben, edge, v1)).toEqual({ ok: true, strokes: 0, locked: false }); // same bucket: no stroke
   expect(await drop(ann, edge, v2)).toEqual({ ok: true, strokes: 1, locked: false });
+  expect(item(edge)).toBe(`open:${v2}:0:0`);
   expect(await drop(ben, edge, '')).toEqual({ ok: true, strokes: 2, locked: true }); // back to the edge counts
+  expect(item(edge)).toBe('open:-:1:1');                                               // no value, needs a talk
   await fails(request, ann, 'magic_grab.php', { item: edge }, 409, 'item_locked');
   await fails(request, ann, 'magic_drop.php', { item: edge, bucket: v1 }, 409, 'item_locked');
-  expect(place(await state(request, obs), edge)).toMatchObject({ bucket: null, strokes: 2, locked: true, rank: null });
+  expect(place(await state(request, obs), edge)).toMatchObject({ bucket: null, value: null, strokes: 2, locked: true, rank: null });
 
   await drop(ann, plain, v3);
   await drop(ann, talk, v1);
   await drop(ben, talk, v2);
   expect(await drop(ann, talk, v1)).toEqual({ ok: true, strokes: 2, locked: true });
-  await drop(ben, quest, q);
+  expect(item(talk)).toBe(`open:${v1}:0:1`);
+  await drop(ben, quest, v3);
+  await drop(ben, quest, q);                                                           // control card: no value
+  expect(item(quest)).toBe('open:-:1:0');
+  expect(place(await state(request, ann), quest)).toMatchObject({ bucket: q, value: null, strokes: 1 });
 
-  // finish without writing: nothing done, every item back at the edge with 0 strokes
+  // New round without closing: strokes 0, no needs-talk marks, everything stays where it lies
   const rev = (await dao(request, ann)).magic_rev;
-  expect(await ok(request, obs, 'magic_finish.php', { write: 0 })).toEqual({ ok: true, written: [] });
+  expect(await ok(request, obs, 'magic_new_round.php', { close: 0 })).toEqual({ ok: true, closed: 0 });
   let s = await state(request, ann);
-  expect(s.places).toEqual([]);
   expect(s.magic_rev).toBeGreaterThan(rev);
-  expect(sql(`select count(1) from pok_topic_items_tbl where team_id = '${ann.t}' and status = 'open'`)).toBe('4');
+  expect(s.places.map((p: any) => [p.item_id, p.bucket, p.strokes, p.locked])).toEqual([
+    [plain, v3, 0, false], [talk, v1, 0, false], [quest, q, 1 - 1, false]]);
+  expect([item(edge), item(plain), item(talk), item(quest)]).toEqual(
+    ['open:-:1:0', `open:${v3}:0:0`, `open:${v1}:0:0`, 'open:-:1:0']);
 
-  // the same table again, then finish with writing
-  await drop(ann, edge, v2);
-  await drop(ann, edge, '');            // 1 stroke, at the edge: stays open
-  await drop(ann, plain, v3);
-  await drop(ann, talk, v1);
-  await drop(ben, talk, v2);
-  await drop(ann, talk, v1);            // locked in v1: written with needs_talk
-  await drop(ben, quest, q);            // control card: stays open
-  const finished = await ok(request, ben, 'magic_finish.php', { write: 1 });
-  const d = await dao(request, ann);
-  const text = (key: string) => d.deck.cards.includes(key) ? expect.any(String) : key;
-  expect(finished.written).toEqual([
-    { item_id: plain, key: 'S-2', title: 'Item S-2', card_key: v3, value: text(v3), needs_talk: false },
-    { item_id: talk, key: 'S-3', title: 'Item S-3', card_key: v1, value: text(v1), needs_talk: true },
-  ]);
-  expect(sql(`select concat(id, ':', status, ':', ifnull(result_card_key, '-'), ':', result_auto, ':', needs_talk)
-                from pok_topic_items_tbl where team_id = '${ann.t}' order by id`).split('\n')).toEqual([
-    `${edge}:open:-:1:0`, `${plain}:done:${v3}:0:0`, `${talk}:done:${v1}:0:1`, `${quest}:open:-:1:0`]);
+  // New round with closing: clear values only (talk needs a talk again)
+  await drop(ann, talk, v2);
+  await drop(ben, talk, v1);            // 2 strokes: needs a talk, stays open
+  await drop(ann, edge, v2);            // clear value
+  const closed = await ok(request, ben, 'magic_new_round.php', { close: 1 });
+  expect(closed).toEqual({ ok: true, closed: 2 });
+  expect([item(edge), item(plain), item(talk), item(quest)]).toEqual(
+    [`done:${v2}:0:0`, `done:${v3}:0:0`, `open:${v1}:0:0`, 'open:-:1:0']);
   s = await state(request, ann);
-  expect(s.places).toEqual([]);
-  // the next round: the open items can be moved again, strokes start at 0
-  expect(await drop(ann, edge, v1)).toEqual({ ok: true, strokes: 0, locked: false });
+  expect(s.places.map((p: any) => [p.item_id, p.bucket, p.strokes])).toEqual([[talk, v1, 0], [quest, q, 0]]);
   await fails(request, ann, 'magic_drop.php', { item: plain, bucket: v1 }, 409, 'item_not_open');
-  await fails(request, ann, 'magic_finish.php', { write: 2 }, 400, 'write');
+  await fails(request, ann, 'magic_new_round.php', { close: 2 }, 400, 'close');
+  expect((await post(request, ann, 'magic_finish.php', { write: 1 })).status()).toBe(404); // gone
 
-  // Sina: a reopened item starts at the edge with 0 strokes and without the needs-talk mark
-  await ok(request, ann, 'topic_item_reopen.php', { item: talk });
-  expect(sql(`select needs_talk from pok_topic_items_tbl where id = ${talk}`)).toBe('0');
-  expect(place(await state(request, ann), talk)).toBeUndefined();
-  expect(await drop(ann, talk, v1)).toEqual({ ok: true, strokes: 0, locked: false });
+  // a reopened item keeps its value: it lies in its bucket again, 0 strokes, no needs-talk mark
+  await ok(request, ann, 'topic_item_reopen.php', { item: plain });
+  expect(item(plain)).toBe(`open:${v3}:0:0`);
+  expect(place(await state(request, ann), plain)).toMatchObject({ bucket: v3, value: v3, strokes: 0 });
+  expect(await drop(ann, plain, v1)).toEqual({ ok: true, strokes: 1, locked: false }); // from its bucket: a stroke
+});
+
+test('initial placement: an item lies where its value is; a value the deck does not know stays at the edge', async ({ request }) => {
+  const { ann, v1, v2 } = await magicTeam(request, 'Magic start');
+  const known = await addItem(request, ann, 'I-1');
+  const unknown = await addItem(request, ann, 'I-2');
+  const none = await addItem(request, ann, 'I-3');
+  const auto = await addItem(request, ann, 'I-4');
+  await ok(request, ann, 'topic_item_result.php', { item: known, card: v2 }); // like a value chosen in Poker
+  sql(`update pok_topic_items_tbl set result_card_key = 'xl00001', result_auto = 0 where id = ${unknown};
+       update pok_topic_items_tbl set result_card_key = '${v1}', result_auto = 1 where id = ${auto}`);
+  let s = await state(request, ann);
+  expect(place(s, known)).toMatchObject({ bucket: v2, value: v2, value_text: expect.any(String), strokes: 0, rank: 1 });
+  // Andreas: a value of another set stays on the item at the edge, with its text for a tag
+  expect(place(s, unknown)).toMatchObject({ bucket: null, value: 'xl00001', value_text: 'XL', rank: null });
+  expect(await ok(request, ann, 'magic_new_round.php', { close: 1 })).toEqual({ ok: true, closed: 1 }); // only known
+  expect(sql(`select status from pok_topic_items_tbl where id = ${unknown}`)).toBe('open');
+  await ok(request, ann, 'topic_item_reopen.php', { item: known });
+  expect(place(s, none)).toBeUndefined();
+  expect(place(s, auto)).toBeUndefined(); // an automatic proposal is no value
+  // dropped behind the item that lay there from the start
+  await ok(request, ann, 'magic_drop.php', { item: none, bucket: v2 });
+  s = await state(request, ann);
+  expect([place(s, known).rank, place(s, none).rank]).toEqual([1, 2]);
+  // the unknown value stays until the item is moved
+  expect(await ok(request, ann, 'magic_drop.php', { item: unknown, bucket: v1 })).toEqual({ ok: true, strokes: 0, locked: false });
+  expect(sql(`select result_card_key from pok_topic_items_tbl where id = ${unknown}`)).toBe(v1);
 });
 
 test('clean-up: deleted items, removed control cards and "Delete my data"', async ({ request }) => {
@@ -239,7 +270,7 @@ test('clean-up: deleted items, removed control cards and "Delete my data"', asyn
 
   const rev = (await dao(request, ann)).magic_rev;
   await ok(request, ann, 'update_controls.php', { controls: 'break01' });
-  expect(place(await state(request, ann), onQ)).toMatchObject({ bucket: null, strokes: 0 });
+  expect(place(await state(request, ann), onQ)).toBeUndefined(); // back at the edge (no value, no strokes)
   expect((await dao(request, ann)).magic_rev).toBeGreaterThan(rev);
 
   await ok(request, ben, 'magic_grab.php', { item: onQ });
@@ -268,7 +299,7 @@ test('planning poker: finishing or reopening an item drops an old magic place an
   expect(sql(`select count(1) from pok_magic_places_tbl where item_id = ${item}`)).toBe('0');
 });
 
-test('a grab after the round was finished or the mode changed leaves no hold behind', async ({ request }) => {
+test('a grab after a new round or a change of the mode leaves no hold behind', async ({ request }) => {
   const { ann, ben, v1 } = await magicTeam(request, 'Magic late grab');
   const item = await addItem(request, ann, 'H-1');
   await ok(request, ben, 'magic_grab.php', { item });
@@ -276,7 +307,7 @@ test('a grab after the round was finished or the mode changed leaves no hold beh
   const other = await addItem(request, ann, 'H-2');
   await ok(request, ann, 'magic_grab.php', { item: other }); // clears expired holds of the team
   expect(sql(`select ifnull(held_by, 'none') from pok_magic_places_tbl where item_id = ${item}`)).toBe('none');
-  await ok(request, ann, 'magic_finish.php', { write: 0 });
+  await ok(request, ann, 'magic_new_round.php', { close: 0 });
   await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
   await fails(request, ben, 'magic_grab.php', { item }, 409, 'wrong_game_mode');
   expect(sql(`select count(1) from pok_magic_places_tbl where team_id = '${ann.t}'`)).toBe('0');
@@ -284,34 +315,31 @@ test('a grab after the round was finished or the mode changed leaves no hold beh
   await ok(request, ben, 'magic_drop.php', { item, bucket: v1 });
 });
 
-test('the last result of "Finish round" for every board, until the next round begins', async ({ request }) => {
-  const { ann, ben, obs, v1, v2 } = await magicTeam(request, 'Magic result');
-  const one = await addItem(request, ann, 'R-1');
-  const two = await addItem(request, ann, 'R-2');
-  expect((await state(request, obs)).last_result).toBeNull();
+test('API v1 / MCP: get_board shows the game and the values, round new_round closes with close', async ({ request }) => {
+  const { ann, v1, v2 } = await magicTeam(request, 'Magic mcp');
+  const headers = { 'X-Poker-User': ann.uid, 'X-Poker-Team': ann.t };
+  const one = await addItem(request, ann, 'P-1');
+  const two = await addItem(request, ann, 'P-2');
   await ok(request, ann, 'magic_drop.php', { item: one, bucket: v1 });
-  await ok(request, ann, 'magic_drop.php', { item: two, bucket: v2 });
-  const finished = await ok(request, ben, 'magic_finish.php', { write: 1 });
-  const benMkey = sql(`select mkey from pok_players_tbl where team_id = '${ann.t}' and id = '${ben.uid}'`);
+  await ok(request, ann, 'magic_drop.php', { item: one, bucket: v2 }); // 1 stroke
+  let res = await request.get('/api/v1/board', { headers });
+  expect(res.status(), await res.text()).toBe(200);
+  const game = (await res.json()).game;
+  expect(game).toMatchObject({ mode: 'magic', stroke_limit: null });
+  expect(game.items).toEqual([
+    { key: 'P-1', heading: 'Item P-1', value: expect.any(String), card_key: v2, bucket: expect.any(String), bucket_key: v2,
+      strokes: 1, needs_talk: false },
+    { key: 'P-2', heading: 'Item P-2', value: null, card_key: null, bucket: null, bucket_key: null, strokes: 0, needs_talk: false },
+  ]);
+  res = await request.put('/api/v1/me/card', { headers, data: { card: v1 } });
+  expect(res.status()).toBe(409);
+  expect((await res.json()).error).toBe('wrong_game_mode');
 
-  const seen = (await state(request, obs)).last_result;
-  expect(seen).toEqual({ by: { mkey: benMkey, name: 'Ben' }, write: true, written: finished.written,
-                         at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) });
-  expect(seen.written.map((w: { item_id: number }) => w.item_id)).toEqual([one, two]);
-  expect(JSON.stringify(seen)).not.toContain(ben.uid);
-
-  // anonymous mode: nobody named, not even an older result
-  await ok(request, ann, 'update_team.php', { anonymous_request_toggle: 1 });
-  expect((await state(request, ann)).last_result.by).toBeNull();
-  const three = await addItem(request, ann, 'R-3');
-  await ok(request, ann, 'magic_drop.php', { item: three, bucket: v1 }); // the next round begins: result gone
-  expect((await state(request, obs)).last_result).toBeNull();
-  await ok(request, ben, 'magic_finish.php', { write: 0 });
-  await ok(request, ann, 'update_team.php', { anonymous_request_toggle: 0 });
-  expect((await state(request, obs)).last_result).toEqual({ by: null, write: false, written: [], at: expect.any(String) });
-
-  // a change of the game mode clears it, planning poker shows none
-  await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
-  expect((await state(request, ann)).last_result).toBeNull();
-  expect(sql(`select ifnull(magic_last_result, 'none') from pok_teams_tbl where id = '${ann.t}'`)).toBe('none');
+  res = await request.post('/api/v1/round', { headers, data: { close: true } });
+  expect(res.status(), await res.text()).toBe(200);
+  expect((await res.json()).message).toBe('New round: strokes are back to 0, 1 item closed.');
+  expect(sql(`select concat(status, ':', result_card_key) from pok_topic_items_tbl where id = ${one}`)).toBe(`done:${v2}`);
+  res = await request.post('/api/v1/round', { headers, data: {} });
+  expect((await res.json()).message).toBe('New round: strokes are back to 0.');
+  expect(sql(`select status from pok_topic_items_tbl where id = ${two}`)).toBe('open');
 });

@@ -241,7 +241,6 @@ function topic_core_call(callable $core): array
             'no_single_result' => 'perspectives',   // B-151: core_item_result_set(), core_item_next()
             'invalid_card' => 'card',
             'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
-            'magic_unfinished' => 'magic_unfinished',   // B-169: update_team.php game_mode=poker with items on the table
             'magic_unavailable' => 'magic_unavailable', // B-169: the magic schema is missing (half applied DDL)
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
@@ -433,6 +432,13 @@ function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): 
 {
     topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = ? where id = ? and team_id = ?",
                       'iis', $needs_talk, $id, $t);
+}
+
+/* B-169: "New round" of magic estimation: no open item of team $t needs a talk any more */
+function clear_team_needs_talk($link, string $t): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0
+                                   where team_id = ? and status = 'open' and needs_talk <> 0", 's', $t);
 }
 
 /* B-169: needs_talk back to 0 (reopened item, finished in planning poker); missing column: nothing */

@@ -187,7 +187,10 @@ return [
                 . 'remove_player: take a player off the table, e.g. someone who left and holds up the reveal because '
                 . 'they have no card (like the trash can on the web; the person can come back). There is no separate '
                 . '"reveal" - cards turn over by themselves when every player has played. Confirm with the user before '
-                . 'removing someone. The result shows the board afterwards.',
+                . 'removing someone. The result shows the board afterwards. On a Magic Estimation board (get_board: '
+                . 'game magic) new_round sets all strokes back to 0 and removes the "needs a talk" marks; with close '
+                . 'true it also closes the items with a clear value (they leave the board). Ask the user: close or '
+                . 'keep open.',
             'text' => 'mcp_seat_text',
             'annotations' => ['title' => 'Control the round', 'readOnlyHint' => false, 'destructiveHint' => true,
                               'idempotentHint' => false, 'openWorldHint' => false],

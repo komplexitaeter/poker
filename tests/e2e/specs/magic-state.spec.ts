@@ -36,7 +36,7 @@ test('a new team plays planning poker: dao.php fields and an empty magic state',
   expect(dao.magic_rev).toBe(0);
   expect(dao.magic_stroke_limit).toBeNull();
 
-  expect(await state(request, t, uid)).toEqual({ game_mode: 'poker', magic_rev: 0, stroke_limit: null, places: [], last_result: null });
+  expect(await state(request, t, uid)).toEqual({ game_mode: 'poker', magic_rev: 0, stroke_limit: null, places: [] });
 });
 
 test('magic_state.php only for members of the team', async ({ request }) => {
@@ -66,6 +66,7 @@ test('places, ranks, strokes, locks and who holds an item - never who in anonymo
          (${b}, '${t}', 'five001', 2, '2026-12-01 10:00:00.000', '${anna.uid}', now(3) + interval 10 second),
          (${c}, '${t}', null, 1, '2026-12-01 10:00:02.000', '${ben}', now(3) - interval 1 second),
          (${d}, '${t}', 'eight01', 0, '2026-12-01 10:00:03.000', null, null);
+       update pok_topic_items_tbl set result_card_key = 'five001', result_auto = 0 where id in (${a}, ${b});
        update pok_topic_items_tbl set status = 'done', position = 0 where id = ${d};`);
 
   const dao = await (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(anna.uid))).json();
@@ -73,10 +74,13 @@ test('places, ranks, strokes, locks and who holds an item - never who in anonymo
 
   const named = await state(request, t, anna.uid);
   expect(named).toEqual({
-    game_mode: 'magic', magic_rev: 7, stroke_limit: 2, last_result: null, places: [ // the done item d is left out
-      { item_id: a, bucket: 'five001', strokes: 0, locked: false, rank: 2, held: true, held_by_me: false, held_by: benMkey },
-      { item_id: b, bucket: 'five001', strokes: 2, locked: true, rank: 1, held: true, held_by_me: true, held_by: null },
-      { item_id: c, bucket: null, strokes: 1, locked: false, rank: null, held: false, held_by_me: false, held_by: null },
+    game_mode: 'magic', magic_rev: 7, stroke_limit: 2, places: [ // the done item d is left out
+      { item_id: a, bucket: 'five001', value: 'five001', value_text: '5', strokes: 0, locked: false, rank: 2, held: true,
+        held_by_me: false, held_by: benMkey },
+      { item_id: b, bucket: 'five001', value: 'five001', value_text: '5', strokes: 2, locked: true, rank: 1, held: true,
+        held_by_me: true, held_by: null },
+      { item_id: c, bucket: null, value: null, value_text: null, strokes: 1, locked: false, rank: null, held: false,
+        held_by_me: false, held_by: null },
     ],
   });
 

@@ -745,6 +745,13 @@ function mcp_board_text(array $board): string
         $state = 'voting' . ($waiting === [] ? '' : ' · waiting for '
             . (count($waiting) > 3 ? count($waiting) . ' players' : implode(', ', $waiting)));
     }
+    // B-169: Magic Estimation - no cards; the items lie on the scale (bucket) or in the backlog
+    $magic = ($board['game']['mode'] ?? 'poker') === 'magic' ? (array)($board['game']['items'] ?? []) : null;
+    if ($magic !== null) {
+        $on_scale = count(array_filter($magic, fn($i) => $i['bucket'] !== null));
+        $state = 'Magic Estimation · ' . $on_scale . ' on the scale, ' . (count($magic) - $on_scale) . ' in the backlog'
+            . ($board['game']['stroke_limit'] !== null ? ' · talk after ' . $board['game']['stroke_limit'] . ' moves' : '');
+    }
     $lines = [$team . ' · ' . $state];
 
     if ($board['note'] !== '') {
@@ -754,7 +761,7 @@ function mcp_board_text(array $board): string
         }
         if ($first !== '') $lines[] = 'Note: ' . $one($first);
     }
-    $item = $board['active_item'];
+    $item = $magic === null ? $board['active_item'] : null;
     if ($item !== null) {
         $lines[] = $one('Item: ' . ($item['key'] !== null && $item['key'] !== '' ? $item['key'] . ' – ' : '')
             . $item['heading'], 90);
@@ -767,6 +774,23 @@ function mcp_board_text(array $board): string
             . ($timer['status'] === 'running' ? '' : ' (paused)');
     }
 
+    if ($magic !== null) {
+        $label = fn(array $i): string => $one(($i['key'] !== null && $i['key'] !== '' ? $i['key'] : $i['heading']), 30)
+            . ($i['needs_talk'] ? ' (needs a talk)' : '');
+        $buckets = [];
+        foreach ($magic as $i) if ($i['bucket'] !== null) $buckets[$i['bucket_key']][] = $i;
+        $order = array_merge(array_column($board['deck']['cards'] ?? [], 'key'), array_column($board['deck']['controls'] ?? [], 'key'));
+        foreach ($order as $key) {
+            if (!isset($buckets[$key])) continue;
+            $lines[] = $one('  ' . $one((string)$buckets[$key][0]['bucket'], 12) . ': '
+                . implode(', ', array_map($label, $buckets[$key])), 160);
+        }
+        $backlog = array_values(array_filter($magic, fn($i) => $i['bucket'] === null));
+        if ($backlog !== []) {
+            $lines[] = $one('  Backlog: ' . implode(', ', array_map($label, array_slice($backlog, 0, 12)))
+                . (count($backlog) > 12 ? ' … (' . count($backlog) . ')' : ''), 160);
+        }
+    }
     $rows = [];
     foreach ($board['players'] as $player) {
         $mine = $player['mkey'] !== null && $player['mkey'] === $me;
@@ -779,7 +803,7 @@ function mcp_board_text(array $board): string
             $extra[] = '(hidden from others)';
         } else {
             $card = $player['played'] ? 'played' : '–';
-            if ($mine && !$revealed && $board['deck'] !== null) {
+            if ($mine && !$revealed && $magic === null && $board['deck'] !== null) {
                 $extra[] = 'pick: ' . implode(' ', array_map(fn($c) => $one((string)$c['value'], 20),
                     array_merge($board['deck']['cards'], $board['deck']['controls'])));
             }
