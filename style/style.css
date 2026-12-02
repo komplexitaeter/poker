@@ -8452,3 +8452,13 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .mg-ghost-name { max-width: 10ch; font-size: var(--fs-xs); line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .mg-ghost-name:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .mg-ghost { transition: none; } }
+
+/* ---------- Magic estimation: the row of people (Delia, Andreas 2026-12-02) ----------
+ * 1. The row (meeples, New round, the switch) lies above the table below it: an open frame with the circles is never
+ *    covered by a lane's head, the edge or the chips of the lanes (they come later in the page, some with a z-index).
+ * 2. "// observing" and the observers are one group that wraps as a whole (magic.js .mg-obs-group): the label never
+ *    stays alone at the end of a line. */
+.magic .mg-top { position: relative; z-index: 20; }
+.magic .mg-people .mg-obs-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-1) var(--space-2); margin-left: var(--space-3); }
+.magic .mg-people .mg-obs-group .mg-obs-label { margin-left: 0; }
+.magic .mg-people .mg-obs-group:not(:has(.mg-observers > li)) { display: none; }
