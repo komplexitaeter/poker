@@ -323,6 +323,7 @@ test('columns: the scale in one row scrolls sideways, the arrows count the bucke
   await pageReady(alice);
   // the 12 values of Fibonacci do not fit: one row that scrolls
   await expect(alice.locator('#magic [data-mg-view="columns"]')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => alice.locator('#magic .mg-scale > .mg-bucket').count()).toBeGreaterThan(8); // drawn
   const tops = await alice.locator('#magic .mg-scale > .mg-bucket').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(tops.length).toBeGreaterThan(8);
   expect(new Set(tops).size).toBe(1); // one row
@@ -926,7 +927,7 @@ test('more than ten moves: one bundle, its multiple and the single strokes, the 
 
 test('step 5: the others see an item move live (copy with the meeple), it goes on drop; anonymous: no meeple', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Live');
-  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  const bob = await inView(await newPlayer(browser, { viewport: DESKTOP }), 'lanes'); // the same view as Alice
   await joinAsPlayer(bob, url, 'Bob');
   const olga = await newPlayer(browser, { viewport: DESKTOP });
   await olga.goto(url);

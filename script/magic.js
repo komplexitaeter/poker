@@ -28,8 +28,8 @@ const MAGIC_DRAG_PX = 5;         // the pointer moves this far before a press be
 const MAGIC_EDGE = '';           // the edge as a bucket key (magic_drop.php: bucket empty)
 // a pick (click / keys) that waits this long without a key or click lets the item go; let, so a test can shorten it
 let gMagicPickIdleMs = 30000;
-// B-169 V5 (Andreas): the view per person (this browser): 'lanes' (default: one lane per value, top to bottom) |
-// 'columns' (the row of V4, scrolling sideways). The old zoom (MAGIC_ZOOM, "Fit all") is gone and ignored.
+// B-169 (Andreas): the view per person (this browser): 'columns' (default since 2026-12-02: the row of V4, scrolling
+// sideways) | 'lanes' (V5: one lane per value, top to bottom). The old zoom (MAGIC_ZOOM, "Fit all") is gone and ignored.
 const MAGIC_VIEW_KEY = 'MAGIC_VIEW';
 const MAGIC_AUTO_EDGE_PX = 56;           // dragging this close to the end of a row (or the table) scrolls it
 const MAGIC_AUTO_STEP_PX = 12;
@@ -773,7 +773,7 @@ function magicUpdateHs() {
 }
 
 function magicSetView(view) {
-    gMagic.view = view === 'columns' ? 'columns' : 'lanes';
+    gMagic.view = view === 'lanes' ? 'lanes' : 'columns';
     try { localStorage.setItem(MAGIC_VIEW_KEY, gMagic.view); } catch (e) { /* this page only */ }
     renderMagic();
 }
