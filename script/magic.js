@@ -486,9 +486,15 @@ function magicSkeleton() {
         });
         // "New round" at the right end of the row, above the switch (Andreas); the timer beside it (magicPlaceTimer).
         // Everybody may start it, observers too (like "New round" of poker)
-        const newRound = magicEl('button', 'btn mg-new-round', 'New round');
+        const newRound = magicEl('button', 'btn mg-new-round');
         newRound.type = 'button';
         newRound.id = 'magic_new_round_btn';
+        // the locked items (at the move limit, "needs a talk") as a small badge: New round lets them move again
+        const lockBadge = magicEl('span', 'mg-nr-lock');
+        lockBadge.hidden = true;
+        lockBadge.setAttribute('aria-hidden', 'true');
+        lockBadge.append(magicIcon('lock'), magicEl('span', 'mg-nr-lock-n'));
+        newRound.append(magicEl('span', 'mg-nr-label', 'New round'), lockBadge);
         newRound.addEventListener('click', openMagicNewRound);
         const round = magicEl('div', 'mg-round');
         round.appendChild(newRound);
@@ -507,6 +513,7 @@ function renderMagic() {
     const parts = magicSkeleton();
     if (parts === null || !gMagic.on) return;
     if (gMagic.items === null || gMagic.state === null) return; // first load: nothing half-built
+    magicSyncNewRoundBtn();
     // only when something it shows changed: every dao load (pulls, heartbeats, own writes) calls this, and building the
     // table again would replace the elements under the pointer, the focus and a drag for nothing
     const json = gMagic.json || {};
@@ -1300,22 +1307,52 @@ function magicClearCount() {
     }).length;
 }
 
+/* the items that are locked (move limit reached, "needs a talk"); New round lets them move again */
+function magicLockedCount() {
+    if (gMagic.items === null) return 0;
+    return gMagic.items.filter(item => {
+        const place = magicPlace(item.id);
+        return place !== null && place.locked;
+    }).length;
+}
+
+/* "New round" shows the locked items as a small lock badge ("New round 🔒3"); it follows the state live */
+function magicSyncNewRoundBtn() {
+    const button = document.getElementById('magic_new_round_btn');
+    if (button === null) return;
+    const m = magicLockedCount();
+    const badge = button.querySelector('.mg-nr-lock');
+    if (badge !== null) {
+        if (badge.hidden !== (m === 0)) badge.hidden = m === 0;
+        const count = badge.querySelector('.mg-nr-lock-n');
+        if (count !== null && count.textContent !== String(m)) count.textContent = String(m);
+    }
+    setAttrIfChanged(button, 'aria-label', m === 0 ? 'New round' : 'New round, ' + m + (m === 1 ? ' locked item' : ' locked items'));
+}
+
 /* "New round": always takes the strokes and "needs a talk" back; asks what happens with the clear ones */
 function openMagicNewRound() {
     if (gMagic.pick !== null || gMagic.drag !== null) magicCancelAll();
     const dialog = document.getElementById('magic_new_round');
     if (dialog === null) return;
     const n = magicClearCount();
+    const m = magicLockedCount();
     dialog.dataset.clear = String(n);
     document.getElementById('magic_new_round_text').textContent = n === 0 ? 'Start a new round?'
         : 'You\u2019re starting a new round. What should happen to the ' + n + (n === 1 ? ' estimated item?' : ' estimated items?');
+    const locks = document.getElementById('magic_new_round_locks');
+    locks.hidden = m === 0;
+    locks.querySelector('span').textContent = m === 1 ? '1 locked item can be moved again.' : m + ' locked items can be moved again.';
     const finish = dialog.querySelector('[data-close="1"]');
+    const keep = dialog.querySelector('[data-close="0"]');
     finish.hidden = n === 0;
-    finish.textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
-    dialog.querySelector('[data-close="0"]').textContent = n === 0 ? 'New round' : 'Keep on board';
+    finish.querySelector('.leave-opt-t').textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
+    keep.querySelector('.leave-opt-t').textContent = n === 0 ? 'New round' : 'Keep on board';
+    keep.querySelector('.leave-opt-h').textContent = n === 0 ? 'The items stay on the board' : 'They stay open and can be moved again';
+    keep.classList.toggle('primary', n === 0); // the first choice is the suggestion, as in "How do you want to leave this item?"
     if (!dialog.open) dialog.showModal();
-    const first = dialog.querySelector(n === 0 ? '[data-close="0"]' : '[data-close="1"]');
-    if (first !== null) first.focus();
+    const first = n === 0 ? keep : finish;
+    first.focus();
 }
 
 function magicNewRound(close) {
@@ -1432,5 +1469,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const cancel = dialog.querySelector('[data-cancel]');
         if (cancel !== null) cancel.addEventListener('click', () => dialog.close());
+        // a click beside the box (on the backdrop) cancels, like "How do you want to leave this item?"
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const r = dialog.getBoundingClientRect();
+            if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+        });
     }
 });

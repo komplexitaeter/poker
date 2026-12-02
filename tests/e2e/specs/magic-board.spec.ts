@@ -224,6 +224,40 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
     .toBe('done eight01');
 });
 
+test('New round: the dialog like "leave this item" (rows with a line below); locked items as a badge on the button', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic New Round Locks');
+  magicMode(t, 2);
+  await alice.reload();
+  await pageReady(alice);
+  const dialog = alice.locator('#magic_new_round');
+  const newRound = alice.locator('#magic_new_round_btn');
+  const badge = newRound.locator('.mg-nr-lock');
+  await expect(badge).toBeHidden();
+  await expect(newRound).toHaveAttribute('aria-label', 'New round');
+
+  // TIX-1: two bucket changes -> locked at the limit; TIX-2 with a clear estimate
+  await dragTo(alice, 'TIX-1', bucket(alice, 'three01'));
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await dragTo(alice, 'TIX-1', bucket(alice, 'eight01'));
+  await expect(item(alice, 'TIX-1')).toHaveClass(/maxed/);
+  await dragTo(alice, 'TIX-2', bucket(alice, 'three01'));
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText('1');
+  await expect(newRound).toHaveAttribute('aria-label', 'New round, 1 locked item');
+
+  await newRound.click();
+  await expect(dialog).toHaveClass(/leave-item/);
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('You’re starting a new round. What should happen to the 1 estimated item?');
+  await expect(alice.locator('#magic_new_round_locks')).toHaveText('1 locked item can be moved again.');
+  await expect(dialog.locator('.leave-opt:visible .leave-opt-t')).toHaveText(['Finish 1 item', 'Keep on board']);
+  await expect(dialog.locator('.leave-opt:visible .leave-opt-h')).toHaveText(['Done – the estimates are kept', 'They stay open and can be moved again']);
+  await expect(dialog.locator('[data-close="1"]')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Keep on board' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(badge).toBeHidden(); // New round let the locked item move again
+  await expect(item(alice, 'TIX-1')).not.toHaveClass(/maxed/);
+});
+
 test('a pick that waits lets the item go: another player can take it', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Pick Idle');
   magicMode(t);
