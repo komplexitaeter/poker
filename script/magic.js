@@ -1152,7 +1152,9 @@ function magicTogglePick(id) {
         showToast(why, 3200);
         return;
     }
-    gMagic.pick = { id, grab: magicGrab(id), target: magicWhere(id) };
+    // no target yet: nothing lights up until the pointer is over a bucket or an arrow key chooses one (Andreas: a click
+    // looked like a drag - the own bucket lit up as the target)
+    gMagic.pick = { id, grab: magicGrab(id), target: undefined };
     magicStartRenew(id);
     magicPickActive();
     gMagic.pick.grab.then(ok => {
@@ -1182,7 +1184,8 @@ function magicMovePickTarget(step) {
     const pick = gMagic.pick;
     if (pick === null) return;
     const order = magicOrder();
-    let i = order.indexOf(pick.target);
+    // the first arrow key starts from where the item lies
+    let i = order.indexOf(pick.target === undefined ? magicWhere(pick.id) : pick.target);
     if (i < 0) i = 0;
     i = Math.max(0, Math.min(order.length - 1, i + step));
     pick.target = order[i];
@@ -1233,6 +1236,16 @@ function magicOnPointerDown(event) {
 
 function magicOnPointerMove(event) {
     const drag = gMagic.drag;
+    if (drag === null && gMagic.pick !== null && event.pointerType === 'mouse') {
+        // picked by a click: the bucket under the pointer lights up (a click puts the item there)
+        const key = magicBucketAt(event.clientX, event.clientY);
+        if (key !== gMagic.pick.target && key !== undefined) {
+            gMagic.pick.target = key;
+            magicShowTarget(key);
+            magicPickActive();
+        }
+        return;
+    }
     if (drag === null || event.pointerId !== drag.pointerId) return;
     if (!drag.on) {
         if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < MAGIC_DRAG_PX) return;
@@ -1420,6 +1433,14 @@ document.addEventListener('DOMContentLoaded', () => {
         magicFitScale();
     });
     // the page goes to the background: a pick or a drag lets the item go (no hold renewed from a hidden page)
+    // picked: a press beside the items and the buckets (another part of the page) lets it go; scrolling the scale (arrows,
+    // chips, the view switch) keeps it
+    document.addEventListener('pointerdown', event => {
+        if (gMagic.pick === null || !(event.target instanceof Element)) return;
+        if (event.target.closest('#magic [data-mg-bucket], #magic .mg-item, #magic .mg-hs-arrow, #magic .mg-vs-more, #magic .mg-view, dialog, .tbl-pop') !== null) return;
+        magicCancelAll();
+        magicAnnounce('Cancelled.');
+    }, true);
     // the window loses the focus while dragging (another window, alt-tab): the drag ends, nothing moves
     window.addEventListener('blur', () => {
         if (gMagic.drag !== null && gMagic.drag.on) magicCancelAll();

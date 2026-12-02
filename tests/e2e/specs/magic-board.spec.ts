@@ -731,3 +731,59 @@ test('Board settings, tab "Game": Planning Poker | Magic Estimation with the opt
   await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']); // the poker words again
   await expect(alice.locator('#cbox')).toBeVisible();
 });
+
+for (const view of ['lanes', 'columns'] as const) {
+  test(`${view}: a click picks calmly (no item under the pointer), a click on a bucket puts it there, Escape and a click beside cancel`, async ({ browser }) => {
+    const { alice, t } = await setup(browser, `Magic Click ${view}`, view);
+    magicMode(t);
+    await alice.reload();
+    await pageReady(alice);
+    const calm = async () => {
+      await expect(alice.locator('body > .mg-flyer')).toHaveCount(0);
+      await expect(alice.locator('#magic .mg-item.lifted')).toHaveCount(0);
+    };
+    const clickItem = async (key: string) => {
+      const box = (await item(alice, key).boundingBox())!;
+      await alice.mouse.move(box.x + 30, box.y + 12);
+      await alice.mouse.down();
+      await alice.mouse.up(); // no movement: a click
+    };
+
+    // a click: picked, nothing flies, nothing lights up yet
+    await clickItem('TIX-1');
+    await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+    await expect(item(alice, 'TIX-1')).toHaveCSS('transform', 'none');
+    // over a bucket it lights up; a click puts the item there
+    const five = bucket(alice, 'five001');
+    await five.scrollIntoViewIfNeeded();
+    const b = (await five.boundingBox())!;
+    await alice.mouse.move(b.x + 12, b.y + 12, { steps: 3 });
+    await expect(five).toHaveClass(/target/);
+    await calm();
+    await alice.mouse.down();
+    await alice.mouse.up();
+    await expect(five.locator('.mg-item')).toHaveText(/TIX-1/);
+    await expect(item(alice, 'TIX-1')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+
+    // a click, then Escape: everything as before
+    await clickItem('TIX-2');
+    await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+    await alice.keyboard.press('Escape');
+    await expect(item(alice, 'TIX-2')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+    await expect(alice.locator('html')).not.toHaveClass(/mg-picking/);
+
+    // a click, then a click beside (the column): let go
+    await clickItem('TIX-3');
+    await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
+    await alice.locator('#magic_side .mg-prog').click();
+    await expect(item(alice, 'TIX-3')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-2/, /TIX-3/]);
+  });
+}

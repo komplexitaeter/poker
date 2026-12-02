@@ -8309,3 +8309,7 @@ html.pk-magic { overflow-x: clip; }
 .mg-top > .mg-view { flex: none; margin-left: auto; }
 .magic.mg-view-lanes .mg-vs-more.top { top: 6px; }
 @media (max-width: 799.98px) { .mg-top > .mg-view { display: none; } }
+
+/* B-169 (Andreas: a click looked like a drag): a picked item stays where it is, calm - an accent frame, no lift, no tilt,
+ * no shadow; only a real drag (from 5 px of movement) shows the item under the pointer */
+.mg-item.picked { transform: none; box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
