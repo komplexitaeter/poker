@@ -15,7 +15,7 @@
  *                                     estimate (value bucket, not "needs a talk") -> {ok, closed}
  * A drop shows at once (pending) and stays until a state newer than the drop came in; on 409 it goes back.
  * Step 4: the scale in one row (narrower buckets down to about 116 px, then it scrolls sideways: arrows with the number
- * of buckets beyond, auto-scroll while dragging at its ends; (V5: the default view is lanes, columns by the switch, per person in localStorage);
+ * of buckets beyond, auto-scroll while dragging at its ends; (default view columns since 2026-12-02, lanes (V5) by the switch, per person in localStorage);
  * phones: a list), touch dragging at the grip, the meeples of the people instead of the cards (reactions and the nudge
  * aim at them; anonymous mode: grey meeples without names, no order that tells who is who), the results of the last
  * round for everybody (magic_state.php last_result).
@@ -37,9 +37,9 @@ const MAGIC_NARROW = window.matchMedia('(max-width: 799.98px)'); // phones: the 
 
 function magicStoredView() {
     try {
-        return localStorage.getItem(MAGIC_VIEW_KEY) === 'columns' ? 'columns' : 'lanes';
+        return localStorage.getItem(MAGIC_VIEW_KEY) === 'lanes' ? 'lanes' : 'columns';
     } catch (e) {
-        return 'lanes';
+        return 'columns';
     }
 }
 
