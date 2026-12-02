@@ -344,3 +344,34 @@ test('API v1 / MCP: get_board shows the game and the values, round new_round clo
   expect((await res.json()).message).toBe('New round: all items can be moved again.');
   expect(sql(`select status from pok_topic_items_tbl where id = ${two}`)).toBe('open');
 });
+
+test('magic marker: values from Magic Estimation are marked, other ways of estimating clear the mark', async ({ request }) => {
+  const { ann, v1, v2 } = await magicTeam(request, 'Magic marker');
+  const one = await addItem(request, ann, 'K-1');
+  const two = await addItem(request, ann, 'K-2');
+  const by = (id: number) => sql(`select ifnull(estimated_by, '-') from pok_topic_items_tbl where id = ${id}`);
+  const listed = async (id: number) => {
+    const res = await request.get(`/api/get_topics.php?t=${encodeURIComponent(ann.t)}&done=1`, asUser(ann.uid));
+    const lists = await res.json();
+    return [...lists.open, ...lists.done].find((i: { id: number }) => i.id === id).estimated_by;
+  };
+  await ok(request, ann, 'magic_drop.php', { item: one, bucket: v1 });
+  expect(by(one)).toBe('magic');
+  expect(await listed(one)).toBe('magic');
+  await ok(request, ann, 'magic_drop.php', { item: one, bucket: '' });       // no value: no mark
+  expect(by(one)).toBe('-');
+  await ok(request, ann, 'topic_item_result.php', { item: two, card: v2 }); // chosen in the topics: no mark
+  expect(by(two)).toBe('-');
+  await ok(request, ann, 'magic_drop.php', { item: two, bucket: v2 });      // the same value, now from the scale
+  expect(by(two)).toBe('magic');
+  await ok(request, ann, 'magic_new_round.php', { close: 1 });
+  expect(sql(`select concat(status, ':', estimated_by) from pok_topic_items_tbl where id = ${two}`)).toBe('done:magic');
+  expect(await listed(two)).toBe('magic');
+  const v1item = await request.get(`/api/v1/items/K-2`, { headers: { 'X-Poker-User': ann.uid, 'X-Poker-Team': ann.t } });
+  expect((await v1item.json()).result.estimated_by).toBe('magic');
+  await ok(request, ann, 'topic_item_reopen.php', { item: two });           // reopened: no mark
+  expect(by(two)).toBe('-');
+  await ok(request, ann, 'update_team.php', { game_mode: 'poker' });
+  await ok(request, ann, 'topic_item_next.php', { item: one, mode: 'close_empty' });
+  expect(by(one)).toBe('-');
+});
