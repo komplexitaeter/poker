@@ -8423,6 +8423,19 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
     .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 4px; }
 }
 
+/* ---------- Magic estimation: the "New round" dialog and the lock badge on its button (Delia, Andreas 2026-12-02) ----------
+ * The dialog uses the box of "How do you want to leave this item?" (.leave-item); its texts are plain lines (not the
+ * one-line topic heading of .leave-item-heading). The button shows the locked items as a small badge with the lock. */
+.magic-new-round .mg-nr-text { margin: 0 0 var(--space-2); font-size: var(--fs-s); color: var(--muted); }
+.magic-new-round .mg-nr-text:last-of-type { margin-bottom: var(--space-3); }
+.magic-new-round .mg-nr-locks { display: flex; align-items: center; gap: 6px; color: var(--warn); }
+.magic-new-round .mg-nr-locks[hidden], .magic-new-round .leave-opt[hidden] { display: none; }
+.magic-new-round .mg-nr-locks .i { width: 14px; height: 14px; flex: none; }
+.mg-new-round { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.mg-nr-lock { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border: 1px solid var(--warn); border-radius: 9px;
+    color: var(--warn); font-size: var(--fs-xs); line-height: 16px; font-variant-numeric: tabular-nums; font-weight: normal; }
+.mg-nr-lock[hidden] { display: none; }
+.mg-nr-lock .i { width: 11px; height: 11px; }
 /* B-169 (Andreas): no items yet – "No items yet." and the button "+ Add item" (opens the item form) */
 .mg-empty:has(.mg-empty-add) { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .mg-empty .mg-empty-add { min-height: 0; padding: 4px 12px; font-size: var(--fs-xs); }
