@@ -633,8 +633,10 @@ function revealed_distribution($link, string $t, ?int $kept_round = null): ?arra
  * active item before the cards go up: distribution, rounds_cnt + 1, last_round_date, a chosen result is reset (the
  * next round proposes again). Caller holds the team row lock. Nothing without an active item or a revealed round,
  * and nothing if the round started before the item became active (S1d, round_topic_item()).
+ * B-169: with $keep_chosen (switch to Magic Estimation) a chosen result (result_auto 0) stays - nothing the team
+ * decided gets lost by switching; the round is recorded all the same.
  */
-function record_round_on_active_item($link, string $t, ?int $kept_round = null): void
+function record_round_on_active_item($link, string $t, ?int $kept_round = null, bool $keep_chosen = false): void
 {
     $distribution = revealed_distribution($link, $t, $kept_round); // B-163: $kept_round, see revealed_distribution()
     if ($distribution === null) return;
@@ -642,12 +644,14 @@ function record_round_on_active_item($link, string $t, ?int $kept_round = null):
     if ($active === null) return;
     $json = json_encode($distribution);
     if (!is_string($json) || strlen($json) > TOPIC_DISTRIBUTION_MAX_BYTES) $json = null; // never "Data too long"; rounds still count
+    $keep = $keep_chosen ? 1 : 0;
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set distribution = ?, rounds_cnt = least(rounds_cnt + 1, 65535)
                                         ,last_round_date = current_timestamp
-                                        ,result_card_key = null, result_auto = 1
+                                        ,result_card_key = if(? and result_auto = 0, result_card_key, null)
+                                        ,result_auto = if(? and result_auto = 0, 0, 1)
                                    where id = ? and team_id = ?",
-                      'sis', $json, $active, $t);
+                      'siiis', $json, $keep, $keep, $active, $t);
 }
 
 /*

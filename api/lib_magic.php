@@ -489,7 +489,7 @@ function magic_settings_patch_inner(mysqli $link, string $t, ?string $mode, bool
     if ($mode !== null && $mode !== $settings['game_mode']) {
         // new round model (Andreas 2026-12-02): never refused - the values are in the items already; strokes and
         // control buckets go with the places
-        if ($mode === GAME_MODE_MAGIC && team_has_cards_down($link, $t)) start_new_round($link, $t);
+        if ($mode === GAME_MODE_MAGIC && team_has_cards_down($link, $t)) start_new_round($link, $t, true); // keeps a chosen value
         magic_clear_places($link, $t);
         $sql = $link->prepare("update pok_teams_tbl set game_mode = ? where id = ?");
         $sql->bind_param('ss', $mode, $t);

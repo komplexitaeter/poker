@@ -116,9 +116,10 @@ test('game mode: poker by default, magic through the settings; poker paths answe
   expect(sql(`select concat(status, ':', result_card_key, ':', result_auto) from pok_topic_items_tbl where id = ${item}`))
     .toBe(`open:${card}:0`);
   await ok(request, ann, 'setc.php', { cardkey: card });
-  await ok(request, ann, 'setc.php', { cardkey: '' }); // (a revealed Poker round would reset the chosen value, as in Poker)
-  // and back: the item lies in the bucket of its value at once
+  // and back with the card revealed: the round is recorded, the chosen value stays, the item lies in its bucket
   await ok(request, ann, 'update_team.php', { game_mode: 'magic' });
+  expect(sql(`select concat(result_card_key, ':', result_auto, ':', rounds_cnt) from pok_topic_items_tbl where id = ${item}`))
+    .toBe(`${card}:0:2`); // the second revealed round of the item (the first one at the first switch)
   expect(place(await state(request, ann), item)).toMatchObject({ bucket: card, value: card, strokes: 0, rank: 1 });
 });
 
