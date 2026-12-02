@@ -792,6 +792,16 @@ Bahn bekommt eine zweite Zeile), Skala von oben (kleinster Wert) nach unten, sen
 below“; Kontrollkarten als Bahnen darunter, nur durch eine Linie abgesetzt; der Rand (Backlog) wieder als Spalte
 links mit Stapel unten. Ersetzt die Reihe aus Mockup V4. **Kein Text-Gedöns:** keine Überschriften „// scale · N
 values“, „// can't estimate yet“, kein Banner, keine Info-Zeile – nur das Nötigste.
+Rundenmodell neu (Andreas, 2026-12-02, ersetzt „Ein Knopf statt Finish + New round“ und die Sperre beim Wechsel zu
+Poker): **Keine Seitenleiste** im Magic-Modus (nur triviale Infos, klappte versehentlich auf). Das Board zeigt alle
+offenen Items; jedes liegt dort, wo sein Wert gerade ist (zum Start ohne Wert im Backlog, Items mit passendem Wert
+gleich im Bucket). **Jedes Ablegen schreibt den Wert sofort ins Item**, das Item bleibt offen (Backlog, `?`/☕ = kein
+Wert; Wert, den das Set nicht kennt: Item im Backlog, Wert bleibt bis zum Verschieben). Damit geht nichts verloren, der
+Wechsel zu Poker ist nie gesperrt. Kein neuer Item-Status nötig (offen/geschlossen + „needs a talk“). **Genau ein
+Knopf „New round“** (oben rechts über dem Schalter Lanes | Columns): setzt immer alle Striche auf 0 und nimmt „needs a
+talk“ weg; ein Dialog fragt, was mit den eindeutig geschätzten Items passiert (in Wert-Buckets, nicht „needs a talk“):
+„Close“ oder „Keep open“ (Cancel bricht ab). Geschlossene verschwinden vom Board, die übrigen bleiben liegen.
+Keine Ergebnisliste nach der Runde mehr.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
