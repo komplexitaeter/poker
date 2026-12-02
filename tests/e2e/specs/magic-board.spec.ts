@@ -1240,3 +1240,41 @@ test('after a drop by mouse no focus ring stays on the item; after keys the item
   await expect(edge(alice).locator('.mg-item')).toHaveCount(0);
   await expect(item(alice, 'TIX-3')).toBeFocused();
 });
+
+test('columns: only a mouse wheel scrolls sideways, a trackpad swipe keeps its direction; no lit ends while wheeling', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Trackpad', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const scale = alice.locator('#magic .mg-scale');
+  const left = () => scale.evaluate(el => el.scrollLeft);
+  expect(await left()).toBe(0);
+
+  // a trackpad: many small, fractional steps (one gesture, even with a bigger step inside) - not caught, not mapped
+  const caught = await scale.evaluate(async el => {
+    let n = 0;
+    for (const dy of [1.5, 3.25, 6.5, 12.75, 60, 18.5, 9.25, 4.5, 2, 0.75]) {
+      const ev = new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true });
+      el.dispatchEvent(ev);
+      if (ev.defaultPrevented) n++;
+      await new Promise(r => setTimeout(r, 16));
+    }
+    return n;
+  });
+  expect(caught).toBe(0);
+  await alice.waitForTimeout(400);
+  expect(await left()).toBe(0);
+
+  // a mouse wheel: whole steps of 100 - sideways, and the ends do not light up (only when dragging to an end)
+  const box = (await scale.boundingBox())!;
+  await alice.mouse.move(box.x + 200, box.y + 40);
+  const hs = alice.locator('#magic .mg-scale-wrap > .mg-hs');
+  await alice.mouse.wheel(0, 100);
+  await expect(hs).not.toHaveClass(/auto-[lr]/);
+  await expect.poll(left).toBeGreaterThanOrEqual(99);
+  await alice.mouse.wheel(0, 100);
+  await expect(hs).not.toHaveClass(/auto-[lr]/);
+  await expect.poll(left).toBeGreaterThanOrEqual(199);
+  await alice.waitForTimeout(500);
+  await expect(hs).not.toHaveClass(/auto-[lr]|wheeling/);
+});

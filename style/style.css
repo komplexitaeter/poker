@@ -7961,7 +7961,7 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .mg-results summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mg-results[open] summary { margin-bottom: 6px; }
 /* auto-scroll while dragging: no snapping back between the small steps */
-.mg-hs.auto-l .mg-hs-sc, .mg-hs.auto-r .mg-hs-sc { scroll-snap-type: none; }
+.mg-hs.auto-l .mg-hs-sc, .mg-hs.auto-r .mg-hs-sc, .mg-hs.wheeling .mg-hs-sc { scroll-snap-type: none; } /* wheeling: the mouse wheel (no highlight) */
 
 /* ---------- Magic estimation step 4, polish (Delia): meeples as in the mockup, narrow keys, results ----------
  * The players are meeples in their colour with the name below (you: the name on the accent), away: pale with the
