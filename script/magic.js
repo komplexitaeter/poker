@@ -405,6 +405,23 @@ function magicItemEl(item, opt = {}) {
     return el;
 }
 
+/* no open items (Andreas: "Add items in Topics" nobody understands): a button that opens the item form directly,
+ * like "+ Add item" below the note (the menu opens through data-open, the form after it) */
+function magicEmptyAdd() {
+    const box = magicEl('div', 'mg-empty');
+    box.appendChild(magicEl('span', null, 'No items yet.'));
+    const add = magicEl('button', 'ti-add mg-empty-add');
+    add.type = 'button';
+    add.dataset.open = 'topic';
+    add.append(magicIcon('plus'), 'Add item');
+    add.addEventListener('click', () => requestAnimationFrame(() => {
+        showMenuTab(document.getElementById('topic_box'), 'open');
+        openTopicEditor('new');
+    }));
+    box.appendChild(add);
+    return box;
+}
+
 /* the value an item keeps that is not on the scale of the current deck (the card, or undefined): the item's value from
  * the magic state (place.value) or its result (get_topics.php result_card_key); a value of the deck puts it into its
  * bucket instead, a control card is no value */
@@ -562,8 +579,8 @@ function renderMagic() {
     const nOpen = magicOpenAtEdge();
     const edgeItems = edgeIds.map(id => magicItem(id));
     if (edgeItems.length === 0) {
-        railDrop.appendChild(magicEl('div', 'mg-empty', gMagic.items.length === 0 ? 'No open items. Add items in Topics.'
-            : 'All items are on the scale.'));
+        if (gMagic.items.length === 0) railDrop.appendChild(magicEmptyAdd());
+        else railDrop.appendChild(magicEl('div', 'mg-empty', 'All items are on the scale.'));
     } else if (edgeItems.length <= nOpen + 1) {
         edgeItems.forEach(item => railDrop.appendChild(magicItemEl(item)));
     } else {

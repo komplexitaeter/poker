@@ -853,3 +853,18 @@ test('an item with a value the deck does not have: at the edge with a muted tag,
   await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
   await alice.locator('#magic_new_round').getByRole('button', { name: 'Cancel' }).click();
 });
+
+test('no items yet: the backlog offers "Add item", which opens the item form directly', async ({ browser }) => {
+  const alice = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(alice, 'Magic Empty');
+  await joinAsPlayer(alice, url, 'Alice');
+  magicMode(teamOf(url));
+  await alice.reload();
+  await pageReady(alice);
+  const add = edge(alice).getByRole('button', { name: 'Add item' });
+  await expect(edge(alice).locator('.mg-empty')).toContainText('No items yet.');
+  await expect(edge(alice)).not.toContainText('Topics');
+  await add.click();
+  await expect(alice.locator('#topic_tab_open')).toHaveAttribute('aria-selected', 'true');
+  await expect(alice.locator('#ti_heading')).toBeFocused();
+});
