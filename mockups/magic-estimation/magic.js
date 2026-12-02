@@ -127,7 +127,7 @@ const PRESET = {
         tally: { 'TIX-12': 6, 'TIX-14': 4, 'TIX-5': 2, 'TIX-9': 1, 'TIX-8': 1, 'TIX-16': 2 } }
 };
 
-const S = { layout: 'row', zoom: 'comfy', ctrl: null, game: 'magic', tab: 'game', rich: false, state: 'live', mode: 'dark', sim: 'on', max: 'off', role: 'player', deck: null, anon: false, presenter: false, panel: null,
+const S = { lanefill: 'wrap', layout: 'lanes', zoom: 'comfy', ctrl: null, game: 'magic', tab: 'game', rich: false, state: 'live', mode: 'dark', sim: 'on', max: 'off', role: 'player', deck: null, anon: false, presenter: false, panel: null,
     freeze: false, clean: false, pos: {}, tally: {}, base: {}, moving: {}, picked: null, target: null, flights: new Set(), firstFlight: true };
 
 /* ---------------------------------------------------------------- model */
@@ -237,7 +237,7 @@ function bucketEl(b, ctrl) {
         'aria-label': `${b.head ? b.k + ' ' + b.head : b.lbl || b.k}: ${n} item${n === 1 ? '' : 's'}` },
     h('div', { class: 'bh', title: tip || b.lbl || null, 'data-info': tip }, miniCard(b), ctrl ? h('span', { class: 'lbl' }, b.lbl) : null, h('span', { class: 'cnt' + (n ? '' : ' zero') }, n)),
     /* rich cards: heading (always) and description (as far as there is room; full text in the info line and the tooltip) */
-    b.head ? h('div', { class: 'bt', 'data-info': tip }, h('b', null, b.head), b.desc ? h('span', null, b.desc) : null) : null,
+    b.head ? h('div', { class: 'bt', 'data-info': tip, title: tip }, h('b', null, b.head), b.desc ? h('span', null, b.desc) : null) : null,
     h('div', { class: 'drop' }, ids.map(id => itemEl(id))));
 }
 /* info line under the scale (like the deck's info line): heading and description of the card under the pointer / focus */
@@ -288,7 +288,7 @@ function renderBoard() {
 /* fit the scale: as many columns as fit (at least ~96 px each), the rows share the height evenly */
 function fitScale() {
     const sc = $('#scale');
-    if (narrow() || S.layout === 'row') { sc.style.removeProperty('--cols'); }
+    if (narrow() || S.layout !== 'wrap') { sc.style.removeProperty('--cols'); }
     else {
         const w = sc.clientWidth, n = BUCKETS.length, maxCols = Math.max(1, Math.floor((w + 8) / (96 + 8)));
         const rows = Math.ceil(n / maxCols);
@@ -301,8 +301,21 @@ function fitScale() {
         if (d.scrollHeight > d.clientHeight + 2) b.classList.add('crowded');
         if (d.scrollHeight > d.clientHeight + 2) b.classList.add('scrolls');
     });
-    updateHs();
+    updateHs(); updateVs();
 }
+/* V5 lanes: chips at the top / bottom with the number of lanes out of view (click: a page up / down) */
+function updateVs() {
+    const sw = $('#scaleWrap'), on = S.layout === 'lanes' && !narrow();
+    const v = sw.getBoundingClientRect();
+    const lanes = $$('#scaleWrap .bucket');
+    const above = on ? lanes.filter(b => b.getBoundingClientRect().bottom < v.top + 10).length : 0;
+    const below = on ? lanes.filter(b => b.getBoundingClientRect().top > v.bottom - 10).length : 0;
+    const t = $('.vs-more.top'), b = $('.vs-more.bottom');
+    if (!t.classList.contains('ping')) { t.textContent = above ? '\u25B4 ' + above + ' above' : ''; t.hidden = !above; }
+    if (!b.classList.contains('ping')) { b.textContent = below ? '\u25BE ' + below + ' below' : ''; b.hidden = !below; }
+}
+$('#scaleWrap').addEventListener('scroll', () => updateVs(), { passive: true });
+$$('.vs-more').forEach(c => { c.onclick = () => { const sw = $('#scaleWrap'); sw.scrollBy({ top: Number(c.dataset.vdir) * sw.clientHeight * 0.8, behavior: 'smooth' }); }; });
 /* V4: the sideways scrolling of the scale and the control cards: soft edges and arrows with the number of buckets beyond */
 function updateHs() {
     $$('.hs').forEach(hs => {
@@ -445,7 +458,7 @@ function render() {
     $('#brand').src = '../../src/' + (S.mode === 'light' ? 'brand_light.svg' : 'brand_dark.svg');
     $('#navBoard').classList.toggle('on', S.panel === 'settings');
     b.toggle('poker-preview', S.panel === 'settings' && S.game === 'poker');
-    b.toggle('layout-row', S.layout === 'row'); b.toggle('zoom-fit', S.zoom === 'fit'); b.toggle('zoom-comfy', S.zoom !== 'fit');
+    b.toggle('layout-row', S.layout === 'row'); b.toggle('layout-lanes', S.layout === 'lanes'); b.toggle('lane-scroll', S.lanefill === 'scroll'); b.toggle('zoom-fit', S.zoom === 'fit'); b.toggle('zoom-comfy', S.zoom !== 'fit');
     $$('[data-zoom]').forEach(z => z.setAttribute('aria-checked', String(z.dataset.zoom === S.zoom)));
     $('#scaleTitle').textContent = 'scale · ' + BUCKETS.length + ' values';
     renderPeople(); renderBoard(); renderSide(); renderPanel(); fitScale();
@@ -501,7 +514,18 @@ document.addEventListener('pointerdown', e => {
 let scrollT = null, hsT = null;
 function hsAuto(x, y) {
     clearInterval(hsT); $$('.hs').forEach(h2 => h2.classList.remove('auto-l', 'auto-r'));
-    if (x === null || S.layout !== 'row' || narrow()) return;
+    $('#vs').classList.remove('auto-t', 'auto-b');
+    if (x === null || narrow()) return;
+    if (S.layout === 'lanes') { // V5: near the top / bottom of the lanes they scroll along
+        const sw = $('#scaleWrap'), r = sw.getBoundingClientRect();
+        if (x < r.left || x > r.right) return;
+        const v = y < r.top + 48 && y > r.top - 60 ? -1 : y > r.bottom - 48 ? 1 : 0;
+        if (!v) return;
+        $('#vs').classList.add(v < 0 ? 'auto-t' : 'auto-b');
+        hsT = setInterval(() => { sw.scrollTop += v * 12; setTarget(bucketAt(x, y)); }, 16);
+        return;
+    }
+    if (S.layout !== 'row') return;
     const sc = $$('.hs .scale, .hs .ctrl-row').find(el => { const r = el.getBoundingClientRect(); return y >= r.top && y <= r.bottom && x >= r.left - 20 && x <= r.right + 20; });
     if (!sc) return;
     const r = sc.getBoundingClientRect(), v = x < r.left + 56 ? -1 : x > r.right - 56 ? 1 : 0;
@@ -603,6 +627,14 @@ function dropRect(k) {
     const items = zone.querySelectorAll('.item');
     const last = items[items.length - 1];
     const y = last ? Math.min(last.getBoundingClientRect().bottom + 6, r.bottom - 40) : r.top + 6;
+    if (S.layout === 'lanes' && !narrow() && zone.closest('#scaleWrap')) { // V5: items side by side in the lane, after the last one
+        const w = S.zoom === 'fit' ? 140 : 180;
+        let x = r.left + 6, y2 = r.top + 4;
+        if (last) { const q = last.getBoundingClientRect(); x = q.right + 6; y2 = q.top; if (x + w > r.right) { x = r.left + 6; y2 = q.bottom + 6; } }
+        const v = $('#scaleWrap').getBoundingClientRect(); // out of view: the card stops at the edge (others never scroll my view)
+        y2 = Math.max(v.top + 4, Math.min(y2, v.bottom - 50));
+        return { x, y: y2, w };
+    }
     const w = Math.max(110, Math.min(r.width - 12, 240));
     let x = r.left + 6;
     const sc = S.layout === 'row' && !narrow() ? zone.closest('.scale, .ctrl-row') : null;
@@ -614,6 +646,18 @@ function dropRect(k) {
 }
 /* someone moves a card to a bucket out of view: the arrow on that side lights up in their colour */
 function pingEdge(k, p) {
+    if (S.layout === 'lanes' && !narrow()) { // V5: the chip at the top / bottom lights up in their colour
+        const b = $(`[data-bucket="${k}"]`); if (!b) return;
+        const v = $('#scaleWrap').getBoundingClientRect(), q = b.getBoundingClientRect();
+        const side = q.top > v.bottom - 20 ? 'bottom' : q.bottom < v.top + 20 ? 'top' : null;
+        if (!side) return;
+        const c = $('.vs-more.' + side);
+        c.hidden = false; c.style.setProperty('--pc', colourOf(p));
+        c.textContent = (side === 'top' ? '\u25B4 ' : '\u25BE ') + (S.anon ? 'someone' : p.n) + ' \u2192 ' + k;
+        c.classList.remove('ping'); void c.offsetWidth; c.classList.add('ping');
+        setTimeout(() => { c.classList.remove('ping'); updateVs(); }, 2600);
+        return;
+    }
     if (S.layout !== 'row' || narrow()) return;
     const b = $(`[data-bucket="${k}"]`); if (!b) return;
     const sc = b.closest('.scale, .ctrl-row'); if (!sc) return;
@@ -728,7 +772,7 @@ $('#mockPanel').addEventListener('click', e => {
 });
 $('#mpLink').onclick = e => {
     e.preventDefault();
-    const q = new URLSearchParams({ state: S.state, mode: S.mode, role: S.role, max: S.max, sim: S.sim, layout: S.layout, zoom: S.zoom, ctrl: String(CTRL.length) });
+    const q = new URLSearchParams({ state: S.state, mode: S.mode, role: S.role, max: S.max, sim: S.sim, lanefill: S.lanefill, layout: S.layout, zoom: S.zoom, ctrl: String(CTRL.length) });
     if (S.deck) q.set('deck', S.deck);
     if (S.anon) q.set('anon', '1');
     if (S.presenter) q.set('presenter', '1');
@@ -754,7 +798,8 @@ if (st === 'settings') { S.panel = 'settings'; st = 'live'; if (!q.get('max')) S
 S.state = PRESET[st] ? st : 'live';
 if (PRESET[S.state].max) S.max = PRESET[S.state].max;
 for (const k of ['mode', 'sim', 'max', 'role']) if (q.get(k)) S[k] = q.get(k);
-if (['row', 'wrap'].includes(q.get('layout'))) S.layout = q.get('layout');
+if (['wrap', 'scroll'].includes(q.get('lanefill'))) S.lanefill = q.get('lanefill');
+if (['lanes', 'row', 'wrap'].includes(q.get('layout'))) S.layout = q.get('layout');
 if (['fit', 'comfy'].includes(q.get('zoom'))) S.zoom = q.get('zoom');
 if (['2', '5'].includes(q.get('ctrl'))) S.ctrl = q.get('ctrl');
 if (DECKS[q.get('deck')]) S.deck = q.get('deck');
@@ -776,6 +821,7 @@ $('#demoEdge').onclick = () => { toggleMock(false); demoEdge(); };
 
 /* V4 demo: I carry the first item of the edge to the last bucket; at the right end the scale scrolls along */
 function demoEdge() {
+    if (S.layout === 'lanes') return demoLanes();
     const id = S.pos.rail.find(x => !S.moving[x]); if (!id || S.layout !== 'row' || narrow()) return toast('Demo: one-row layout on a large screen only.');
     const target = BUCKETS[BUCKETS.length - 1].k, sc = $('#scale'), hs = $('#hsScale');
     const fromEl = $(`#table .item[data-id="${id}"]`), r0 = fromEl.getBoundingClientRect();
@@ -792,6 +838,29 @@ function demoEdge() {
             if (sc.scrollLeft === before || (S.freeze && sc.scrollLeft > (sc.scrollWidth - sc.clientWidth) / 2)) res(); else requestAnimationFrame(st); }; requestAnimationFrame(st); });
         if (S.freeze) return; // screenshots: stays at the edge while the scale scrolls
         hs.classList.remove('auto-r');
+        await anim(edge, dropRect(target), 500);
+        el.remove(); delete S.moving[id]; S.target = null; move(id, target, 'me'); render();
+    })();
+}
+
+/* V5 demo: I carry the first item of the edge down to the last value; at the bottom the lanes scroll along */
+function demoLanes() {
+    const id = S.pos.rail.find(x => !S.moving[x]); if (!id || narrow()) return toast('Demo: large screens only.');
+    const target = BUCKETS[BUCKETS.length - 1].k, sw = $('#scaleWrap'), vs = $('#vs');
+    const fromEl = $(`#table .item[data-id="${id}"]`), r0 = fromEl.getBoundingClientRect();
+    S.moving[id] = 'me';
+    const el = flyerEl(id, P.me, true); $('#fly').append(el); render();
+    const place = (x, y, w) => { el.style.width = w + 'px'; el.style.transform = `translate(${x}px, ${y}px) rotate(${-2 + Math.sin(performance.now() / 160) * 1.2}deg)`; };
+    const anim = (a, b, dur) => new Promise(res => { const t0 = performance.now(); const st = now => { const t = Math.min(1, (now - t0) / dur), e = ease(t);
+        place(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - Math.sin(Math.PI * t) * 24, a.w + (b.w - a.w) * e); if (t < 1) requestAnimationFrame(st); else res(); }; requestAnimationFrame(st); });
+    const v = sw.getBoundingClientRect(), edge = { x: v.left + 280, y: v.bottom - 56, w: 180 };
+    (async () => {
+        await anim({ x: r0.left, y: r0.top, w: Math.min(r0.width, 240) }, edge, 1100);
+        vs.classList.add('auto-b');
+        await new Promise(res => { const st = () => { const before = sw.scrollTop; sw.scrollTop += 7; setTarget(bucketAt(edge.x + 40, edge.y + 20)); place(edge.x, edge.y, edge.w); updateVs();
+            if (sw.scrollTop === before || (S.freeze && sw.scrollTop > (sw.scrollHeight - sw.clientHeight) / 2)) res(); else requestAnimationFrame(st); }; requestAnimationFrame(st); });
+        if (S.freeze) return; // screenshots: stays at the bottom while the lanes scroll
+        vs.classList.remove('auto-b');
         await anim(edge, dropRect(target), 500);
         el.remove(); delete S.moving[id]; S.target = null; move(id, target, 'me'); render();
     })();

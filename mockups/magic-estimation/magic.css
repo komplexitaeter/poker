@@ -533,3 +533,73 @@ body:not(.layout-row) .zoom { display: none; }
     .bucket.rich .bt b, .bucket.rich .bt span { min-height: 0; }
     .bucket.ctrl .drop { max-height: none; }
 }
+
+/* ================================================================ V5: lanes (one lane per value, top to bottom) */
+.vs { display: contents; }
+.vs-more { display: none; }
+@media (min-width: 861px) {
+    body.layout-lanes .vs { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    body.layout-lanes .scale-wrap { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; gap: 10px; padding-right: 2px; }
+    body.layout-lanes .scale-bar { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-bottom: 4px; margin-bottom: -6px; }
+    body.layout-lanes #hsScale { display: block; flex: none; }
+    body.layout-lanes .hs-arrow { display: none !important; }
+    body.layout-lanes .scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; height: auto; }
+    body.layout-lanes .bucket { container-type: normal; }
+
+    /* a lane: the card (with its count as a badge) | heading and description | the items side by side.
+     * As high as the card; it grows only when the items need a second line (or scrolls sideways: lanefill=scroll). */
+    body.layout-lanes .scale .bucket, body.layout-lanes .ctrl-row .bucket {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh drop"; align-items: stretch;
+        min-height: 0; border-radius: 8px; }
+    body.layout-lanes .scale:has(.bt) .bucket { grid-template-columns: auto var(--lane-text, 170px) minmax(0, 1fr); grid-template-areas: "bh bt drop"; }
+    body.layout-lanes .bucket .bh { grid-area: bh; position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+        padding: 4px 6px; border-bottom: 0; border-right: 1px dashed var(--line); }
+    body.layout-lanes .scale:has(.bt) .bucket .bh { border-right: 0; padding-right: 2px; }
+    body.layout-lanes .bucket .mc { width: 32px; height: 44px; }
+    body.layout-lanes .bucket .bh .cnt { position: absolute; left: 30px; bottom: 1px; min-width: 18px; padding: 0 4px; font-size: 10px; line-height: 14px;
+        background: var(--bg-2); border-color: var(--line-strong); }
+    body.layout-lanes .bucket.rich .bt { grid-area: bt; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 3px 8px;
+        border-bottom: 0; border-right: 1px dashed var(--line); min-width: 0; }
+    body.layout-lanes .bucket.rich .bt b { -webkit-line-clamp: 1; min-height: 0; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+    body.layout-lanes .bucket.rich .bt span { -webkit-line-clamp: 2; min-height: 0; font-size: 11px; line-height: 1.25; }
+    body.layout-lanes .bucket .drop { grid-area: drop; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start;
+        gap: 4px; padding: 4px; overflow: visible; max-height: none; min-width: 0; -webkit-mask: none; mask: none; }
+    /* the items in a lane: as high as the card (key, one line of title) */
+    body.layout-lanes .bucket .drop .item { width: 180px; height: 44px; box-sizing: border-box; padding: 3px 8px; }
+    body.layout-lanes .bucket .drop .item .t { overflow: hidden; }
+    body.layout-lanes .bucket .drop .item .t { -webkit-line-clamp: 1; }
+    body.layout-lanes .bucket .drop .item .need { margin: 0; padding: 0; border: 0; position: absolute; right: 6px; top: 4px; font-size: 0; }
+    body.layout-lanes .bucket .drop .item .need .i { width: 12px; height: 12px; }
+    body.layout-lanes.zoom-fit .bucket .drop .item { width: 140px; }
+    /* a full lane scrolls sideways instead of growing (lanefill=scroll) */
+    body.layout-lanes.lane-scroll .bucket .drop { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+    body.layout-lanes.lane-scroll .bucket .drop .item { flex: none; }
+    body.layout-lanes .bucket.target, body.layout-lanes .bucket.hover-by { outline: 1px solid var(--accent); outline-offset: -1px; }
+    body.layout-lanes .bucket.hover-by { outline-color: var(--pc); outline-style: dashed; }
+
+    /* the control cards: lanes too, set apart below the scale */
+    body.layout-lanes .controls { max-height: none; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+    body.layout-lanes #hsCtrl { display: block; }
+    body.layout-lanes .ctrl-row { display: flex; flex-direction: column; gap: 6px; height: auto; overflow: visible; grid-template-columns: none; }
+    body.layout-lanes .bucket.ctrl .bh { width: auto; display: flex; padding: 4px 8px 4px 6px; min-width: calc(32px + var(--lane-text, 170px)); }
+    body.layout-lanes .bucket.ctrl .mc { grid-row: auto; }
+    body.layout-lanes .bucket.ctrl .bh .lbl { display: block; align-self: center; font-size: 12px; color: var(--text); margin-left: 4px; }
+    body.layout-lanes .bucket.ctrl .drop { max-height: none; overflow: visible; }
+
+    /* the chips "▾ 6 below" / "▴ 3 above" and, when someone moves a card out of view, "▾ Ben → 89" in their colour */
+    body.layout-lanes .vs-more { display: block; position: absolute; left: 50%; translate: -50% 0; z-index: 6; padding: 2px 10px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; box-shadow: var(--shadow); }
+    body.layout-lanes .vs-more[hidden] { display: none; }
+    body.layout-lanes .vs-more.top { top: 30px; }
+    body.layout-lanes .vs-more.bottom { bottom: 6px; }
+    body.layout-lanes .vs-more.ping { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc), var(--shadow); }
+    body.layout-lanes .vs::before, body.layout-lanes .vs::after { content: ""; position: absolute; left: 0; right: 0; height: 40px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    body.layout-lanes .vs::before { top: 24px; background: linear-gradient(color-mix(in srgb, var(--accent) 40%, transparent), transparent); }
+    body.layout-lanes .vs::after { bottom: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 40%, transparent)); }
+    body.layout-lanes .vs.auto-t::before, body.layout-lanes .vs.auto-b::after { opacity: 1; }
+}
+@media (min-width: 861px) {
+    body.layout-lanes .zoom { display: inline-flex; }
+    body.layout-lanes .bucket.ctrl .bh { flex-direction: row; align-items: center; justify-content: flex-start; grid-template-columns: none; }
+    body.layout-lanes .bucket.ctrl .bh .cnt { position: absolute; left: 30px; bottom: 1px; }
+}

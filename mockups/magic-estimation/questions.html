@@ -18,7 +18,7 @@
 </head>
 <body>
 <main>
-<h1>Magic estimation – decisions and open questions (B-169), V4</h1>
+<h1>Magic estimation – decisions and open questions (B-169), V5</h1>
 <p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
 
 <h2>Decided (Andreas, 2026-12-01) – and where to see it</h2>
@@ -62,6 +62,16 @@
     <li><b>Rich cards</b> in narrow buckets: heading always, the description smaller (very narrow: only in the info line under the scale).
         <small><a href="./?state=live&amp;deck=consent&amp;ctrl=5&amp;zoom=fit">Consent, Fit all</a> · <a href="./?state=live&amp;deck=delegation&amp;ctrl=5&amp;zoom=fit">Delegation, Fit all</a></small></li>
     <li><b>Phones</b> stay a vertical list. The old layout with several rows for comparison: <a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;layout=wrap">layout=wrap</a>.</li>
+</ul>
+
+<h2>V5 (2026-12-02): lanes – for comparison with V4</h2>
+<ul>
+    <li><b>One lane per value</b>, smallest on top (<code>layout=lanes</code>, default in V5): on the left the card (count as a badge), with rich cards
+        heading and description beside it (cut, full text as tooltip and in the info line); on the right the items side by side, as high as the card.
+        A lane grows only when its items need a second line – or, with <code>lanefill=scroll</code>, it scrolls sideways.</li>
+    <li>The edge stays a column on the left (stack at its foot); the control cards are lanes below the scale, set apart.</li>
+    <li>Many values: the lanes scroll up and down, chips “▾ 6 below / ▴ 3 above”; dragging at the top/bottom scrolls along; when someone moves
+        a card to a lane out of view, the chip lights up in their colour (“▾ Ben → 89”).</li>
 </ul>
 
 <h2>Still open</h2>
