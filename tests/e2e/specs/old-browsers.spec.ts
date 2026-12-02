@@ -50,8 +50,8 @@ test('large screen without :has() and :modal: tabs by click and arrow keys, Esca
   const csetBtn = alice.locator('#cset_btn');
   await csetBtn.click();
   await expect(alice.locator('#cset_box')).toBeVisible();
-  await tab(alice, 'Results').click();
-  await expect(tab(alice, 'Results')).toHaveAttribute('aria-selected', 'true');
+  await tab(alice, 'Game').click();
+  await expect(tab(alice, 'Game')).toHaveAttribute('aria-selected', 'true');
   await expect(alice.locator('#cset_panel_team')).toBeHidden();
   await alice.keyboard.press('ArrowRight');
   await expect(tab(alice, 'Team')).toHaveAttribute('aria-selected', 'true');

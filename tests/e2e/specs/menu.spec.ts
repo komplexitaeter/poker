@@ -9,7 +9,7 @@ import { newPlayer, createTeam, joinAsPlayer, pickCard, expectTableCard, teamWit
  * deck) closes it as well and still does what it does there; another header button switches the section.
  * Phones: the menu button opens the index as a modal bottom sheet; sections have a back button;
  * the backdrop closes it.
- * Board settings: tabs Deck | Results | Team, one panel visible at a time.
+ * Board settings: tabs Deck | Game | Team, one panel visible at a time.
  * Pull updates (another player) neither close the panel nor take the focus or overwrite fields.
  * Copy Link and the QR overlay stay as they were.
  */
@@ -278,27 +278,27 @@ test('the panel stays open on a pull update of another player, keeps focus, tab 
   await expect(alice.locator('#topic_txt')).toBeFocused();
   await expect(alice.locator('#topic_txt')).toHaveValue('half written');
 
-  // board settings on the tab "Results": a pull update keeps the tab and the focus
+  // board settings on the tab "Game": a pull update keeps the tab and the focus
   await alice.locator('#cset_btn').click();
-  await tab(alice, 'Results').click();
-  await expect(tab(alice, 'Results')).toBeFocused();
-  await tab(bob, 'Results').click();
+  await tab(alice, 'Game').click();
+  await expect(tab(alice, 'Game')).toBeFocused();
+  await tab(bob, 'Game').click();
   await bob.locator('input[name=cet_dark_side][value="1"]').check();
   await expect(alice.locator('input[name=cet_dark_side][value="1"]')).toBeChecked();
-  await expect(tab(alice, 'Results')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(alice, 'Game')).toHaveAttribute('aria-selected', 'true');
   await expect(alice.locator('#cset_panel_results')).toBeVisible();
-  await expect(tab(alice, 'Results')).toBeFocused();
+  await expect(tab(alice, 'Game')).toBeFocused();
   await expect(alice.locator('dialog#menu[open]')).toBeVisible();
 });
 
-test('board settings: tabs Deck | Results | Team by click and arrow keys, card switches (B-51)', async ({ browser }) => {
+test('board settings: tabs Deck | Game | Team by click and arrow keys, card switches (B-51)', async ({ browser }) => {
   const alice = await newPlayer(browser, { viewport: LARGE });
   const url = await createTeam(alice, 'Menu Tabs');
   await joinAsPlayer(alice, url, 'Alice');
 
   await alice.locator('#cset_btn').click();
 
-  const panels = { Deck: '#cset_panel_deck', Results: '#cset_panel_results', Team: '#cset_panel_team' };
+  const panels = { Deck: '#cset_panel_deck', Game: '#cset_panel_results', Team: '#cset_panel_team' };
   const expectTab = async (name: keyof typeof panels) => {
     for (const other of Object.keys(panels) as (keyof typeof panels)[]) {
       await expect(tab(alice, other)).toHaveAttribute('aria-selected', other === name ? 'true' : 'false');
@@ -308,12 +308,12 @@ test('board settings: tabs Deck | Results | Team by click and arrow keys, card s
     }
   };
 
-  await expect(alice.locator('#cset_box [role=tablist] [role=tab]')).toHaveText(['Deck', 'Results', 'Team']);
+  await expect(alice.locator('#cset_box [role=tablist] [role=tab]')).toHaveText(['Deck', 'Game', 'Team']);
   await expectTab('Deck');
 
   // click
-  await tab(alice, 'Results').click();
-  await expectTab('Results');
+  await tab(alice, 'Game').click();
+  await expectTab('Game');
   await expect(alice.locator('#cet_order_by')).toBeVisible();
   await expect(alice.locator('#deck_change')).toBeHidden();
   await tab(alice, 'Team').click();
@@ -460,7 +460,7 @@ test('large screen: a click outside the panel closes it, the click still counts 
   await expect(topicBtn).toHaveAttribute('aria-expanded', 'false');
 
   // clicks inside the panel keep it open
-  await tab(alice, 'Results').click();
+  await tab(alice, 'Game').click();
   await alice.locator('#menu_title').click();
   await expect(alice.locator('dialog#menu[open]')).toBeVisible();
 
@@ -506,7 +506,7 @@ test('settings (Results, Team, You): a failed write shows the error toast only, 
 
   // Results: sort order; on failure the radio shows the server's state again
   await alice.locator('#cset_btn').click();
-  await tab(alice, 'Results').click();
+  await tab(alice, 'Game').click();
   const bySequence = alice.locator('input[name=cet_order_by][value=SEQUENCE]');
   const byName = alice.locator('input[name=cet_order_by][value=NAME]');
   await expect(bySequence).toBeChecked();

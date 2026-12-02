@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.11" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.15" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -73,7 +73,7 @@
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
     <script defer src="script/whats_new.js?v=56" type="text/javascript"></script>
     <script defer src="script/presenter.js?v=8" type="text/javascript"></script>
-    <script defer src="script/magic.js?v=13" type="text/javascript"></script>
+    <script defer src="script/magic.js?v=18" type="text/javascript"></script>
     <script defer src="script/script.js?v=3.56" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
@@ -410,7 +410,7 @@
                 <ul class="m-index">
                     <li><button type="button" data-open="topic"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span><b>Topic</b><small>What you are estimating</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="timer"><svg class="i" aria-hidden="true"><use href="#i-watch"/></svg><span><b>Timer</b><small>Stopwatch or timebox for everyone</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
-                    <li><button type="button" data-open="cset"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span><b>Board settings</b><small>Deck, results, team name</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
+                    <li><button type="button" data-open="cset"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span><b>Board settings</b><small>Deck, game, team name</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="user_settings"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span><b>You</b><small>Name, role, appearance</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="feedback"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span><b>Feedback</b><small>Report bugs, vote on ideas</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                 </ul>
@@ -455,12 +455,12 @@
                 </div>
             </section>
 
-            <!-- board settings: tabs Deck | Results | Team, one panel visible at a time
+            <!-- board settings: tabs Deck | Game | Team, one panel visible at a time (B-169: "Results" became "Game")
                  (showMenuTab() in script_feedback.js: aria-selected on the tab, hidden on the panels) -->
             <section id="cset_box" class="menu_sec" data-sec="cset" data-title="Board settings" hidden>
                 <div class="m-tabs" role="tablist" aria-label="Board settings">
                     <button type="button" role="tab" id="cset_tab_deck" data-tab="deck" aria-selected="true" aria-controls="cset_panel_deck">Deck</button>
-                    <button type="button" role="tab" id="cset_tab_results" data-tab="results" aria-selected="false" aria-controls="cset_panel_results" tabindex="-1">Results</button>
+                    <button type="button" role="tab" id="cset_tab_results" data-tab="results" aria-selected="false" aria-controls="cset_panel_results" tabindex="-1">Game</button>
                     <button type="button" role="tab" id="cset_tab_team" data-tab="team" aria-selected="false" aria-controls="cset_panel_team" tabindex="-1">Team</button>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_deck" data-tab="deck" aria-labelledby="cset_tab_deck">
@@ -468,8 +468,19 @@
                     <div id="deck_menu" class="dm"></div>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_results" data-tab="results" aria-labelledby="cset_tab_results" hidden>
+                    <!-- B-169 (Andreas): the game on top, below it only the options of that game (updateGameConfig() in
+                         magic.js: Planning Poker shows the four of before; Magic Estimation the names and the strokes) -->
+                    <fieldset class="f" id="cet_game">
+                        <legend class="lab">Game</legend>
+                        <div class="seg">
+                            <label><input type="radio" name="cet_game" value="poker" onchange="changeGameMode(this.value)"/><span>Planning Poker</span></label>
+                            <label><input type="radio" name="cet_game" value="magic" onchange="changeGameMode(this.value)"/><span>Magic Estimation<span class="beta-badge">Beta</span></span></label>
+                        </div>
+                        <p id="cet_game_hint" class="hint">Everyone plays a card, the cards are revealed together.</p>
+                        <p id="cet_game_error" class="hint hint-error" role="alert" hidden>To switch back, finish the round first – some items are already sorted onto the scale.</p>
+                    </fieldset>
                     <fieldset class="f" id="cet_anonymous">
-                        <legend class="lab">Names on revealed cards</legend>
+                        <legend class="lab" id="cet_anonymous_label">Names on revealed cards</legend>
                         <div class="seg">
                             <label><input type="radio" name="cet_anonymous" value="0" onchange="changeAnonymity(this.value)"/><span>Show names</span></label>
                             <label><input type="radio" name="cet_anonymous" value="1" onchange="changeAnonymity(this.value)"/><span>Anonymous</span></label>
@@ -502,6 +513,16 @@
                         </div>
                         <p class="hint">After a change, the original card stays visible.</p>
                         <p id="cet_show_card_changes_hint" class="hint display_none">Takes effect with the next round.</p>
+                    </fieldset>
+                    <!-- B-169: magic estimation only -->
+                    <fieldset class="f" id="cet_strokes" hidden>
+                        <legend class="lab">Maximum moves per item</legend>
+                        <div class="seg">
+                            <label><input type="radio" name="cet_strokes" value="" onchange="changeStrokeLimit(this.value)"/><span>No limit</span></label>
+                            <label><input type="radio" name="cet_strokes" value="3" onchange="changeStrokeLimit(this.value)"/><span>3</span></label>
+                            <label><input type="radio" name="cet_strokes" value="5" onchange="changeStrokeLimit(this.value)"/><span>5</span></label>
+                        </div>
+                        <p class="hint">After that, the item is marked “needs a talk”.</p>
                     </fieldset>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_team" data-tab="team" aria-labelledby="cset_tab_team" hidden>
