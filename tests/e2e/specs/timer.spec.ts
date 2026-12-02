@@ -297,7 +297,7 @@ test('other minutes: a plain text field, Enter saves and leaves, Escape drops, m
   await radio(alice, 'tmr_mode', 'TIMER').check();
   await expect(display(bob)).toHaveText('T−05:00');
   const other = alice.locator('#tmr_other');
-  const row = (page: Page) => page.locator('.tmr-other');
+  const row = (page: Page) => page.locator('.tmr-other:has(#tmr_other)');
   await expect(row(alice)).toHaveAttribute('data-set', 'false');
 
   // a text field with a number keyboard, no spin buttons (Safari, Chrome and Firefox alike);

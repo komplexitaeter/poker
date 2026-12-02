@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.16" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.19" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -73,7 +73,7 @@
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
     <script defer src="script/whats_new.js?v=56" type="text/javascript"></script>
     <script defer src="script/presenter.js?v=8" type="text/javascript"></script>
-    <script defer src="script/magic.js?v=19" type="text/javascript"></script>
+    <script defer src="script/magic.js?v=21" type="text/javascript"></script>
     <script defer src="script/script.js?v=3.56" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
@@ -521,13 +521,15 @@
                             <label><input type="radio" name="cet_strokes" value="" onchange="changeStrokeLimit(this.value)"/><span>No limit</span></label>
                             <label><input type="radio" name="cet_strokes" value="3" onchange="changeStrokeLimit(this.value)"/><span>3</span></label>
                             <label><input type="radio" name="cet_strokes" value="5" onchange="changeStrokeLimit(this.value)"/><span>5</span></label>
-                            <label><input type="radio" name="cet_strokes" value="other" onchange="changeStrokeLimit(this.value)"/><span>Other</span></label>
                         </div>
-                        <!-- B-169 (Andreas): an own number 1..99, shown with "Other"; saved on Enter or when leaving the field -->
-                        <label class="strokes-n" id="cet_strokes_n_row" hidden>
-                            <span>Moves</span>
-                            <input type="number" id="cet_strokes_n" class="field" min="1" max="99" step="1" inputmode="numeric"/>
-                        </label>
+                        <!-- B-169 (Andreas): an own number 1..99 like the timebox "Other:" (marked like a checked preset when
+                             set); saved on Enter or when leaving the field, Escape drops the input -->
+                        <div class="row tmr-other" id="cet_strokes_other" data-set="false">
+                            <label for="cet_strokes_n" class="lab">Other:</label>
+                            <input class="field" id="cet_strokes_n" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="1–99" aria-describedby="cet_strokes_n_hint"/>
+                            <span aria-hidden="true">moves</span>
+                        </div>
+                        <p id="cet_strokes_n_hint" class="sr-only">1 to 99 moves.</p>
                         <p class="hint">After that, the item is marked “needs a talk”.</p>
                     </fieldset>
                 </div>

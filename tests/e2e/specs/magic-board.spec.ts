@@ -394,6 +394,9 @@ test('the circles below a meeple can be reached with the mouse: the hover stays 
     const del = meeple.locator('.delete');
     await expect(del).toHaveCSS('opacity', '1');
     const target = (await del.boundingBox())!;
+    // the own meeple has no nudge and no smiley: its trash can sits right below the name (no empty places above it)
+    if (name === 'Alice') expect(target.y - (box.y + box.height)).toBeLessThan(target.height);
+    else expect(target.y - (box.y + box.height)).toBeGreaterThan(2 * target.height);
     // slowly from the name down to the trash can, as a person moves the mouse (no jump)
     await alice.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
     await expect(del).toHaveCSS('opacity', '1');
@@ -711,14 +714,17 @@ test('Board settings, tab "Game": Poker | Magic Estimation with the options of e
   await panel.locator('#cet_strokes label', { hasText: /^3$/ }).click();
   await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('3');
   await expect(panel.locator('input[name="cet_strokes"][value="3"]')).toBeChecked();
-  // an own number with "Other" (1..99): Enter saves it; after a reload "Other" shows it
-  await expect(panel.locator('#cet_strokes_n_row')).toBeHidden();
-  await panel.locator('#cet_strokes label', { hasText: 'Other' }).click();
-  await expect(panel.locator('#cet_strokes_n')).toBeFocused();
+  // an own number in the field "Other:" like the timebox (1..99): Enter saves it, no preset checked, the field marked;
+  // after a reload it shows it
+  await expect(panel.locator('#cet_strokes .seg label')).toHaveText(['No limit', '3', '5']);
+  await expect(panel.locator('#cet_strokes_n')).toHaveValue('');
+  await expect(panel.locator('#cet_strokes_other')).toHaveAttribute('data-set', 'false');
   await panel.locator('#cet_strokes_n').fill('7');
   await panel.locator('#cet_strokes_n').press('Enter');
   await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('7');
-  await panel.locator('#cet_strokes_n').fill('100'); // out of range: not saved, the field shows the saved number again
+  await expect(panel.locator('#cet_strokes_other')).toHaveAttribute('data-set', 'true');
+  await expect(panel.locator('input[name="cet_strokes"]:checked')).toHaveCount(0);
+  await panel.locator('#cet_strokes_n').fill('0'); // out of range: not saved, the field shows the saved number again
   await panel.locator('#cet_strokes_n').press('Enter');
   await expect(panel.locator('#cet_strokes_n')).toHaveValue('7');
   expect(sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('7');
@@ -726,8 +732,14 @@ test('Board settings, tab "Game": Poker | Magic Estimation with the options of e
   await pageReady(alice);
   await alice.locator('#cset_btn').click();
   await gameTab.click();
-  await expect(panel.locator('input[name="cet_strokes"][value="other"]')).toBeChecked();
+  await expect(panel.locator('input[name="cet_strokes"]:checked')).toHaveCount(0);
   await expect(panel.locator('#cet_strokes_n')).toHaveValue('7');
+  await expect(panel.locator('#cet_strokes_other')).toHaveAttribute('data-set', 'true');
+  // a preset again: the field empties
+  await panel.locator('#cet_strokes label', { hasText: /^5$/ }).click();
+  await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('5');
+  await expect(panel.locator('#cet_strokes_n')).toHaveValue('');
+  await expect(panel.locator('#cet_strokes_other')).toHaveAttribute('data-set', 'false');
   // the Beta badge: the pink pill above the segment, the same in both states
   const badge = panel.locator('#cet_game .seg-beta');
   await expect(badge).toHaveText('Beta');
@@ -787,8 +799,10 @@ for (const view of ['lanes', 'columns'] as const) {
       await expect(alice.locator('#magic .mg-item.lifted')).toHaveCount(0);
     };
     const clickItem = async (key: string) => {
-      const box = (await item(alice, key).boundingBox())!;
-      await alice.mouse.move(box.x + 30, box.y + 12);
+      // the item may be redrawn right after a drop (a moment without a box): measure until it stands
+      let box: { x: number; y: number } | null = null;
+      await expect.poll(async () => (box = await item(alice, key).boundingBox()) !== null).toBe(true);
+      await alice.mouse.move(box!.x + 30, box!.y + 12);
       await alice.mouse.down();
       await alice.mouse.up(); // no movement: a click
     };
