@@ -338,9 +338,9 @@ test('API v1 / MCP: get_board shows the game and the values, round new_round clo
 
   res = await request.post('/api/v1/round', { headers, data: { close: true } });
   expect(res.status(), await res.text()).toBe(200);
-  expect((await res.json()).message).toBe('New round: strokes are back to 0, 1 item closed.');
+  expect((await res.json()).message).toBe('New round: all items can be moved again, 1 item finished.');
   expect(sql(`select concat(status, ':', result_card_key) from pok_topic_items_tbl where id = ${one}`)).toBe(`done:${v2}`);
   res = await request.post('/api/v1/round', { headers, data: {} });
-  expect((await res.json()).message).toBe('New round: strokes are back to 0.');
+  expect((await res.json()).message).toBe('New round: all items can be moved again.');
   expect(sql(`select status from pok_topic_items_tbl where id = ${two}`)).toBe('open');
 });

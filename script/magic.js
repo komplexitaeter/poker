@@ -390,7 +390,7 @@ function magicItemEl(item, opt = {}) {
     const old = at === MAGIC_EDGE ? magicOldValue(item, place) : undefined;
     if (old !== undefined) {
         const tag = magicEl('span', 'mg-old');
-        tag.title = 'Earlier estimate: ' + cardAriaLabel(old, false);
+        tag.title = 'Earlier estimate: ' + cardAriaLabel(old, false) + ' (not in this card set)';
         tag.appendChild(cardSmall(old, true));
         head.appendChild(tag);
         el.setAttribute('aria-label', el.getAttribute('aria-label') + ', earlier estimate ' + cardAriaLabel(old, false));
@@ -1308,9 +1308,11 @@ function openMagicNewRound() {
     const n = magicClearCount();
     dialog.dataset.clear = String(n);
     document.getElementById('magic_new_round_text').textContent = n === 0 ? 'Start a new round?'
-        : n + (n === 1 ? ' item has' : ' items have') + ' a clear estimate.';
-    dialog.querySelector('[data-close="1"]').hidden = n === 0;
-    dialog.querySelector('[data-close="0"]').textContent = n === 0 ? 'New round' : 'Keep open';
+        : 'You\u2019re starting a new round. What should happen to the ' + n + (n === 1 ? ' estimated item?' : ' estimated items?');
+    const finish = dialog.querySelector('[data-close="1"]');
+    finish.hidden = n === 0;
+    finish.textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
+    dialog.querySelector('[data-close="0"]').textContent = n === 0 ? 'New round' : 'Keep on board';
     if (!dialog.open) dialog.showModal();
     const first = dialog.querySelector(n === 0 ? '[data-close="0"]' : '[data-close="1"]');
     if (first !== null) first.focus();
@@ -1320,7 +1322,7 @@ function magicNewRound(close) {
     const dialog = document.getElementById('magic_new_round');
     if (dialog !== null && dialog.open) dialog.close();
     apiWrite('./api/magic_new_round.php?' + magicTeamParam() + '&close=' + (close ? '1' : '0')).then(response => {
-        if (response === null || !response.ok) showToast('No new round \u2013 please try again.', 3000, 'error');
+        if (response === null || !response.ok) showToast('Couldn\u2019t start a new round. Please try again.', 3000, 'error');
     });
 }
 

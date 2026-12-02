@@ -589,8 +589,8 @@ function v1_round_new(mysqli $link, array $actor, array $p): array
     // B-169: on a Magic Estimation board "New round" resets the strokes (and closes the clear items with close)
     if (team_game_mode($link, (string)$actor['team_id']) === GAME_MODE_MAGIC) {
         $closed = core_magic_new_round($link, $actor, (bool)($p['close'] ?? false))['closed'];
-        return v1_seat_answer($link, $actor, 'New round: strokes are back to 0'
-            . (($p['close'] ?? false) ? ', ' . $closed . ' item' . ($closed === 1 ? '' : 's') . ' closed.' : '.'));
+        return v1_seat_answer($link, $actor, 'New round: all items can be moved again'
+            . (($p['close'] ?? false) ? ', ' . $closed . ' item' . ($closed === 1 ? '' : 's') . ' finished.' : '.'));
     }
     core_round_new($link, $actor);
     return v1_seat_answer($link, $actor, 'New round: all cards are taken back.');

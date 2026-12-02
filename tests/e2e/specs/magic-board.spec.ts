@@ -193,7 +193,7 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   await newRound.click();
   await expect(dialog).toBeVisible();
   await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
-  await expect(dialog.getByRole('button', { name: 'Close' })).toBeHidden();
+  await expect(dialog.getByRole('button', { name: /^Finish/ })).toBeHidden();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
 
@@ -205,10 +205,10 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   await dragTo(alice, 'TIX-2', control);
   await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
 
-  // Keep open: the strokes go, everything stays where it is
+  // Keep on board: the strokes go, everything stays where it is
   await newRound.click();
-  await expect(alice.locator('#magic_new_round_text')).toHaveText('1 item has a clear estimate.');
-  await dialog.getByRole('button', { name: 'Keep open' }).click();
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('You’re starting a new round. What should happen to the 1 estimated item?');
+  await dialog.getByRole('button', { name: 'Keep on board' }).click();
   await expect(dialog).toBeHidden();
   await expect(item(alice, 'TIX-1')).not.toHaveAttribute('aria-label', /moved/);
   await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-1/);
@@ -216,7 +216,7 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
 
   // Close: the clear one is done with its value and leaves the board, the others stay
   await newRound.click();
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await dialog.getByRole('button', { name: 'Finish 1 item' }).click();
   await expect(item(alice, 'TIX-1')).toHaveCount(0);
   await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
   await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-3/]);
@@ -845,7 +845,7 @@ test('an item with a value the deck does not have: at the edge with a muted tag,
   await alice.reload();
   await pageReady(alice);
   const tix3 = edge(alice).locator('.mg-item').filter({ hasText: 'TIX-3' });
-  await expect(tix3.locator('.mg-old')).toHaveAttribute('title', 'Earlier estimate: 13');
+  await expect(tix3.locator('.mg-old')).toHaveAttribute('title', 'Earlier estimate: 13 (not in this card set)');
   await expect(edge(alice).locator('.mg-old')).toHaveCount(1); // the others have none
   await expect(tix3).toHaveAttribute('aria-label', /earlier estimate 13/);
   // not a clear estimate: the dialog asks plainly

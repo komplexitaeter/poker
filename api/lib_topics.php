@@ -423,7 +423,7 @@ function finish_topic_item($link, string $t, int $id, ?string $card_key, int $au
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'done', done_date = current_timestamp, position = 0
                                         ,result_card_key = ?, result_auto = ?
-                                   where id = ? and team_id = ?",
+                                   where id = ? and team_id = ? and status = 'open'",
                       'siis', $card_key, $auto, $id, $t);
 }
 

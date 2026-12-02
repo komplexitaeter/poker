@@ -170,8 +170,7 @@ const MAGIC_STROKE_LIMIT_MAX = 99;  // magic_stroke_limit: 1..99, null = no limi
 function magic_wrong_mode(string $mode): ApiError
 {
     return new ApiError(409, 'wrong_game_mode', null, $mode === GAME_MODE_MAGIC
-        ? 'This board plays Magic Estimation: there are no cards to play, the team moves the items on the board in '
-          . 'the browser.'
+        ? 'This board uses Magic Estimation. There are no cards to play – the team moves the items in the browser.'
         : 'This board plays Poker, not Magic Estimation.');
 }
 

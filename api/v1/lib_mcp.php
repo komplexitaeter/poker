@@ -749,7 +749,7 @@ function mcp_board_text(array $board): string
     $magic = ($board['game']['mode'] ?? 'poker') === 'magic' ? (array)($board['game']['items'] ?? []) : null;
     if ($magic !== null) {
         $on_scale = count(array_filter($magic, fn($i) => $i['bucket'] !== null));
-        $state = 'Magic Estimation · ' . $on_scale . ' on the scale, ' . (count($magic) - $on_scale) . ' in the backlog'
+        $state = 'Magic Estimation · ' . $on_scale . ' item' . ($on_scale === 1 ? '' : 's') . ' on the scale, ' . (count($magic) - $on_scale) . ' in the backlog'
             . ($board['game']['stroke_limit'] !== null ? ' · talk after ' . $board['game']['stroke_limit'] . ' moves' : '');
     }
     $lines = [$team . ' · ' . $state];
