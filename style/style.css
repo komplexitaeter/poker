@@ -8199,3 +8199,11 @@ html.pk-magic { overflow-x: clip; }
  * of moved items to the right. They go to the right end of the line, the titles line up. Fred, minimal. */
 .mg-bucket.crowded .mg-item:has(.mg-tally) { padding-right: 30px; }
 .mg-bucket.crowded .mg-k .mg-tally { position: absolute; right: 6px; top: 50%; translate: 0 -50%; }
+
+/* B-169 (Andreas: sideways scrolling felt "sticky", Fred): no snapping on the sideways rows. With "x proximity" the
+ * browser pulled every small trackpad / wheel step back to the start of a bucket (measured: 30 px steps ended at
+ * 11-16 px, then back to 0), and it re-snapped after layout changes. The arrows scroll by a page anyway. */
+@media (min-width: 800px) {
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop) { scroll-snap-type: none; }
+    .magic .mg-scale > .mg-bucket { scroll-snap-align: none; }
+}
