@@ -987,9 +987,10 @@ function is_missing_schema_error(mysqli_sql_exception $e): bool
  * callers that change the deck call this BEFORE storing the new deck) and pok_roundstat_details_tbl, then all cards
  * up. type_code NEW_ROUND if every player had a card down, else CANCEL_ROUND. B-104: the snapshot keeps
  * original_card_key (card at the reveal of a player who changed it afterwards), then it is cleared. B-115: the new
- * round takes over show_card_changes as round_show_card_changes. Does not notify.
+ * round takes over show_card_changes as round_show_card_changes. Does not notify. B-169: $keep_chosen (switch to
+ * Magic Estimation) keeps a chosen result of the active item (record_round_on_active_item()).
  */
-function start_new_round($link, string $t): void
+function start_new_round($link, string $t, bool $keep_chosen = false): void
 {
     $round_before = current_round_id($link, $t); // B-163: the snapshot below starts the next round id
     $sql = $link->prepare( "delete from pok_players_tbl
@@ -1059,7 +1060,7 @@ function start_new_round($link, string $t): void
        A missing table (code deployed before the schema) must not break "New round": the failed statement does not
        end the transaction, the round goes on without it. Anything else (e.g. a deadlock) is rethrown (B-52 S1b review). */
     try {
-        record_round_on_active_item($link, $t, $round_before);
+        record_round_on_active_item($link, $t, $round_before, $keep_chosen);
         set_round_item($link, $t, null); // S1d: the next round belongs to the item that is active at its first card
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;

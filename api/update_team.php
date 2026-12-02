@@ -33,7 +33,7 @@ require_team($t, $link);
 /* B-151: the logic is core_team_settings_patch() (lib_core_team.php), shared with MCP board_settings: one transaction,
    team row locked first; anonymous mode and "See changed cards" (B-115) apply at once while no card is down, else
    with the next round. All boards of the team reload if something changed (B-81). Answer as before: 200 empty,
-   unknown team 403; B-169: 409 {error: magic_unfinished} for game_mode=poker while items lie on the table, 400
+   unknown team 403; B-169: 400
    {error: game_mode|magic_stroke_limit} for a bad value. */
 $fields = array();
 if (strlen($name) > 0) $fields['name'] = $name;

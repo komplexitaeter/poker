@@ -1,11 +1,11 @@
 import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { newPlayer, createTeam, joinAsPlayer, pageReady, asUser, getSid } from './helpers';
+import { newPlayer, createTeam, joinAsPlayer, pageReady, asUser, getSid, setTeamDeck } from './helpers';
 
 /**
  * B-169 step 3 (frontend): Magic Estimation on the board. In magic mode (html.pk-magic) the table shows the open items
  * at the edge and the deck's values as buckets; items move with the mouse or the keys (grab, drop / release), the other
- * boards follow; "Finish round" asks whether the values go to the items. Nothing in the UI sets the mode yet (step 6):
+ * boards follow; "New round" asks what happens with the items that have a clear estimate. Nothing in the UI sets the mode yet (step 6):
  * the test sets game_mode in the database.
  */
 
@@ -103,8 +103,11 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   await expect(alice.locator('#magic_info, #magic .mg-info')).toHaveCount(0);
   await expect(alice.locator('#magic .mg-controls .mg-bucket .mg-bh').first()).toHaveAttribute('title', /\S/);
   await expect(alice.locator('#magic .mg-banner')).toHaveCount(0); // no line on top of the table either
-  await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
-  await expect(alice.locator('#magic_side')).not.toContainText('Each item gets the value'); // no text clutter
+  // no column in magic estimation (round model of 2026-12-02): the table takes the whole width
+  await expect(alice.locator('#sidebar')).toBeHidden();
+  await expect(alice.locator('#side_rail')).toBeHidden();
+  const widths = await alice.evaluate(() => [document.querySelector('#table')!.getBoundingClientRect().right, window.innerWidth]);
+  expect(widths[1] - widths[0]).toBeLessThan(20);
   // the letter keys of the deck pick nothing here
   await alice.keyboard.press('KeyQ');
 
@@ -112,7 +115,6 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
   await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
   await expect(item(alice, 'TIX-1')).toHaveAttribute('aria-label', /in bucket 5/);
-  await expect(alice.locator('#magic_side')).toContainText('1/3 on the scale');
   // the other board follows (pull, magic_rev)
   await bob.reload(); // Bob's board loaded before the mode changed; afterwards it follows by itself
   await pageReady(bob);
@@ -152,7 +154,6 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
   await bucket(alice, 'three01').click({ position: { x: 8, y: 8 } });
   await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveText(/TIX-3/);
-  await expect(alice.locator('#magic_side')).toContainText('3/3 on the scale');
 });
 
 test('observers do not move items', async ({ browser }) => {
@@ -163,7 +164,6 @@ test('observers do not move items', async ({ browser }) => {
   await olga.locator('#nameinput').fill('Olga');
   await olga.locator('#become_observer_btn').click();
   await expect(olga.locator('html')).toHaveClass(/pk-magic/);
-  await expect(olga.locator('#magic_side .mg-obs-note')).toContainText('You are observing');
   await expect(olga.locator('#magic .mg-banner')).toHaveCount(0); // no line on top any more
   await item(olga, 'TIX-1').click();
   await expect(olga.locator('#toast')).toContainText('only players move items');
@@ -174,37 +174,53 @@ test('observers do not move items', async ({ browser }) => {
   await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
 });
 
-test('Finish round asks: write the values to the items, or not', async ({ browser }) => {
-  const { alice, t } = await setup(browser, 'Magic Finish');
+test('New round: strokes back to 0; the items with a clear estimate close or stay open', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic New Round');
   magicMode(t);
   await alice.reload();
   await pageReady(alice);
+  const dialog = alice.locator('#magic_new_round');
+  const newRound = alice.locator('#magic_new_round_btn');
+  // at the right end of the meeples' row, above the switch Lanes | Columns
+  const place = await alice.evaluate(() => {
+    const b = document.querySelector('#magic_new_round_btn')!.getBoundingClientRect();
+    const v = document.querySelector('#magic .mg-view')!.getBoundingClientRect();
+    return { above: b.bottom <= v.top + 1, right: Math.abs(b.right - v.right) < 2 };
+  });
+  expect(place).toEqual({ above: true, right: true });
 
-  // don't write: the item goes back to the edge, stays open
+  // nothing with a value yet: a plain question
+  await newRound.click();
+  await expect(dialog).toBeVisible();
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
+  await expect(dialog.getByRole('button', { name: /^Finish/ })).toBeHidden();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  // TIX-1 in 5, moved on to 8 (a stroke); TIX-2 on a control card (no clear estimate)
   await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
-  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
-  await alice.locator('#magic_finish_btn').click();
-  await expect(alice.locator('#magic_finish')).toBeVisible();
-  await alice.locator('#magic_finish').getByRole('button', { name: 'Cancel' }).click();
-  await expect(alice.locator('#magic_finish')).toBeHidden();
-  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
-  await alice.locator('#magic_finish_btn').click();
-  await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
-  await expect(alice.locator('#magic_results')).toContainText('not written');
-  await expect(alice.locator('#magic_results summary')).toContainText('finished by Alice');
-  await expect(edge(alice).locator('.mg-item')).toHaveCount(3);
+  await dragTo(alice, 'TIX-1', bucket(alice, 'eight01'));
+  await expect(item(alice, 'TIX-1')).toHaveAttribute('aria-label', /moved 1 time/);
+  const control = alice.locator('#magic .mg-controls .mg-bucket').first();
+  await dragTo(alice, 'TIX-2', control);
+  await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
+
+  // Keep on board: the strokes go, everything stays where it is
+  await newRound.click();
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('You’re starting a new round. What should happen to the 1 estimated item?');
+  await dialog.getByRole('button', { name: 'Keep on board' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(item(alice, 'TIX-1')).not.toHaveAttribute('aria-label', /moved/);
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-1/);
   expect(sql(`select count(*) from pok_topic_items_tbl where team_id = '${t}' and status = 'open'`)).toBe('3');
 
-  // write: the item with a value goes to Done, the one at the edge stays
-  await dragTo(alice, 'TIX-2', bucket(alice, 'eight01'));
-  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(1);
-  await alice.locator('#magic_finish_btn').click();
-  await alice.locator('#magic_finish').getByRole('button', { name: 'Write the values to the items' }).click();
-  await expect(alice.locator('#magic_results')).toContainText('written to Topics');
-  await expect(alice.locator('#magic_results li')).toContainText(['TIX-2']);
-  await expect(edge(alice).locator('.mg-item')).toHaveCount(2);
-  await expect(alice.locator('#magic .mg-item')).toHaveCount(2);
-  expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-2'`))
+  // Close: the clear one is done with its value and leaves the board, the others stay
+  await newRound.click();
+  await dialog.getByRole('button', { name: 'Finish 1 item' }).click();
+  await expect(item(alice, 'TIX-1')).toHaveCount(0);
+  await expect(control.locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-3/]);
+  expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-1'`))
     .toBe('done eight01');
 });
 
@@ -304,10 +320,9 @@ test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it
   await joinAsPlayer(phone, url, 'Pat');
   await expect(phone.locator('html')).toHaveClass(/pk-magic/);
   await expect(phone.locator('#magic .mg-view')).toBeHidden(); // phones: no switch (the list)
-  // phones: below the table only "Finish round" (no progress, no "needs a talk", no notes)
-  await expect(phone.locator('#magic_finish_btn')).toBeVisible();
-  await expect(phone.locator('#magic_side .mg-prog')).toBeHidden();
-  await expect(phone.locator('#magic_side .mg-side-p:visible, #magic_side small:visible')).toHaveCount(0);
+  // phones: "New round" at the right end of the meeples' row, no column below the table
+  await expect(phone.locator('#magic_new_round_btn')).toBeVisible();
+  await expect(phone.locator('#sidebar')).toBeHidden();
   const grip = item(phone, 'TIX-1').locator('.mg-grip');
   await expect(grip).toBeVisible();
   const target = bucket(phone, 'one0001');
@@ -749,40 +764,14 @@ test('Board settings, tab "Game": Poker | Magic Estimation with the options of e
   expect(pill.above).toBe(true);
   await alice.keyboard.press('Escape');
 
-  // back to planning poker while an item lies on the table: "Finish the round first", the game stays
+  // back to poker, also with an item on the table: never refused (every drop wrote its value), the item stays open
   await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
   await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
   await alice.locator('#cset_btn').click();
   await gameTab.click();
-  // the switch never shows "Poker" on the way (no flicker): sampled every frame around the click
-  await alice.evaluate(() => {
-    const w = window as unknown as { pkSeen: string[] };
-    w.pkSeen = [];
-    const t0 = performance.now();
-    const tick = () => {
-      const on = document.querySelector('input[name="cet_game"]:checked') as HTMLInputElement | null;
-      w.pkSeen.push(on ? on.value : '');
-      if (performance.now() - t0 < 1500) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  await panel.locator('#cet_game label', { hasText: /^Poker$/ }).click();
-  await expect(panel.locator('#cet_game_error')).toBeVisible();
-  await alice.waitForTimeout(1600);
-  expect(await alice.evaluate(() => (window as unknown as { pkSeen: string[] }).pkSeen.filter(v => v !== 'magic'))).toEqual([]);
-  await expect(panel.locator('#cet_game_error')).toHaveText('To switch back, finish the round first – some items are already sorted onto the scale.');
-  await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
-  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
-  await alice.keyboard.press('Escape');
-  // finished (not written): now it switches
-  await alice.locator('#magic_finish_btn').click();
-  await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
-  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(0);
-  await alice.locator('#cset_btn').click();
-  await gameTab.click();
   await panel.locator('#cet_game label', { hasText: /^Poker$/ }).click();
   await expect(alice.locator('html')).not.toHaveClass(/pk-magic/);
-  await expect(panel.locator('#cet_game_error')).toBeHidden();
+  await expect(panel.locator('input[name="cet_game"][value="poker"]')).toBeChecked();
   await expect(panel.locator('#cet_order_by')).toBeVisible();
   await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']); // the poker words again
   await expect(alice.locator('#cbox')).toBeVisible();
@@ -839,9 +828,28 @@ for (const view of ['lanes', 'columns'] as const) {
     // a click, then a click beside (the column): let go
     await clickItem('TIX-3');
     await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
-    await alice.locator('#magic_side .mg-prog').click();
+    await alice.locator('#magic_people').click({ position: { x: 4, y: 4 } }); // beside items and buckets
     await expect(item(alice, 'TIX-3')).not.toHaveClass(/picked/);
     await calm();
     await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-2/, /TIX-3/]);
   });
 }
+
+test('an item with a value the deck does not have: at the edge with a muted tag, never a clear estimate', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Old Value');
+  // the deck without 13; TIX-3 was estimated 13 before (e.g. with another deck)
+  await setTeamDeck(alice, url, 'fib-classic', ['one0001', 'two0001', 'three01', 'five001', 'eight01', 'twnty01']);
+  sql(`update pok_topic_items_tbl set result_card_key = 'thrtn01', result_auto = 0 where team_id = '${t}' and ext_id = 'TIX-3'`);
+  sql(`update pok_teams_tbl set topics_rev = topics_rev + 1 where id = '${t}'`);
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const tix3 = edge(alice).locator('.mg-item').filter({ hasText: 'TIX-3' });
+  await expect(tix3.locator('.mg-old')).toHaveAttribute('title', 'Earlier estimate: 13 (not in this card set)');
+  await expect(edge(alice).locator('.mg-old')).toHaveCount(1); // the others have none
+  await expect(tix3).toHaveAttribute('aria-label', /earlier estimate 13/);
+  // not a clear estimate: the dialog asks plainly
+  await alice.locator('#magic_new_round_btn').click();
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
+  await alice.locator('#magic_new_round').getByRole('button', { name: 'Cancel' }).click();
+});

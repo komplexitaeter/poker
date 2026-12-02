@@ -10,7 +10,9 @@
  *                                     409 {error: item_busy | item_locked}
  *   magic_drop.php    t, item, bucket put it into a bucket (card key) or back to the edge (bucket empty)
  *   magic_release.php t, item         let it go (cancelled)
- *   magic_finish.php  t, write=1|0    {ok, written: [{item_id, key, title, card_key, value, needs_talk}]}; afterwards every open item is at the edge again
+ *   magic_new_round.php t, close=1|0  (round model of 2026-12-02: every drop writes the value into the item) a new
+ *                                     round: strokes and "needs a talk" go; close=1 closes the items with a clear
+ *                                     estimate (value bucket, not "needs a talk") -> {ok, closed}
  * A drop shows at once (pending) and stays until a state newer than the drop came in; on 409 it goes back.
  * Step 4: the scale in one row (narrower buckets down to about 116 px, then it scrolls sideways: arrows with the number
  * of buckets beyond, auto-scroll while dragging at its ends; (V5: the default view is lanes, columns by the switch, per person in localStorage);
@@ -64,8 +66,6 @@ const gMagic = {
     renderKey: '',       // what the table shows now (renderMagic builds it again only when this changes)
     rowsKey: null,       // deck and view the rows were laid out for: another one starts them at the start
     hsFrame: 0,          // requestAnimationFrame of the pending magicUpdateHs (one per frame while scrolling)
-    results: null,       // the answer of the last own "Finish round": {write, list} (until the server has last_result)
-    resultsClosed: '',   // the results shown folded (their key), per page
     view: magicStoredView(),
     vsFrame: 0,          // requestAnimationFrame of the pending magicUpdateVs
     auto: null,          // auto-scroll while dragging: {timer, x, y}
@@ -110,8 +110,6 @@ function magicTeamParam() {
 function updateGameConfig(json) {
     const magic = json.game_mode === 'magic';
     checkRadio('cet_game', magic ? 'magic' : 'poker');
-    const error = document.getElementById('cet_game_error');
-    if (error !== null && !magic && !error.hidden) error.hidden = true; // switched after all (round finished)
     const hint = document.getElementById('cet_game_hint');
     const text = magic ? 'To estimate many items in one go.'
         : 'Everyone plays a card, the cards are revealed together.';
@@ -144,39 +142,17 @@ function updateGameConfig(json) {
 }
 
 /* the game of the team. The switch does not move on the click: it follows the board state after the write (no flicker
- * when the server refuses). Magic -> poker while items lie on the table: the hint at once (also for 409 magic_unfinished) */
+ * on a failure). Never refused (round model of 2026-12-02: every drop wrote its value, nothing gets lost) */
 function changeGameMode(mode) {
     const game = mode === 'magic' ? 'magic' : 'poker';
     const current = gLastJson !== null && gLastJson.game_mode === 'magic' ? 'magic' : 'poker';
     checkRadio('cet_game', current); // back at once, before the next frame: the board state switches it
-    const error = document.getElementById('cet_game_error');
     if (game === current) return;
-    if (game === 'poker' && magicHasPlaced()) {
-        if (error !== null) error.hidden = false;
-        return;
-    }
-    if (error !== null) error.hidden = true;
     apiWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&game_mode=' + game).then(response => {
         if (response !== null && response.ok) return;
-        const back = () => checkRadio('cet_game', gLastJson !== null && gLastJson.game_mode === 'magic' ? 'magic' : 'poker');
-        if (response !== null && response.status === 409) {
-            response.json().catch(() => ({})).then(body => {
-                back();
-                if (body !== null && body.error === 'magic_unfinished' && error !== null) error.hidden = false;
-                else showToast('Not saved \u2013 please try again', 3000, 'error');
-            });
-            return;
-        }
-        back();
+        checkRadio('cet_game', gLastJson !== null && gLastJson.game_mode === 'magic' ? 'magic' : 'poker');
         showToast('Not saved \u2013 please try again', 3000, 'error');
     });
-}
-
-/* an item lies in a bucket of the scale (own drops not yet in the state included) */
-function magicHasPlaced() {
-    const places = gMagic.state !== null && Array.isArray(gMagic.state.places) ? gMagic.state.places : [];
-    if (places.some(place => place.bucket !== null && place.bucket !== MAGIC_EDGE)) return true;
-    return Array.from(gMagic.pending.values()).some(entry => entry.bucket !== MAGIC_EDGE);
 }
 
 /* the strokes per item at which an item stops ('' = no limit, '3', '5'; an own number comes from the field "Other:") */
@@ -223,9 +199,8 @@ function updateMagic(json) {
     gMagic.on = on;
     document.documentElement.classList.toggle('pk-magic', on);
     const table = document.getElementById('magic');
-    const side = document.getElementById('magic_side');
     if (table !== null) table.hidden = !on;
-    if (side !== null) side.hidden = !on;
+    magicPlaceTimer(on);
     if (!on) {
         if (changed) magicCancelAll();
         gMagic.json = null;
@@ -411,6 +386,15 @@ function magicItemEl(item, opt = {}) {
     else keyEl.textContent = key;
     head.append(grip, keyEl);
     if (strokes > 0) head.appendChild(magicTally(strokes, limit !== null && strokes === limit - 1));
+    // at the edge with a value the deck does not have (Andreas): the item keeps it, a small muted tag shows it
+    const old = at === MAGIC_EDGE ? magicOldValue(item, place) : undefined;
+    if (old !== undefined) {
+        const tag = magicEl('span', 'mg-old');
+        tag.title = 'Earlier estimate: ' + cardAriaLabel(old, false) + ' (not in this card set)';
+        tag.appendChild(cardSmall(old, true));
+        head.appendChild(tag);
+        el.setAttribute('aria-label', el.getAttribute('aria-label') + ', earlier estimate ' + cardAriaLabel(old, false));
+    }
     el.appendChild(head);
     el.appendChild(magicEl('div', 'mg-t', item.heading));
     if (locked) {
@@ -419,6 +403,18 @@ function magicItemEl(item, opt = {}) {
         el.appendChild(need);
     }
     return el;
+}
+
+/* the value an item keeps that is not on the scale of the current deck (the card, or undefined): the item's value from
+ * the magic state (place.value) or its result (get_topics.php result_card_key); a value of the deck puts it into its
+ * bucket instead, a control card is no value */
+function magicOldValue(item, place) {
+    const key = place !== null && typeof place.value === 'string' && place.value !== '' ? place.value : item.result_card_key;
+    if (typeof key !== 'string' || key === '') return undefined;
+    if (magicBuckets().values.some(card => card.key === key)) return undefined;
+    const card = cardByKey(key);
+    if (card === undefined || card.controlCard) return undefined;
+    return card;
 }
 
 /* how many items lie open at the edge; the rest is a stack (only its top item can be taken, backlog order).
@@ -488,8 +484,18 @@ function magicSkeleton() {
             button.appendChild(magicIcon(value));
             viewSwitch.appendChild(button);
         });
+        // "New round" at the right end of the row, above the switch (Andreas); the timer beside it (magicPlaceTimer).
+        // Everybody may start it, observers too (like "New round" of poker)
+        const newRound = magicEl('button', 'btn mg-new-round', 'New round');
+        newRound.type = 'button';
+        newRound.id = 'magic_new_round_btn';
+        newRound.addEventListener('click', openMagicNewRound);
+        const round = magicEl('div', 'mg-round');
+        round.appendChild(newRound);
+        const actions = magicEl('div', 'mg-actions');
+        actions.append(round, viewSwitch);
         const top = magicEl('div', 'mg-top');
-        top.append(people, viewSwitch);
+        top.append(people, actions);
         body = magicEl('div', 'mg-body');
         body.id = 'magic_body';
         root.replaceChildren(top, body);
@@ -506,8 +512,8 @@ function renderMagic() {
     const json = gMagic.json || {};
     const key = JSON.stringify([gMagic.state, gMagic.items, [...gMagic.pending].map(([id, e]) => [id, e.bucket]),
         gMagic.pick !== null ? gMagic.pick.id : null, gMagic.drag !== null && gMagic.drag.on ? gMagic.drag.id : null,
-        gMagic.view, typeof gDeck === 'object' && gDeck !== null ? gDeck.rev : null, magicIsPlayer(), gMagic.results,
-        gMagic.resultsClosed, MAGIC_NARROW.matches, json.anonymous_mode,
+        gMagic.view, typeof gDeck === 'object' && gDeck !== null ? gDeck.rev : null, magicIsPlayer(),
+        MAGIC_NARROW.matches, json.anonymous_mode,
         (Array.isArray(json.players) ? json.players : []).concat(Array.isArray(json.observers) ? json.observers : []).map(p => [p.mkey, p.name])]);
     if (key === gMagic.renderKey && document.getElementById('magic_body').childElementCount > 0) return;
     gMagic.renderKey = key;
@@ -543,7 +549,7 @@ function renderMagic() {
     const { values, controls } = magicBuckets();
     const isPlayer = magicIsPlayer();
 
-    // no line on top (Andreas: room for the table); observers get a calm note in the column (renderMagicSide)
+    // no line on top and no column (Andreas: room for the table)
     // the edge: the next items open, the rest a stack (take the top one)
     const edgeIds = byBucket.get(MAGIC_EDGE);
     const rail = magicEl('section', 'mg-rail');
@@ -635,7 +641,6 @@ function renderMagic() {
         const el = root.querySelector('.mg-item[data-id="' + focusedId + '"]');
         if (el !== null) el.focus({ preventScroll: true });
     }
-    renderMagicSide(byBucket, values);
 }
 
 /* a sideways scrolling row with its arrows ("‹ 3": three buckets beyond; a click scrolls on) */
@@ -921,122 +926,6 @@ function magicShowTarget(key) {
     document.querySelectorAll('#magic [data-mg-bucket]').forEach(el => {
         el.classList.toggle('target', key !== undefined && el.dataset.mgBucket === key);
     });
-}
-
-/* the column: progress, "needs a talk", Finish round, the results of the last own finish */
-function renderMagicSide(byBucket, values) {
-    const side = document.getElementById('magic_side');
-    if (side === null) return;
-    const total = gMagic.items.length;
-    const atEdge = byBucket.get(MAGIC_EDGE).length;
-    const placed = total - atEdge;
-    const kids = [];
-
-    const head = magicEl('div', 'mg-sec');
-    head.append(magicEl('span', 'mg-mode-tag', '✦ magic estimation'),
-        magicEl('p', 'mg-side-p', 'Everyone sorts the items onto the scale at the same time. The value of the bucket becomes the estimate.'));
-    if (!magicIsPlayer()) { // observers: a calm note here (a click on an item says it again, magicWhyNot)
-        const note = magicEl('p', 'mg-obs-note mg-wide-only');
-        note.append(magicIcon('eye'), 'You are observing \u2013 the players move the items.');
-        kids.push(head, note); // its own line: on phones the head is hidden
-    } else {
-        kids.push(head);
-    }
-
-    // phones: only "Finish round" (and the results) - progress, "needs a talk" and the notes stay on large screens
-    const prog = magicEl('div', 'mg-prog mg-wide-only');
-    const row = magicEl('div', 'mg-row');
-    row.append(magicEl('span', null, placed + '/' + total + ' on the scale'),
-        magicEl('span', 'mg-muted', atEdge ? atEdge + ' at the edge' : 'all placed'));
-    const bar = magicEl('div', 'mg-bar');
-    const fill = magicEl('i');
-    fill.style.width = (total ? Math.round(placed / total * 100) : 0) + '%';
-    bar.appendChild(fill);
-    prog.append(row, bar);
-    kids.push(prog);
-
-    const talk = gMagic.items.filter(item => {
-        const place = magicPlace(item.id);
-        return place !== null && place.locked;
-    });
-    if (talk.length) {
-        const sec = magicEl('div', 'mg-sec mg-wide-only');
-        sec.appendChild(magicEl('h2', 'mg-sl', 'needs a talk'));
-        const list = magicEl('ul', 'mg-list');
-        talk.forEach(item => {
-            const li = magicEl('li', 'maxed');
-            li.append(magicEl('span', 'mg-key', magicKeyOf(item)), magicEl('span', 'mg-h', item.heading));
-            list.appendChild(li);
-        });
-        sec.append(list); // no explanation (Andreas: no text clutter)
-        kids.push(sec);
-    }
-
-    const results = magicResultsData();
-    if (results !== null) kids.push(magicResultsEl(results));
-
-    const finish = magicEl('button', 'btn primary mg-finish-btn', 'Finish round');
-    finish.type = 'button';
-    finish.id = 'magic_finish_btn';
-    finish.addEventListener('click', openMagicFinish);
-    const dock = magicEl('div', 'mg-dock');
-    dock.append(finish);
-    kids.push(dock);
-
-    side.replaceChildren(...kids);
-}
-
-/* the results of the last round: from magic_state.php (last_result, the same on every board), else the answer of the
- * own "Finish round" until the state has it. {write, list, key} or null */
-function magicResultsData() {
-    const server = gMagic.state !== null ? gMagic.state.last_result : null;
-    if (server !== null && typeof server === 'object' && server !== undefined) {
-        const list = Array.isArray(server.written) ? server.written : Array.isArray(server.items) ? server.items : [];
-        const write = server.write === true || server.write === 1;
-        const by = server.by !== null && typeof server.by === 'object' && typeof server.by.name === 'string' ? server.by.name : '';
-        return { write, list, by, key: JSON.stringify(server) };
-    }
-    if (gMagic.results === null) return null;
-    return { write: gMagic.results.write, list: gMagic.results.list, by: '', key: JSON.stringify(gMagic.results) };
-}
-
-/* above "Finish round", foldable (folded stays folded for these results on this page) */
-function magicResultsEl(results) {
-    const sec = magicEl('details', 'mg-sec mg-results');
-    sec.id = 'magic_results';
-    sec.open = gMagic.resultsClosed !== results.key;
-    sec.addEventListener('toggle', () => { gMagic.resultsClosed = sec.open ? '' : results.key; });
-    const summary = magicEl('summary', 'mg-sl', 'last round' + (results.by ? ' \u00b7 finished by ' + results.by : '')
-        + (results.write ? ' \u00b7 written to Topics' : ' \u00b7 not written') + ' \u00b7 ' + results.list.length);
-    sec.appendChild(summary);
-    const list = magicEl('ul', 'mg-list');
-    results.list.forEach(entry => {
-        const li = magicEl('li', entry.needs_talk ? 'maxed' : '');
-        li.append(magicEl('span', 'mg-key', String(entry.key ?? '')), magicEl('span', 'mg-h', String(entry.title ?? '')));
-        if (entry.needs_talk) {
-            const lock = magicEl('span', 'mg-talk');
-            lock.title = 'needs a talk';
-            lock.appendChild(magicIcon('lock'));
-            li.appendChild(lock);
-        }
-        const cardKey = entry.card_key ?? entry.value; // card_key from magic_finish.php (value is the shown text)
-        const card = cardKey ? cardByKey(cardKey) : undefined;
-        const value = magicEl('span', 'mg-r' + (card === undefined ? ' open' : ''));
-        if (card !== undefined) value.append('→ ', magicMiniValue(card));
-        else value.textContent = 'open';
-        li.appendChild(value);
-        list.appendChild(li);
-    });
-    if (results.list.length === 0) list.appendChild(magicEl('li', 'mg-muted', 'No items were on the scale.'));
-    sec.appendChild(list);
-    return sec;
-}
-
-function magicMiniValue(card) {
-    const span = magicEl('span', 'mg-val');
-    span.appendChild(cardSmall(card, !card.heading));
-    if (card.heading) span.append(' ' + card.heading);
-    return span;
 }
 
 function magicAnnounce(text) {
@@ -1398,31 +1287,57 @@ function magicOnKeyDown(event) {
     }
 }
 
-/* ---------------------------------------------------------------- finish the round */
+/* ---------------------------------------------------------------- a new round (round model of 2026-12-02) */
 
-function openMagicFinish() {
-    if (gMagic.pick !== null || gMagic.drag !== null) magicCancelAll();
-    const dialog = document.getElementById('magic_finish');
-    if (dialog === null) return;
-    if (!dialog.open) dialog.showModal();
+/* the items with a clear estimate: in a bucket with a value (not a control card), not "needs a talk" */
+function magicClearCount() {
+    if (gMagic.items === null) return 0;
+    const values = new Set(magicBuckets().values.map(card => card.key));
+    return gMagic.items.filter(item => {
+        const at = magicWhere(item.id);
+        const place = magicPlace(item.id);
+        return values.has(at) && !(place !== null && place.locked);
+    }).length;
 }
 
-function magicFinish(write) {
-    const dialog = document.getElementById('magic_finish');
+/* "New round": always takes the strokes and "needs a talk" back; asks what happens with the clear ones */
+function openMagicNewRound() {
+    if (gMagic.pick !== null || gMagic.drag !== null) magicCancelAll();
+    const dialog = document.getElementById('magic_new_round');
+    if (dialog === null) return;
+    const n = magicClearCount();
+    dialog.dataset.clear = String(n);
+    document.getElementById('magic_new_round_text').textContent = n === 0 ? 'Start a new round?'
+        : 'You\u2019re starting a new round. What should happen to the ' + n + (n === 1 ? ' estimated item?' : ' estimated items?');
+    const finish = dialog.querySelector('[data-close="1"]');
+    finish.hidden = n === 0;
+    finish.textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
+    dialog.querySelector('[data-close="0"]').textContent = n === 0 ? 'New round' : 'Keep on board';
+    if (!dialog.open) dialog.showModal();
+    const first = dialog.querySelector(n === 0 ? '[data-close="0"]' : '[data-close="1"]');
+    if (first !== null) first.focus();
+}
+
+function magicNewRound(close) {
+    const dialog = document.getElementById('magic_new_round');
     if (dialog !== null && dialog.open) dialog.close();
-    apiWrite('./api/magic_finish.php?' + magicTeamParam() + '&write=' + (write ? '1' : '0')).then(response => {
-        if (response === null || !response.ok) {
-            showToast('The round was not finished. Try again.', 3000, 'error');
-            return;
-        }
-        response.json().catch(() => null).then(body => {
-            const list = body !== null && typeof body === 'object' && Array.isArray(body.written) ? body.written : [];
-            gMagic.results = { write, list };
-            gMagic.pending.clear();
-            renderMagic();
-            // no scrollIntoView: it scrolled the whole page sideways (Andreas); the results sit above "Finish round" anyway
-        });
+    apiWrite('./api/magic_new_round.php?' + magicTeamParam() + '&close=' + (close ? '1' : '0')).then(response => {
+        if (response === null || !response.ok) showToast('Couldn\u2019t start a new round. Please try again.', 3000, 'error');
     });
+}
+
+/* the timer has no column in magic estimation: it sits beside "New round" (moved back when the board plays poker) */
+let gMagicTimerHome = null;
+function magicPlaceTimer(on) {
+    const timer = document.getElementById('timer');
+    if (timer === null) return;
+    if (gMagicTimerHome === null) gMagicTimerHome = { parent: timer.parentElement, next: timer.nextElementSibling };
+    const slot = on ? magicSkeleton() !== null && document.querySelector('#magic .mg-round') : null;
+    if (on && slot) {
+        if (timer.parentElement !== slot) slot.insertBefore(timer, slot.firstChild);
+    } else if (timer.parentElement !== gMagicTimerHome.parent) {
+        gMagicTimerHome.parent.insertBefore(timer, gMagicTimerHome.next);
+    }
 }
 
 /* a horizontal trackpad swipe that a scale cannot take any more (at its end, or outside a scale) must not become the
@@ -1510,10 +1425,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    const dialog = document.getElementById('magic_finish');
+    const dialog = document.getElementById('magic_new_round');
     if (dialog !== null) {
-        dialog.querySelectorAll('[data-write]').forEach(button => {
-            button.addEventListener('click', () => magicFinish(button.dataset.write === '1'));
+        dialog.querySelectorAll('[data-close]').forEach(button => {
+            button.addEventListener('click', () => magicNewRound(button.dataset.close === '1'));
         });
         const cancel = dialog.querySelector('[data-cancel]');
         if (cancel !== null) cancel.addEventListener('click', () => dialog.close());

@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.20" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.21" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -73,7 +73,7 @@
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
     <script defer src="script/whats_new.js?v=56" type="text/javascript"></script>
     <script defer src="script/presenter.js?v=8" type="text/javascript"></script>
-    <script defer src="script/magic.js?v=21" type="text/javascript"></script>
+    <script defer src="script/magic.js?v=25" type="text/javascript"></script>
     <script defer src="script/script.js?v=3.56" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
@@ -309,8 +309,6 @@
              so the button never moves. data-state: ready | running | paused, data-over="true" once a
              TIMER has run past its timebox (T+ in amber).
              Display and aria-label are set by updateTimer() in script.js. -->
-        <!-- B-169: magic estimation: progress, "needs a talk", Finish round and the results (magic.js) -->
-        <section id="magic_side" class="magic-side" aria-label="Magic estimation round" hidden></section>
 
         <div class="dock">
             <div id="timer" class="timer display_none" role="group" aria-label="Timer" data-state="ready" data-over="false">
@@ -477,7 +475,6 @@
                             <label><input type="radio" name="cet_game" value="magic" onchange="changeGameMode(this.value)"/><span>Magic Estimation</span><b class="beta-badge seg-beta">Beta</b></label>
                         </div>
                         <p id="cet_game_hint" class="hint">Everyone plays a card, the cards are revealed together.</p>
-                        <p id="cet_game_error" class="hint hint-error" role="alert" hidden>To switch back, finish the round first – some items are already sorted onto the scale.</p>
                     </fieldset>
                     <fieldset class="f" id="cet_anonymous">
                         <legend class="lab" id="cet_anonymous_label">Names on revealed cards</legend>
@@ -731,13 +728,14 @@
     <!-- B-164: "What's new" – all release notes, newest on top (whats_new.js fills #wn_list from release_notes.json when
          it opens). Full screen and see-through like the app's other overlays; a modal dialog: the focus stays inside,
          Escape and "Close" close it, the focus goes back to #wn_open. -->
-    <!-- B-169: "Finish round" in magic estimation asks what happens with the values (magic.js) -->
-    <dialog id="magic_finish" class="magic-finish" aria-labelledby="magic_finish_title">
-        <h2 id="magic_finish_title">Finish the round?</h2>
-        <p>Items in a bucket with a value can get that value and move to Done. Items at the edge or on a control card stay open. Then a new round starts with the open items at the edge.</p>
+    <!-- B-169 (round model of 2026-12-02): "New round" in magic estimation asks what happens with the items that have a
+         clear estimate (magic.js openMagicNewRound; text and buttons set there, textContent) -->
+    <dialog id="magic_new_round" class="magic-finish" aria-labelledby="magic_new_round_title">
+        <h2 id="magic_new_round_title">New round</h2>
+        <p id="magic_new_round_text"></p>
         <div class="magic-finish-acts">
-            <button type="button" class="btn primary" data-write="1">Write the values to the items</button>
-            <button type="button" class="btn" data-write="0">Don't write</button>
+            <button type="button" class="btn primary" data-close="1">Finish items</button>
+            <button type="button" class="btn" data-close="0">Keep on board</button>
             <button type="button" class="btn" data-cancel>Cancel</button>
         </div>
     </dialog>

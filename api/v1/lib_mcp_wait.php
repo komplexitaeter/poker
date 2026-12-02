@@ -212,6 +212,8 @@ function mcp_board_state(array $board): array
         't' => [$timer['status'], $timer['mode'], $timer['visible'] ? 1 : 0, $timer['timebox_seconds'],
                 $timer['auto_start'], $timer['status'] === 'running' ? null : $timer['seconds']],
         's' => $board['settings'],
+        // B-169: the game and, in Magic Estimation, where the items lie (fingerprint)
+        'g' => [$board['game']['mode'] ?? 'poker', mcp_fp($board['game'] ?? null)],
     ];
 }
 
@@ -405,6 +407,13 @@ function mcp_board_changes(?array $old, array $new, array $board): array
                 ? ', timebox ' . sprintf('%02d:%02d', intdiv($timer['timebox_seconds'], 60), $timer['timebox_seconds'] % 60) : '')
                 . ').';
         }
+    }
+
+    // B-169 (older stored states have no 'g': no change reported for it)
+    if (isset($old['g']) && is_array($old['g']) && $old['g'] !== $new['g']) {
+        $out[] = ($old['g'][0] ?? null) !== $new['g'][0]
+            ? 'The team now plays ' . ($new['g'][0] === 'magic' ? 'Magic Estimation.' : 'Planning Poker.')
+            : 'Items were moved or estimated on the Magic Estimation board.';
     }
 
     $settings = [];

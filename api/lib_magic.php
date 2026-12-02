@@ -3,10 +3,15 @@
  * B-169: Magic Estimation (silent estimation). The values of the team's deck lie on the table as buckets, the open
  * topic items at the edge; everybody moves items into buckets at the same time. Schema: block "B-169 magic" in
  * db_schema_pok_inc.sql (pok_teams_tbl.game_mode/magic_stroke_limit/magic_rev, pok_magic_places_tbl).
- * Step 1: reading (magic_settings(), magic_state()). Step 3: the core of the game (grab, drop, release, finish, the
- * game mode in the team settings) and the guards of the planning poker paths. Core functions like api/lib_core_*.php:
- * first parameter the connection, then the actor (['uid', 'team_id']); no echo/exit/superglobals; errors as ApiError.
- * Lock order: the team row first (drop, finish, settings), then pok_magic_places_tbl. grab and release lock only the
+ * Step 1: reading (magic_settings(), magic_state()). Step 3: the core of the game (grab, drop, release, the game mode
+ * in the team settings) and the guards of the planning poker paths. New round model (Andreas 2026-12-02): every drop
+ * writes the value into the item at once (it stays open), an item lies where its value is (magic_bucket_of()), "New
+ * round" (core_magic_new_round()) resets strokes and needs-talk marks and optionally closes the clearly estimated
+ * items. pok_teams_tbl.magic_last_result (block "B-169 magic results") is no longer used.
+ * Core functions like api/lib_core_*.php: first parameter the connection, then the actor (['uid', 'team_id']); no
+ * echo/exit/superglobals; errors as ApiError.
+ * Lock order: the team row first (drop, new round, settings), then pok_magic_places_tbl. grab takes a shared lock of
+ * the team row, then the row of its item; release locks only the row of its item. So they cannot deadlock.
  * row of their item, never the team row afterwards, so they cannot deadlock with the others.
  */
 
@@ -44,130 +49,116 @@ function magic_settings(mysqli $link, string $t): array
 
 /*
  * The magic state of team $t as seen by $uid (api/magic_state.php):
- * {game_mode, magic_rev, stroke_limit, places: [{item_id, bucket, strokes, locked, rank, held, held_by_me,
- *  held_by}]}. Only items that are open and were moved in the running round; every other open item lies at the edge
- * with 0 strokes. bucket = card key, null = back at the edge (its strokes stay). rank = 1.. order within the bucket
- * (null at the edge: there the backlog order counts). locked = strokes reached the limit ("needs a talk").
+ * {game_mode, magic_rev, stroke_limit, places: [{item_id, bucket, value, value_text, strokes, locked, rank, held,
+ *  held_by_me, held_by}]}. New round model (Andreas 2026-12-02): every open item lies where its value is - bucket =
+ * magic_bucket_of(): its chosen value if that is a value card of the deck, else the control bucket it was put on
+ * (?, coffee), else null = the edge (backlog order; also an item whose value the deck does not know: the value stays
+ * until it is moved). value = the item's chosen value (result_card_key with result_auto 0), null = none; value_text =
+ * its text as on the card (also for a value of another set; the key if unknown). Needs api/lib_core_items.php. Listed are
+ * the open items that are not plain edge items (bucket, value, strokes or a hold); every other open item lies at the
+ * edge with 0 strokes. rank = 1.. order within the bucket (items that lay there from the start by backlog order
+ * first, then in the order of the drops); null at the edge. locked = strokes reached the limit ("needs a talk").
  * held = somebody is moving it right now (hold not expired); held_by_me = that is $uid. held_by = mkey (string) of the
  * person moving it - only when the team is not in anonymous mode and it is not $uid; else null. Never a UID.
- * In planning poker mode places is empty. Missing schema: planning poker defaults.
+ * In planning poker mode places is empty. Missing schema: planning poker defaults / no places.
  */
 function magic_state(mysqli $link, string $t, string $uid): array
 {
     $settings = magic_settings($link, $t);
     $state = ['game_mode' => $settings['game_mode'], 'magic_rev' => $settings['magic_rev'],
-              'stroke_limit' => $settings['stroke_limit'], 'places' => [], 'last_result' => null];
+              'stroke_limit' => $settings['stroke_limit'], 'places' => []];
     if ($settings['game_mode'] !== GAME_MODE_MAGIC) return $state;
-    $state['last_result'] = magic_last_result($link, $t, $settings['anonymous_mode'] === 1);
-
-    $limit = $settings['stroke_limit'];
-    $anonymous = $settings['anonymous_mode'] === 1;
     try {
-        $rows = magic_place_rows($link, $t, $uid);
+        $state['places'] = magic_places($link, $t, $uid, magic_team_deck($link, $t), $settings);
     } catch (mysqli_sql_exception $e) {
-        if (!is_missing_schema_error($e)) throw $e;
-        return $state; // half applied DDL: no places yet
+        if (!is_missing_schema_error($e)) throw $e; // half applied DDL: no places
     }
-
-    $ranks = [];
-    $places = [];
-    foreach ($rows as $row) {
-        $bucket = $row['bucket_key'] === null ? null : (string)$row['bucket_key'];
-        $rank = null;
-        if ($bucket !== null) {
-            $ranks[$bucket] = ($ranks[$bucket] ?? 0) + 1;
-            $rank = $ranks[$bucket];
-        }
-        $strokes = (int)$row['strokes'];
-        $held = (int)$row['held'] === 1;
-        $mine = $held && $uid !== '' && (int)$row['mine'] === 1;
-        $places[] = [
-            'item_id' => (int)$row['item_id'],
-            'bucket' => $bucket,
-            'strokes' => $strokes,
-            'locked' => $limit !== null && $strokes >= $limit,
-            'rank' => $rank,
-            'held' => $held,
-            'held_by_me' => $mine,
-            // B-169 (like B-163): in anonymous mode nobody learns through the API who moves an item
-            'held_by' => ($held && !$mine && !$anonymous && $row['mkey'] !== null) ? (string)$row['mkey'] : null,
-        ];
-    }
-    usort($places, fn($a, $b) => $a['item_id'] <=> $b['item_id']); // no hint at the order of the moves
-    $state['places'] = $places;
     return $state;
 }
 
-/*
- * B-169 step 4: the result of the last "Finish round" of team $t for magic_state() (every board shows it), null if
- * none (or the column is missing): {by: {mkey, name} | null, write: bool, written: [{item_id, key, title, card_key,
- * value, needs_talk}], at: ISO 8601 UTC}. by = who finished: only in the mode with names (not stored in anonymous
- * mode, not shown while the team is anonymous now) and while the person is still in the team.
- */
-function magic_last_result(mysqli $link, string $t, bool $anonymous): ?array
+/* the places of magic_state() (see there); also core_board_get() (MCP get_board) with $uid of the actor */
+function magic_places(mysqli $link, string $t, string $uid, ?array $deck, array $settings): array
 {
-    try {
-        $sql = $link->prepare("select magic_last_result from pok_teams_tbl where id = ?");
-        $sql->bind_param('s', $t);
-        $sql->execute();
-        $row = $sql->get_result()->fetch_row();
-        $sql->close();
-    } catch (mysqli_sql_exception $e) {
-        if (!is_missing_schema_error($e)) throw $e;
-        return null;
-    }
-    $data = ($row === null || $row[0] === null) ? null : json_decode((string)$row[0], true);
-    if (!is_array($data)) return null;
-    $by = null;
-    $mkey = $data['by_mkey'] ?? null;
-    if (!$anonymous && is_int($mkey)) {
-        $sql = $link->prepare("select name from pok_players_tbl where team_id = ? and mkey = ?");
-        $sql->bind_param('si', $t, $mkey);
-        $sql->execute();
-        $player = $sql->get_result()->fetch_row();
-        $sql->close();
-        if ($player !== null) $by = ['mkey' => (string)$mkey, 'name' => (string)$player[0]];
-    }
-    return ['by' => $by, 'write' => (bool)($data['write'] ?? false), 'written' => array_values((array)($data['written'] ?? [])),
-            'at' => iso_utc($data['at'] ?? null)];
-}
-
-/* stores (array) or clears (null, only if set) the last result of team $t; missing column: nothing (not kept) */
-function magic_store_last_result(mysqli $link, string $t, ?array $result): void
-{
-    try {
-        if ($result === null) {
-            $sql = $link->prepare("update pok_teams_tbl set magic_last_result = null where id = ? and magic_last_result is not null");
-            $sql->bind_param('s', $t);
-        } else {
-            $json = json_encode($result, JSON_UNESCAPED_UNICODE);
-            $sql = $link->prepare("update pok_teams_tbl set magic_last_result = ? where id = ?");
-            $sql->bind_param('ss', $json, $t);
-        }
-        $sql->execute();
-        $sql->close();
-    } catch (mysqli_sql_exception $e) {
-        if (!is_missing_schema_error($e)) throw $e;
-    }
-}
-
-/* the rows of magic_state(): places of the open items of team $t, held/mine for $uid, mkey of an active holder */
-function magic_place_rows(mysqli $link, string $t, string $uid): array
-{
-    $sql = $link->prepare("select m.item_id, m.bucket_key, m.strokes
-                                , (m.held_by is not null and m.held_until > current_timestamp(3)) as held
-                                , (m.held_by = ?) as mine, p.mkey
-                             from pok_magic_places_tbl m
-                             join pok_topic_items_tbl i on i.id = m.item_id and i.team_id = m.team_id
-                                                       and i.status = 'open'
-                             left join pok_players_tbl p on p.team_id = m.team_id and p.id = m.held_by
-                            where m.team_id = ?
-                            order by m.bucket_key, m.placed_time, m.item_id");
+    $limit = $settings['stroke_limit'];
+    $anonymous = $settings['anonymous_mode'] === 1;
+    $sql = $link->prepare("select i.id, i.position, if(i.result_auto = 0, i.result_card_key, null) as value
+                                , m.bucket_key, ifnull(m.strokes, 0) as strokes, m.placed_time
+                                , ifnull(m.held_by is not null and m.held_until > current_timestamp(3), 0) as held
+                                , ifnull(m.held_by = ?, 0) as mine, p.mkey
+                             from pok_topic_items_tbl i
+                             left join pok_magic_places_tbl m on m.item_id = i.id and m.team_id = i.team_id
+                             left join pok_players_tbl p on p.team_id = i.team_id and p.id = m.held_by
+                            where i.team_id = ? and i.status = 'open'
+                            order by i.position, i.id");
     $sql->bind_param('ss', $uid, $t);
     $sql->execute();
     $rows = $sql->get_result()->fetch_all(MYSQLI_ASSOC);
     $sql->close();
-    return $rows;
+
+    // Andreas 2026-12-02: the text of each value, also of a value the deck does not know (a muted tag at the edge)
+    $values = array_values(array_unique(array_filter(array_column($rows, 'value'), fn($v) => $v !== null)));
+    $texts = $values === [] ? [] : item_card_texts($link, $t, array_map('strval', $values), card_catalog());
+    $places = [];
+    foreach ($rows as $row) {
+        $value = $row['value'] === null ? null : (string)$row['value'];
+        $bucket = magic_bucket_of($value, $row['bucket_key'] === null ? null : (string)$row['bucket_key'], $deck);
+        $strokes = (int)$row['strokes'];
+        $held = (int)$row['held'] === 1;
+        if ($bucket === null && $value === null && $strokes === 0 && !$held) continue; // a plain edge item
+        $mine = $held && $uid !== '' && (int)$row['mine'] === 1;
+        // dropped into this bucket (the place row says so): after the items that lay there from the start
+        $dropped = $bucket !== null && $row['bucket_key'] === $bucket && $row['placed_time'] !== null;
+        $places[] = [
+            'item_id' => (int)$row['id'],
+            'bucket' => $bucket,
+            'value' => $value,
+            'value_text' => $value === null ? null : ($texts[$value][0] ?? $value),
+            'strokes' => $strokes,
+            'locked' => magic_is_locked($strokes, $limit),
+            'rank' => null,
+            'held' => $held,
+            'held_by_me' => $mine,
+            // B-169 (like B-163): in anonymous mode nobody learns through the API who moves an item
+            'held_by' => ($held && !$mine && !$anonymous && $row['mkey'] !== null) ? (string)$row['mkey'] : null,
+            '_order' => [$dropped ? 1 : 0, $dropped ? (string)$row['placed_time'] : '', (int)$row['position'], (int)$row['id']],
+        ];
+    }
+    $by_bucket = [];
+    foreach ($places as $n => $place) if ($place['bucket'] !== null) $by_bucket[$place['bucket']][] = $n;
+    foreach ($by_bucket as $list) {
+        usort($list, fn($a, $b) => $places[$a]['_order'] <=> $places[$b]['_order']);
+        foreach ($list as $rank => $n) $places[$n]['rank'] = $rank + 1;
+    }
+    foreach ($places as &$place) unset($place['_order']);
+    unset($place);
+    usort($places, fn($a, $b) => $a['item_id'] <=> $b['item_id']); // no hint at the order of the moves
+    return $places;
+}
+
+/*
+ * THE rule where an open item lies (new round model, Andreas 2026-12-02): its chosen value $value if that is a value
+ * card of $deck; else, without a value, the control bucket of its place row ($row_bucket: ?, coffee - they carry no
+ * value); else null = the edge. A value the deck does not know: the edge, the value stays on the item.
+ */
+function magic_bucket_of(?string $value, ?string $row_bucket, ?array $deck): ?string
+{
+    if ($deck === null) return null;
+    if ($value !== null) return in_array($value, $deck['cards'], true) ? $value : null;
+    return ($row_bucket !== null && in_array($row_bucket, $deck['controls'], true)) ? $row_bucket : null;
+}
+
+/* the team's deck as resolve_deck() gives it, read without a lock (magic_state(), get_board); null if unknown */
+function magic_team_deck(mysqli $link, string $t): ?array
+{
+    $catalog = card_catalog();
+    $sql = $link->prepare("select deck_id, deck_cards, deck_controls, deck_rev from pok_teams_tbl where id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $row = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    if (!is_array($row) || $row['deck_id'] === null) return null; // not migrated yet: the board's first load does it
+    return resolve_deck($row['deck_id'], $row['deck_cards'], $row['deck_controls'], (int)$row['deck_rev'], $catalog,
+                        load_custom_sets($link, $t, $catalog));
 }
 
 /* ---------- step 3: the game ---------- */
@@ -179,7 +170,7 @@ const MAGIC_STROKE_LIMIT_MAX = 99;  // magic_stroke_limit: 1..99, null = no limi
 function magic_wrong_mode(string $mode): ApiError
 {
     return new ApiError(409, 'wrong_game_mode', null, $mode === GAME_MODE_MAGIC
-        ? 'This board plays Magic Estimation: move the items on the table instead.'
+        ? 'This board uses Magic Estimation. There are no cards to play – the team moves the items in the browser.'
         : 'This board plays Poker, not Magic Estimation.');
 }
 
@@ -212,7 +203,8 @@ function require_poker_mode(mysqli $link, string $t): void
 /* the open item $id of team $t: 404 item_not_found (no such item in the team), 409 item_not_open (done) */
 function magic_open_item_or_throw(mysqli $link, string $t, int $id): array
 {
-    $sql = $link->prepare("select id, ext_id, heading, status, position from pok_topic_items_tbl where id = ? and team_id = ?");
+    $sql = $link->prepare("select id, ext_id, heading, status, position, if(result_auto = 0, result_card_key, null) as value
+                             from pok_topic_items_tbl where id = ? and team_id = ?");
     $sql->bind_param('is', $id, $t);
     $sql->execute();
     $item = $sql->get_result()->fetch_assoc();
@@ -281,7 +273,7 @@ function core_magic_grab(mysqli $link, array $actor, int $id): array
     $t = (string)$actor['team_id'];
     $uid = (string)$actor['uid'];
     return db_transaction($link, function () use ($link, $t, $uid, $id): array {
-        /* Sina (B-169): mode and limit under a shared lock of the team row: a change of the mode or "Finish round"
+        /* Sina (B-169): mode and limit under a shared lock of the team row: a change of the mode or "New round"
            (team row locked for update, then the places) waits for this grab or runs before it - no hold is left
            behind on a table that was just cleared. Same lock order as drop and finish: team row, then places. */
         try {
@@ -331,11 +323,15 @@ function core_magic_release(mysqli $link, array $actor, int $id): void
 
 /*
  * drop (magic_drop.php): the actor puts item $id into bucket $bucket (a card key of the team's deck or one of its
- * active control cards), null = back to the edge. A stroke whenever the bucket changes, also back to the edge; the
- * first move from the edge is free (Andreas 2026-12-01). Clears the hold; a hold of somebody else that has not expired
- * -> 409 item_busy (the actor need not have grabbed before). Errors: 409 wrong_game_mode, 400 invalid_param bucket,
- * 404 item_not_found, 409 item_not_open, 409 item_busy, 409 item_locked. Expired holds of the team are cleared on the
- * way. Team row locked first. magic_rev + 1, notifies the team after the commit.
+ * active control cards), null = back to the edge. New round model (Andreas 2026-12-02): every drop writes the value
+ * into the item at once, the item stays open - a value card: chosen result (result_card_key, result_auto 0, like a
+ * card chosen in Planning Poker before "Next item"); the edge or a control card (?, coffee): no value
+ * (result_card_key null, result_auto 1). A stroke whenever the bucket changes (magic_bucket_of() before and after,
+ * also back to the edge); the first move from the edge is free. Reaching the stroke limit marks the item
+ * needs_talk. Clears the hold; a hold of somebody else that has not expired -> 409 item_busy (the actor need not have
+ * grabbed before). Errors: 409 wrong_game_mode, 400 invalid_param bucket, 404 item_not_found, 409 item_not_open,
+ * 409 item_busy, 409 item_locked. Expired holds of the team are cleared on the way. Team row locked first.
+ * magic_rev + 1 (topics_rev + 1 through the value), notifies the team after the commit.
  * Returns ['strokes' => int, 'locked' => bool].
  */
 function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): array
@@ -351,7 +347,7 @@ function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): 
         if ($bucket !== null && !deck_allows_card($team['deck'], $bucket, $catalog)) {
             throw new ApiError(400, 'invalid_param', 'bucket', 'bucket: a card of the team\'s deck, or empty for the edge');
         }
-        magic_open_item_or_throw($link, $t, $id);
+        $item = magic_open_item_or_throw($link, $t, $id);
         magic_clear_expired_holds($link, $t);
         $place = magic_place_locked($link, $t, $id);
         if ($place['held'] && $place['held_by'] !== $uid) throw new ApiError(409, 'item_busy', null, 'Somebody is moving this item.');
@@ -359,8 +355,11 @@ function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): 
         if (magic_is_locked($place['strokes'], $limit)) {
             throw new ApiError(409, 'item_locked', null, 'This item reached the stroke limit: it needs a talk.');
         }
-        $moved = $bucket !== $place['bucket_key'];
-        $strokes = $place['strokes'] + (($moved && $place['bucket_key'] !== null) ? 1 : 0);
+        $from = magic_bucket_of($item['value'] === null ? null : (string)$item['value'], $place['bucket_key'], $team['deck']);
+        $value = ($bucket !== null && in_array($bucket, $team['deck']['cards'], true)) ? $bucket : null;
+        $to = magic_bucket_of($value, $bucket, $team['deck']);
+        $moved = $to !== $from;
+        $strokes = $place['strokes'] + (($moved && $from !== null) ? 1 : 0);
         $moved_flag = $moved ? 1 : 0;
         $sql = $link->prepare("update pok_magic_places_tbl
                                   set bucket_key = ?, strokes = ?
@@ -370,9 +369,14 @@ function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): 
         $sql->bind_param('siiis', $bucket, $strokes, $moved_flag, $id, $t);
         $sql->execute();
         $sql->close();
-        magic_store_last_result($link, $t, null); // step 4: the next round has begun, the last result goes away
+        // the value at once, the item stays open (only "New round" with close finishes items)
+        if ($value !== ($item['value'] === null ? null : (string)$item['value'])) {
+            set_topic_item_result($link, $t, $id, $value, $value === null ? 1 : 0);
+        }
+        $locked = magic_is_locked($strokes, $limit);
+        if ($locked) set_topic_item_needs_talk($link, $t, $id, 1);
         bump_magic_rev($link, $t);
-        return ['strokes' => $strokes, 'locked' => magic_is_locked($strokes, $limit)];
+        return ['strokes' => $strokes, 'locked' => $locked];
     });
     notify_team($t);
     return $result;
@@ -398,67 +402,56 @@ function magic_clear_places(mysqli $link, string $t): void
 }
 
 /*
- * finish (magic_finish.php, "Finish round"): any member. With $write the items in value buckets get their value: done
- * with the card of the bucket as the chosen result (result_auto 0), needs_talk = 1 if they reached the stroke limit.
- * Value bucket = a card of the team's deck that is no control card; items on control buckets (?, coffee, ...) and at
- * the edge stay open, as do items whose bucket is no longer in the deck. Then, in both cases, the next round starts
- * at once: all places of the team are deleted (every open item at the edge, 0 strokes). Timer like a new round
- * (auto-start "New round", B-130). Team row locked first. magic_rev + 1 (topics_rev + 1 through the items written),
- * notifies the team after the commit. 409 wrong_game_mode in planning poker. Needs api/lib_core_items.php
- * (item_card_texts()). Returns ['written' => [{item_id, key, title, card_key, value, needs_talk}] in backlog order].
+ * new_round (magic_new_round.php, the board's "New round", MCP round new_round), any member. New round model
+ * (Andreas 2026-12-02): with $close the clearly estimated items - in a value bucket (magic_bucket_of()) and not
+ * "needs a talk" (marked, or strokes at the limit) - are closed with their value like "Next item" in Planning Poker
+ * (finish_topic_item(), chosen result); they leave the board. Always: strokes of all items 0 and every needs-talk mark
+ * of the team's open items gone; the rest stays where it lies (value, control bucket). Timer like a new round
+ * (auto-start "New round", B-130). No round statistics: Planning Poker writes them for rounds with cards, closing an
+ * item writes none. Team row locked first. magic_rev + 1, notifies the team after the commit. 409 wrong_game_mode in
+ * planning poker. Returns ['closed' => number of items closed].
  */
-function core_magic_finish(mysqli $link, array $actor, bool $write): array
+function core_magic_new_round(mysqli $link, array $actor, bool $close): array
 {
     $t = (string)$actor['team_id'];
-    $uid = (string)($actor['uid'] ?? '');
-    $result = db_transaction($link, function () use ($link, $t, $uid, $write): array {
+    $result = db_transaction($link, function () use ($link, $t, $close): array {
         $catalog = card_catalog();
         $team = lock_team_deck($link, $t, $catalog);
         if ($team === null) throw new ApiError(403, 'not_a_member');
         $settings = magic_settings($link, $t);
         if ($settings['game_mode'] !== GAME_MODE_MAGIC) throw magic_wrong_mode(GAME_MODE_POKER);
-        $written = [];
-        if ($write) {
-            $sql = $link->prepare("select m.item_id, m.bucket_key, m.strokes, i.ext_id, i.heading
-                                     from pok_magic_places_tbl m
-                                     join pok_topic_items_tbl i on i.id = m.item_id and i.team_id = m.team_id
-                                                               and i.status = 'open'
-                                    where m.team_id = ? and m.bucket_key is not null
+        $closed = 0;
+        if ($close) {
+            $sql = $link->prepare("select i.id, i.result_card_key as value, i.needs_talk, m.bucket_key, ifnull(m.strokes, 0) as strokes
+                                     from pok_topic_items_tbl i
+                                     left join pok_magic_places_tbl m on m.item_id = i.id and m.team_id = i.team_id
+                                    where i.team_id = ? and i.status = 'open' and i.result_auto = 0
+                                      and i.result_card_key is not null
                                     order by i.position, i.id");
             $sql->bind_param('s', $t);
             $sql->execute();
             $rows = $sql->get_result()->fetch_all(MYSQLI_ASSOC);
             $sql->close();
-            $keys = array_values(array_unique(array_map(fn($r) => (string)$r['bucket_key'], $rows)));
+            $keys = array_values(array_unique(array_map(fn($r) => (string)$r['value'], $rows)));
             $infos = card_result_infos($link, $t, $keys, $catalog);
-            $texts = item_card_texts($link, $t, $keys, $catalog);
             foreach ($rows as $row) {
-                $key = (string)$row['bucket_key'];
-                if (!in_array($key, $team['deck']['cards'], true) || !card_can_be_chosen($infos[$key] ?? null)) continue;
-                $id = (int)$row['item_id'];
-                $talk = magic_is_locked((int)$row['strokes'], $settings['stroke_limit']) ? 1 : 0;
-                finish_topic_item($link, $t, $id, $key, 0);
-                set_topic_item_needs_talk($link, $t, $id, $talk);
-                $written[] = ['item_id' => $id, 'key' => $row['ext_id'], 'title' => $row['heading'], 'card_key' => $key,
-                              'value' => $texts[$key][0] ?? $key, 'needs_talk' => $talk === 1];
+                $value = (string)$row['value'];
+                if (magic_bucket_of($value, $row['bucket_key'], $team['deck']) === null) continue; // not on the scale
+                if ((int)$row['needs_talk'] === 1 || magic_is_locked((int)$row['strokes'], $settings['stroke_limit'])) continue;
+                if (!card_can_be_chosen($infos[$value] ?? null)) continue;
+                finish_topic_item($link, $t, (int)$row['id'], $value, 0); // also drops its place and needs_talk
+                $closed++;
             }
         }
-        magic_clear_places($link, $t);
-        // step 4: the result for every board (magic_state() last_result); who finished only in the mode with names
-        $by_mkey = null;
-        if ($settings['anonymous_mode'] !== 1) {
-            $sql = $link->prepare("select mkey from pok_players_tbl where team_id = ? and id = ?");
-            $sql->bind_param('ss', $t, $uid);
-            $sql->execute();
-            $me = $sql->get_result()->fetch_row();
-            $sql->close();
-            if ($me !== null) $by_mkey = (int)$me[0];
-        }
-        magic_store_last_result($link, $t, ['by_mkey' => $by_mkey, 'write' => $write ? 1 : 0, 'written' => $written,
-                                            'at' => time()]);
+        $sql = $link->prepare("update pok_magic_places_tbl set strokes = 0 where team_id = ? and strokes <> 0");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $sql->close();
+        magic_clear_expired_holds($link, $t);
+        clear_team_needs_talk($link, $t);
         bump_magic_rev($link, $t);
         restart_timer_for_auto_modes($link, $t, [TIMER_AUTO_NEW_ROUND]);
-        return ['written' => $written];
+        return ['closed' => $closed];
     });
     notify_team($t);
     return $result;
@@ -467,7 +460,7 @@ function core_magic_finish(mysqli $link, array $actor, bool $write): array
 /*
  * The game settings of core_team_settings_patch() (lib_core_team.php), in its transaction with the team row locked:
  * $mode ('poker'|'magic', null = unchanged), $limit (array_key_exists: int 1..MAGIC_STROKE_LIMIT_MAX or null = no
- * limit). Magic -> poker only while no open item lies in a bucket (409 magic_unfinished: finish the round first);
+ * limit). Any change of the mode is allowed (the values are in the items);
  * changing the mode clears the places, poker -> magic also takes the cards back (a new round, like a deck change).
  * Returns whether anything changed (magic_rev + 1 then).
  */
@@ -493,23 +486,10 @@ function magic_settings_patch_inner(mysqli $link, string $t, ?string $mode, bool
     $settings = magic_settings($link, $t);
     $changed = false;
     if ($mode !== null && $mode !== $settings['game_mode']) {
-        if ($mode === GAME_MODE_POKER) {
-            $sql = $link->prepare("select count(1) from pok_magic_places_tbl m
-                                     join pok_topic_items_tbl i on i.id = m.item_id and i.team_id = m.team_id
-                                                               and i.status = 'open'
-                                    where m.team_id = ? and m.bucket_key is not null");
-            $sql->bind_param('s', $t);
-            $sql->execute();
-            $placed = (int)$sql->get_result()->fetch_row()[0];
-            $sql->close();
-            if ($placed > 0) {
-                throw new ApiError(409, 'magic_unfinished', null, 'Items lie on the table: finish the round first.');
-            }
-        } elseif (team_has_cards_down($link, $t)) {
-            start_new_round($link, $t);
-        }
+        // new round model (Andreas 2026-12-02): never refused - the values are in the items already; strokes and
+        // control buckets go with the places
+        if ($mode === GAME_MODE_MAGIC && team_has_cards_down($link, $t)) start_new_round($link, $t, true); // keeps a chosen value
         magic_clear_places($link, $t);
-        magic_store_last_result($link, $t, null);
         $sql = $link->prepare("update pok_teams_tbl set game_mode = ? where id = ?");
         $sql->bind_param('ss', $mode, $t);
         $sql->execute();

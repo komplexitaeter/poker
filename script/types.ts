@@ -166,20 +166,14 @@ export interface MagicStateJsonType {
     game_mode: 'poker' | 'magic';
     magic_rev: number;
     stroke_limit: number | null;
-    places: MagicPlace[];        // only items moved in the running round; every other open item: edge, 0 strokes
-    last_result: MagicResult | null; // B-169 step 4: the last "Finish round", until the first drop of the next round
-}
-
-interface MagicResult {
-    by: { mkey: string; name: string } | null; // who finished; null in anonymous mode or if the person is gone
-    write: boolean;              // the values were written to the items
-    written: { item_id: number; key: string | null; title: string; card_key: string; value: string; needs_talk: boolean }[];
-    at: string;                  // ISO 8601 UTC
+    places: MagicPlace[];        // open items with a bucket, value, strokes or hold; every other open item: edge, 0 strokes
 }
 
 interface MagicPlace {
     item_id: number;
-    bucket: string | null;       // card key of the bucket, null = back at the edge (strokes stay)
+    bucket: string | null;       // card key of the bucket, null = the edge (B-169 new round model: from the value)
+    value: string | null;        // the item's value (chosen result_card_key), written by every drop; null = none
+    value_text: string | null;   // its text as on the card (also a value of another set: tag at the edge); key if unknown
     strokes: number;
     locked: boolean;             // strokes reached the limit: "needs a talk"
     rank: number | null;         // 1.. order within the bucket, null at the edge (backlog order there)

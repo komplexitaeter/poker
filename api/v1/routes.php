@@ -288,11 +288,16 @@ return [
         'tag' => 'Team',
         'summary' => 'Start a new round',
         'description' => 'Takes all cards back and starts over (the board button "New round"). A revealed result is '
-            . 'kept for the active item.',
+            . 'kept for the active item. Magic Estimation (B-169): strokes back to 0, "needs a talk" marks removed; '
+            . 'with close the items with a clear value (in a value bucket, no talk needed) are closed with it.',
         'auth' => 'member',
         'public' => false,
         'mcp' => ['tool' => 'round', 'action' => 'new_round'],
-        'params' => [],
+        'params' => [
+            'close' => ['in' => 'body', 'type' => 'boolean', 'default' => false,
+                        'description' => 'Magic Estimation only: also close the items with a clear value. Ask the '
+                            . 'user first.'],
+        ],
         'handler' => 'v1_round_new',
         'responses' => [200 => ['description' => 'New round started']],
         'errors' => [],

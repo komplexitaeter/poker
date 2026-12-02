@@ -241,7 +241,6 @@ function topic_core_call(callable $core): array
             'no_single_result' => 'perspectives',   // B-151: core_item_result_set(), core_item_next()
             'invalid_card' => 'card',
             'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
-            'magic_unfinished' => 'magic_unfinished',   // B-169: update_team.php game_mode=poker with items on the table
             'magic_unavailable' => 'magic_unavailable', // B-169: the magic schema is missing (half applied DDL)
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
@@ -424,7 +423,7 @@ function finish_topic_item($link, string $t, int $id, ?string $card_key, int $au
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'done', done_date = current_timestamp, position = 0
                                         ,result_card_key = ?, result_auto = ?
-                                   where id = ? and team_id = ?",
+                                   where id = ? and team_id = ? and status = 'open'",
                       'siis', $card_key, $auto, $id, $t);
 }
 
@@ -433,6 +432,13 @@ function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): 
 {
     topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = ? where id = ? and team_id = ?",
                       'iis', $needs_talk, $id, $t);
+}
+
+/* B-169: "New round" of magic estimation: no open item of team $t needs a talk any more */
+function clear_team_needs_talk($link, string $t): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0
+                                   where team_id = ? and status = 'open' and needs_talk <> 0", 's', $t);
 }
 
 /* B-169: needs_talk back to 0 (reopened item, finished in planning poker); missing column: nothing */
@@ -627,8 +633,10 @@ function revealed_distribution($link, string $t, ?int $kept_round = null): ?arra
  * active item before the cards go up: distribution, rounds_cnt + 1, last_round_date, a chosen result is reset (the
  * next round proposes again). Caller holds the team row lock. Nothing without an active item or a revealed round,
  * and nothing if the round started before the item became active (S1d, round_topic_item()).
+ * B-169: with $keep_chosen (switch to Magic Estimation) a chosen result (result_auto 0) stays - nothing the team
+ * decided gets lost by switching; the round is recorded all the same.
  */
-function record_round_on_active_item($link, string $t, ?int $kept_round = null): void
+function record_round_on_active_item($link, string $t, ?int $kept_round = null, bool $keep_chosen = false): void
 {
     $distribution = revealed_distribution($link, $t, $kept_round); // B-163: $kept_round, see revealed_distribution()
     if ($distribution === null) return;
@@ -636,12 +644,14 @@ function record_round_on_active_item($link, string $t, ?int $kept_round = null):
     if ($active === null) return;
     $json = json_encode($distribution);
     if (!is_string($json) || strlen($json) > TOPIC_DISTRIBUTION_MAX_BYTES) $json = null; // never "Data too long"; rounds still count
+    $keep = $keep_chosen ? 1 : 0;
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set distribution = ?, rounds_cnt = least(rounds_cnt + 1, 65535)
                                         ,last_round_date = current_timestamp
-                                        ,result_card_key = null, result_auto = 1
+                                        ,result_card_key = if(? and result_auto = 0, result_card_key, null)
+                                        ,result_auto = if(? and result_auto = 0, 0, 1)
                                    where id = ? and team_id = ?",
-                      'sis', $json, $active, $t);
+                      'siiis', $json, $keep, $keep, $active, $t);
 }
 
 /*

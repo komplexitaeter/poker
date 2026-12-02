@@ -169,7 +169,7 @@ function core_team_note_set(mysqli $link, array $actor, string $note): array
  * passes it - MCP board_settings has no such parameter, so an AI seat can neither switch it on nor off). The caller
  * checks the values. B-169: game_mode ('poker' | 'magic') and magic_stroke_limit (array_key_exists: int 1..99 or null
  * = no limit), see magic_settings_patch_locked() (lib_magic.php): magic -> poker only without items on the table
- * (409 magic_unfinished); only the board's update_team.php passes them for now (MCP: step 6).
+ * (new round model: never refused); only the board's update_team.php passes them for now.
  * anonymous and show_card_changes belong to a round: while no player has a card down they apply at once, otherwise
  * from the next round (start_new_round() copies them). Switched off, show_card_changes also clears an original card
  * left from an "on" phase of the same round (B-115). One transaction, the team row locked first (then players, B-155).
