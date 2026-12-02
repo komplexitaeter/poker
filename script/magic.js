@@ -104,7 +104,7 @@ function magicTeamParam() {
 
 /* ---------------------------------------------------------------- the game in "Board settings" (tab "Game") */
 
-/* the tab "Game" (Andreas): on top Planning Poker | Magic Estimation, below only the options of that game - poker:
+/* the tab "Game" (Andreas): on top Poker | Magic Estimation, below only the options of that game - poker:
  * names on revealed cards, sort order, average and median, changed cards; magic: the names at the meeples (the same
  * stored setting) and the strokes per item. */
 function updateGameConfig(json) {
@@ -123,12 +123,19 @@ function updateGameConfig(json) {
     const strokes = document.getElementById('cet_strokes');
     if (strokes !== null && strokes.hidden !== !magic) strokes.hidden = !magic;
     const limit = json.magic_stroke_limit;
-    checkRadio('cet_strokes', limit === null || limit === undefined ? '' : String(limit));
+    const preset = limit === null || limit === undefined ? '' : limit === 3 || limit === 5 ? String(limit) : 'other';
+    // "Other" chosen but no number saved yet: it stays (the field waits for the number)
+    if (!gMagicStrokesOther) checkRadio('cet_strokes', preset);
+    const row = document.getElementById('cet_strokes_n_row');
+    const field = document.getElementById('cet_strokes_n');
+    const showField = preset === 'other' || gMagicStrokesOther;
+    if (row !== null && row.hidden !== !showField) row.hidden = !showField;
+    if (field !== null && document.activeElement !== field && preset === 'other' && field.value !== String(limit)) field.value = String(limit);
     const label = document.getElementById('cet_anonymous_label');
     const name = magic ? 'Anonymous' : 'Names on revealed cards';
     if (label !== null && label.textContent !== name) label.textContent = name;
     // the same stored setting, in the words of each game (Andreas): 0 = names shown, 1 = anonymous
-    [['0', 'Show who moves items', 'Show names'], ['1', 'Hide names', 'Anonymous']].forEach(([value, magicText, pokerText]) => {
+    [['0', 'Show names', 'Show names'], ['1', 'Hide names', 'Anonymous']].forEach(([value, magicText, pokerText]) => {
         const span = document.querySelector('input[name="cet_anonymous"][value="' + value + '"] + span');
         const want = magic ? magicText : pokerText;
         if (span !== null && span.textContent !== want) span.textContent = want;
@@ -139,10 +146,18 @@ function updateGameConfig(json) {
     }
 }
 
-/* the game of the team. Magic -> poker while items lie on the table: 409 magic_unfinished, a hint at the switch */
+/* the game of the team. The switch does not move on the click: it follows the board state after the write (no flicker
+ * when the server refuses). Magic -> poker while items lie on the table: the hint at once (also for 409 magic_unfinished) */
 function changeGameMode(mode) {
     const game = mode === 'magic' ? 'magic' : 'poker';
+    const current = gLastJson !== null && gLastJson.game_mode === 'magic' ? 'magic' : 'poker';
+    checkRadio('cet_game', current); // back at once, before the next frame: the board state switches it
     const error = document.getElementById('cet_game_error');
+    if (game === current) return;
+    if (game === 'poker' && magicHasPlaced()) {
+        if (error !== null) error.hidden = false;
+        return;
+    }
     if (error !== null) error.hidden = true;
     apiWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&game_mode=' + game).then(response => {
         if (response !== null && response.ok) return;
@@ -160,10 +175,47 @@ function changeGameMode(mode) {
     });
 }
 
-/* the strokes per item at which an item stops ('' = no limit) */
+/* an item lies in a bucket of the scale (own drops not yet in the state included) */
+function magicHasPlaced() {
+    const places = gMagic.state !== null && Array.isArray(gMagic.state.places) ? gMagic.state.places : [];
+    if (places.some(place => place.bucket !== null && place.bucket !== MAGIC_EDGE)) return true;
+    return Array.from(gMagic.pending.values()).some(entry => entry.bucket !== MAGIC_EDGE);
+}
+
+let gMagicStrokesOther = false; // "Other" chosen, the number not saved yet
+
+/* the strokes per item at which an item stops ('' = no limit, 'other': the own number from the field, 1..99) */
 function changeStrokeLimit(value) {
+    if (value === 'other') {
+        gMagicStrokesOther = true;
+        const row = document.getElementById('cet_strokes_n_row');
+        const field = document.getElementById('cet_strokes_n');
+        if (row !== null) row.hidden = false;
+        if (field !== null) {
+            if (field.value === '') field.value = gLastJson !== null && gLastJson.magic_stroke_limit ? String(gLastJson.magic_stroke_limit) : '4';
+            field.focus();
+            field.select();
+        }
+        return;
+    }
+    gMagicStrokesOther = false;
     const limit = value === '' ? '' : String(Number(value));
     settingWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&magic_stroke_limit=' + encodeURIComponent(limit));
+}
+
+/* the own number: saved on Enter or when the field is left, 1..99 (else the field shows the saved one again) */
+function saveStrokeNumber() {
+    const field = document.getElementById('cet_strokes_n');
+    if (field === null) return;
+    const n = Number(field.value);
+    if (!Number.isInteger(n) || n < 1 || n > 99) {
+        const saved = gLastJson !== null ? gLastJson.magic_stroke_limit : null;
+        field.value = saved ? String(saved) : '';
+        return;
+    }
+    gMagicStrokesOther = false;
+    if (gLastJson !== null && gLastJson.magic_stroke_limit === n) return;
+    settingWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&magic_stroke_limit=' + n);
 }
 
 /* ---------------------------------------------------------------- the data */
@@ -1449,6 +1501,15 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();
     });
+    const strokesField = document.getElementById('cet_strokes_n');
+    if (strokesField !== null) {
+        strokesField.addEventListener('change', saveStrokeNumber);
+        strokesField.addEventListener('keydown', event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            saveStrokeNumber();
+        });
+    }
     const dialog = document.getElementById('magic_finish');
     if (dialog !== null) {
         dialog.querySelectorAll('[data-write]').forEach(button => {

@@ -8355,3 +8355,13 @@ html.pk-magic { overflow-x: clip; }
     .magic-side .mg-wide-only { display: none; }
     .magic-side { gap: var(--space-2); }
 }
+
+/* B-169 (Andreas): the Beta badge at "Magic Estimation" looks like the one of the AI dialog (pink pill), floating over
+ * the top right corner of its segment, not taking room in it and not taking the segment's state */
+.seg label .seg-beta { position: absolute; top: -10px; right: -4px; z-index: 1; margin: 0; padding: 0 6px; font-size: 10px; line-height: 1.5;
+    background: var(--bg-3); pointer-events: none; }
+#cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
+/* "Maximum moves per item": an own number with "Other" */
+.strokes-n { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; font-size: var(--fs-s); color: var(--muted); }
+.strokes-n[hidden] { display: none; }
+.strokes-n input { width: 5em; }
