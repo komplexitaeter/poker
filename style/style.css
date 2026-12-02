@@ -7780,10 +7780,9 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .mg-bucket.crowded .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mg-bucket.crowded .mg-need { flex-basis: 100%; }
 .mg-bucket.crowded .mg-drop { gap: 4px; }
-.mg-bucket.scrolls .mg-drop { scroll-snap-type: y proximity; scroll-padding: 6px 0;
+.mg-bucket.scrolls .mg-drop {
     -webkit-mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent);
     mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
-.mg-bucket.scrolls .mg-drop > .mg-item { scroll-snap-align: start; }
 /* "more below": the count gets the accent ring */
 .mg-bucket.scrolls .mg-cnt { border-color: var(--line-strong); color: var(--text); }
 .magic.mg-observer .mg-item { cursor: default; }
@@ -8130,9 +8129,11 @@ html.pk-magic { overflow-x: clip; }
     opacity: 0;
     pointer-events: none;
 }
-.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; }
+.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; pointer-events: auto; }
+/* the open frame is part of the meeple's hover area (a pseudo-element belongs to its element): on the way from the
+ * meeple down to the circles the pointer never leaves it, so the circles stay (Andreas: "the hover closes before") */
 @media (hover: none), (pointer: coarse) {
-    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; }
+    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; pointer-events: none; }
 }
 /* the open one lies over its neighbours (rows wrap on phones) */
 .magic .mg-people .mg-who:is(:hover, .is-open, :has(:focus-visible)) { z-index: 2; }
@@ -8207,3 +8208,92 @@ html.pk-magic { overflow-x: clip; }
     .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop) { scroll-snap-type: none; }
     .magic .mg-scale > .mg-bucket { scroll-snap-align: none; }
 }
+
+/* ---------- Magic estimation V5: lanes (B-169, Andreas 2026-12-02; Fred from Mockup V5, Delia polishes) ----------
+ * #magic.mg-view-lanes (default, magic.js MAGIC_VIEW): every value a lane, the smallest on top; a lane is as high as
+ * its small card (the count as a badge on it), its heading and description beside it, the items side by side (a full
+ * lane gets a second line). The part below the switch (.mg-scale-wrap) scrolls up and down, chips tell the lanes
+ * above / below (.mg-vs-more). The control cards are lanes too, below a line. The edge is a column on the left again.
+ * #magic.mg-view-columns: the row of columns with the strip above it, as before. Phones: unchanged (the list). */
+.mg-vs { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.mg-vs-more { display: none; }
+.mg-view { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-l); overflow: hidden; }
+.mg-view button { display: grid; place-items: center; background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 8px; cursor: pointer; color: var(--muted); }
+.mg-view button:last-child { border-right: 0; }
+.mg-view button[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.mg-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mg-view .i { width: 16px; height: 16px; }
+@media (min-width: 800px) {
+    .magic .mg-field > .mg-vs { flex: 1; }
+    .magic .mg-vs > .mg-scale-wrap { flex: 1; min-height: 0; }
+    .magic .mg-controls { border-top: 1px dashed var(--line-strong); padding-top: 6px; } /* no heading: a line sets them apart */
+
+    /* the edge as a column on the left (lanes) */
+    .magic.mg-view-lanes .mg-field { display: grid; grid-template-columns: var(--mg-rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+    .magic.mg-view-lanes .mg-rail { padding: 8px; gap: 6px; min-height: 0; }
+    .magic.mg-view-lanes .mg-rail > .mg-hs { display: flex; flex: 1; min-height: 0; }
+    .magic.mg-view-lanes .mg-rail .mg-drop { flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; padding: 4px 4px 16px; }
+    .magic.mg-view-lanes .mg-rail .mg-item { width: auto; }
+    .magic.mg-view-lanes .mg-rail .mg-pile { display: block; width: auto; margin: 4px 10px 14px 0; }
+    .magic.mg-view-lanes .mg-rail .mg-pile-n { right: -8px; bottom: -12px; }
+    .magic.mg-view-lanes .mg-hs-arrow { display: none !important; }
+    .magic.mg-view-lanes .mg-hs::before, .magic.mg-view-lanes .mg-hs::after { display: none; }
+
+    /* the lanes, scrolling up and down */
+    .magic.mg-view-lanes .mg-scale-wrap { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; }
+    .magic.mg-view-lanes .mg-scale-wrap > .mg-hs, .magic.mg-view-lanes .mg-controls > .mg-hs { display: block; flex: none; }
+    .magic.mg-view-lanes .mg-scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; height: auto; grid-template-rows: none; }
+    .magic.mg-view-lanes .mg-scale > .mg-bucket, .magic.mg-view-lanes .mg-ctrl-row > .mg-bucket {
+        display: grid; grid-row: auto; grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh drop";
+        flex: none; min-height: 0; min-width: 0; border-radius: 8px; container-type: normal; }
+    .magic.mg-view-lanes .mg-scale:has(.mg-bt) > .mg-bucket { grid-template-columns: auto 170px minmax(0, 1fr); grid-template-areas: "bh bt drop"; }
+    .magic.mg-view-lanes .mg-bucket > :is(.mg-bh, .mg-bt, .mg-drop) { container-type: normal; }
+    .magic.mg-view-lanes .mg-bucket .mg-bh { grid-area: bh; position: relative; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+        justify-content: flex-start; gap: 6px; width: auto; padding: 4px 6px; border-bottom: 0; border-right: 1px dashed var(--line); }
+    .magic.mg-view-lanes .mg-scale:has(.mg-bt) .mg-bh { border-right: 0; padding-right: 2px; }
+    .magic.mg-view-lanes .mg-bucket .mg-mc { width: 32px; height: 44px; }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt { position: absolute; left: 28px; bottom: 4px; margin: 0; min-width: 18px; padding: 0 4px; font-size: 10px; line-height: 14px;
+        background: var(--bg-2); border-color: var(--line-strong); }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt { grid-area: bt; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 3px 8px;
+        border-bottom: 0; border-right: 1px dashed var(--line); min-width: 0; }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt b { display: block; -webkit-line-clamp: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; font-size: var(--fs-xs); }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; min-height: 0; font-size: 11px; line-height: 1.25; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop { grid-area: drop; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 4px;
+        padding: 4px; overflow: visible; max-height: none; min-width: 0; min-height: 52px; -webkit-mask: none; mask: none; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-item { width: 180px; height: 44px; box-sizing: border-box; padding: 3px 8px; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-t { -webkit-line-clamp: 1; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-need { margin: 0; padding: 0; border: 0; position: absolute; right: 6px; top: 4px; font-size: 0; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-need .i { width: 12px; height: 12px; }
+    .magic.mg-view-lanes .mg-bucket.target { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+    /* the control cards: lanes below the line */
+    .magic.mg-view-lanes .mg-controls { max-height: none; flex: none; }
+    .magic.mg-view-lanes .mg-ctrl-row { display: flex; flex-direction: column; gap: 6px; height: auto; overflow: visible; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { min-width: calc(32px + 170px); grid-template-columns: none; padding: 4px 8px 4px 6px; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-mc { grid-row: auto; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { display: block; align-self: center; margin-left: 4px; font-size: var(--fs-xs); color: var(--text); }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-drop { max-height: none; overflow: visible; }
+
+    /* the chips "▴ 2 above" / "▾ 3 below" */
+    .magic.mg-view-lanes .mg-vs-more { display: block; position: absolute; left: 50%; translate: -50% 0; z-index: 6; padding: 2px 10px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; box-shadow: var(--tray-shadow); }
+    .magic.mg-view-lanes .mg-vs-more[hidden] { display: none; }
+    .magic.mg-view-lanes .mg-vs-more.top { top: 34px; }
+    .magic.mg-view-lanes .mg-vs-more.bottom { bottom: 6px; }
+}
+/* ---------- Magic estimation: items in the control buckets (Delia, Andreas 2026-12-02) ----------
+ * The control row is low and its buckets narrow: an item there is always one compact line inside its bucket – key and
+ * title side by side (the title cut with "…"), "needs a talk" only as the lock, the strokes small at the end. The drop
+ * area is a list that scrolls when more items lie there; nothing reaches into the next bucket (min-width: 0 – a flex
+ * item is at least as wide as its text otherwise). */
+.magic .mg-bucket.ctrl .mg-drop { flex-direction: column; flex-wrap: nowrap; align-content: normal; gap: 4px; overflow-x: hidden; overflow-y: auto; }
+.magic .mg-bucket.ctrl .mg-drop .mg-item { flex: none; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 2px 6px;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.magic .mg-bucket.ctrl .mg-item .mg-k { flex: none; min-width: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-need { flex: none; order: 3; margin: 0; padding: 0; border: 0; font-size: 0; gap: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-need .i { width: 12px; height: 12px; }
+.magic .mg-bucket.ctrl.crowded .mg-item:has(.mg-tally) { padding-right: 6px; }
+.magic .mg-bucket.ctrl.crowded .mg-k .mg-tally { position: static; translate: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-tally { display: none; } /* the lock says enough here; the title keeps the room */
+@media (min-width: 800px) { .magic .mg-bucket.ctrl .mg-bh { width: 112px; } } /* the head a bit narrower: more room for the items */
