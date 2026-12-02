@@ -123,14 +123,11 @@ function updateGameConfig(json) {
     const strokes = document.getElementById('cet_strokes');
     if (strokes !== null && strokes.hidden !== !magic) strokes.hidden = !magic;
     const limit = json.magic_stroke_limit;
-    const preset = limit === null || limit === undefined ? '' : limit === 3 || limit === 5 ? String(limit) : 'other';
-    // "Other" chosen but no number saved yet: it stays (the field waits for the number)
-    if (!gMagicStrokesOther) checkRadio('cet_strokes', preset);
-    const row = document.getElementById('cet_strokes_n_row');
-    const field = document.getElementById('cet_strokes_n');
-    const showField = preset === 'other' || gMagicStrokesOther;
-    if (row !== null && row.hidden !== !showField) row.hidden = !showField;
-    if (field !== null && document.activeElement !== field && preset === 'other' && field.value !== String(limit)) field.value = String(limit);
+    const preset = limit === null || limit === undefined ? '' : limit === 3 || limit === 5 ? String(limit) : null;
+    // an own number: no preset checked, the field "Other:" shows it marked (like the timebox)
+    if (preset !== null) checkRadio('cet_strokes', preset);
+    else document.querySelectorAll('input[name="cet_strokes"]').forEach(radio => { radio.checked = false; });
+    syncStrokeField(false);
     const label = document.getElementById('cet_anonymous_label');
     const name = magic ? 'Anonymous' : 'Names on revealed cards';
     if (label !== null && label.textContent !== name) label.textContent = name;
@@ -182,38 +179,36 @@ function magicHasPlaced() {
     return Array.from(gMagic.pending.values()).some(entry => entry.bucket !== MAGIC_EDGE);
 }
 
-let gMagicStrokesOther = false; // "Other" chosen, the number not saved yet
-
-/* the strokes per item at which an item stops ('' = no limit, 'other': the own number from the field, 1..99) */
+/* the strokes per item at which an item stops ('' = no limit, '3', '5'; an own number comes from the field "Other:") */
 function changeStrokeLimit(value) {
-    if (value === 'other') {
-        gMagicStrokesOther = true;
-        const row = document.getElementById('cet_strokes_n_row');
-        const field = document.getElementById('cet_strokes_n');
-        if (row !== null) row.hidden = false;
-        if (field !== null) {
-            if (field.value === '') field.value = gLastJson !== null && gLastJson.magic_stroke_limit ? String(gLastJson.magic_stroke_limit) : '4';
-            field.focus();
-            field.select();
-        }
-        return;
-    }
-    gMagicStrokesOther = false;
     const limit = value === '' ? '' : String(Number(value));
     settingWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&magic_stroke_limit=' + encodeURIComponent(limit));
 }
 
-/* the own number: saved on Enter or when the field is left, 1..99 (else the field shows the saved one again) */
+/* the field "Other:" follows the saved limit: an own number (not 3 or 5) stands in it, marked; else it is empty.
+ * While typing it is left alone, unless force (Escape, leaving the field) */
+function syncStrokeField(force) {
+    const field = document.getElementById('cet_strokes_n');
+    const row = document.getElementById('cet_strokes_other');
+    if (field === null || row === null) return;
+    const limit = gLastJson !== null ? gLastJson.magic_stroke_limit : null;
+    const own = Number.isInteger(limit) && limit !== 3 && limit !== 5;
+    if (row.dataset.set !== String(own)) row.dataset.set = String(own);
+    if (!force && document.activeElement === field) return;
+    const want = own ? String(limit) : '';
+    if (field.value !== want) field.value = want;
+}
+
+/* the own number: saved on Enter or when the field is left, 1..99; anything else (also empty) shows the saved state again */
 function saveStrokeNumber() {
     const field = document.getElementById('cet_strokes_n');
     if (field === null) return;
-    const n = Number(field.value);
-    if (!Number.isInteger(n) || n < 1 || n > 99) {
-        const saved = gLastJson !== null ? gLastJson.magic_stroke_limit : null;
-        field.value = saved ? String(saved) : '';
+    const value = field.value.trim();
+    const n = Number(value);
+    if (value === '' || !Number.isInteger(n) || n < 1 || n > 99) {
+        syncStrokeField(true);
         return;
     }
-    gMagicStrokesOther = false;
     if (gLastJson !== null && gLastJson.magic_stroke_limit === n) return;
     settingWrite('./api/update_team.php?t=' + encodeURIComponent(t) + '&magic_stroke_limit=' + n);
 }
@@ -1503,11 +1498,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const strokesField = document.getElementById('cet_strokes_n');
     if (strokesField !== null) {
-        strokesField.addEventListener('change', saveStrokeNumber);
+        strokesField.addEventListener('blur', saveStrokeNumber);
         strokesField.addEventListener('keydown', event => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            saveStrokeNumber();
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                saveStrokeNumber();
+                strokesField.blur();
+            } else if (event.key === 'Escape') { // drop the input; preventDefault keeps the menu open
+                event.preventDefault();
+                syncStrokeField(true);
+                strokesField.blur();
+            }
         });
     }
     const dialog = document.getElementById('magic_finish');

@@ -8365,6 +8365,3 @@ html.pk-magic { overflow-x: clip; }
     background: var(--bg-3); pointer-events: none; }
 #cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
 /* "Maximum moves per item": an own number with "Other" */
-.strokes-n { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; font-size: var(--fs-s); color: var(--muted); }
-.strokes-n[hidden] { display: none; }
-.strokes-n input { width: 5em; }
