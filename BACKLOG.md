@@ -711,6 +711,12 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-170 Poker: Spiel mit offenen Karten
+Status: Idee (Andreas, 2026-12-02), nicht priorisiert. Option für Poker, bei der jede Karte schon vor dem Aufdecken
+für alle sichtbar liegt („ich sehe das so wie diese Karte“). Entstanden aus der Frage, ob man in Magic Estimation
+Männchen auf Wert-Buckets ziehen können soll – das wäre eher Poker mit offenen Karten. Offen: Name, wo einstellbar
+(Tab „Game“?), Zusammenspiel mit „Anonymous“ und Statistik.
+
 ### B-169 Magic Estimation (Silent Estimation)
 Status: refined (Andreas, 2026-12-01), Umsetzung nach Plan unten. Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
 Skala von **Buckets** auf dem Tisch, alle ungeschätzten Items am Rand. Alle ziehen Items gleichzeitig vom Rand in einen
@@ -802,6 +808,13 @@ Knopf „New round“** (oben rechts über dem Schalter Lanes | Columns): setzt 
 talk“ weg; ein Dialog fragt, was mit den eindeutig geschätzten Items passiert (in Wert-Buckets, nicht „needs a talk“):
 „Close“ oder „Keep open“ (Cancel bricht ab). Geschlossene verschwinden vom Board, die übrigen bleiben liegen.
 Keine Ergebnisliste nach der Runde mehr.
+Fremde Werte (Andreas, 2026-12-02): Ein offenes Item mit einem Wert, den das aktuelle Set nicht als Wertkarte hat,
+liegt im Backlog, behält den Wert (kleine graue Karte am Item, „Earlier estimate: 13 (not in this card set)“) und wird
+von „New round“ nie mit abgeschlossen; erst Verschieben überschreibt ihn. Dialogtext: „You're starting a new round.
+What should happen to the N estimated items?“ – „Finish N items“ / „Keep on board“ / „Cancel“ (Rita: „Close“ liest
+sich wie „Dialog schließen“; kein Satz zum Zurücksetzen der Sperren, das erwartet man bei „New round“).
+Später, nach echten Tests (Andreas, 2026-12-02): Männchen auf Kontrollkarten ziehen („ich will eine Pause“, „ich habe
+eine Frage“) statt dort Items abzulegen – vorerst nicht, Komplexität raus.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
