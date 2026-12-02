@@ -839,7 +839,7 @@ test('an item with a value the deck does not have: at the edge with a muted tag,
   const { alice, url, t } = await setup(browser, 'Magic Old Value');
   // the deck without 13; TIX-3 was estimated 13 before (e.g. with another deck)
   await setTeamDeck(alice, url, 'fib-classic', ['one0001', 'two0001', 'three01', 'five001', 'eight01', 'twnty01']);
-  sql(`update pok_topic_items_tbl set result_card_key = 'thrtn01' where team_id = '${t}' and ext_id = 'TIX-3'`);
+  sql(`update pok_topic_items_tbl set result_card_key = 'thrtn01', result_auto = 0 where team_id = '${t}' and ext_id = 'TIX-3'`);
   sql(`update pok_teams_tbl set topics_rev = topics_rev + 1 where id = '${t}'`);
   magicMode(t);
   await alice.reload();
