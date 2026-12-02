@@ -45,6 +45,10 @@ function initializeWSConnection(teamId) {
         if (conn !== gConn) return;
         gWsLastMsgAt = Date.now(); // 'hb', 'pull': the connection is alive
         if (typeof e.data !== 'string') return;
+        if (e.data.startsWith('drag:')) { // B-169: someone moves an item on the Magic Estimation table (display only)
+            if (typeof magicOnDrag === 'function') magicOnDrag(e.data);
+            return;
+        }
         if (e.data.startsWith('react:')) { // B-110: a reaction (never a pull, even if it contained the word)
             const m = REACT_MSG.exec(e.data); // hidden tab: dropped in onReaction (B-133: a nudge for me still rings)
             if (m !== null) onReaction(m[1], m[2], m[3]);

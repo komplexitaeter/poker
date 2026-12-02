@@ -8442,3 +8442,13 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 /* B-169: more than ten moves: one bundle and "×N" (magicTally) */
 .mg-tally text { stroke: none; fill: var(--muted); font: 10px var(--font); font-variant-numeric: tabular-nums; }
 .mg-tally.near text, .mg-item.maxed .mg-tally text { fill: var(--warn); }
+/* B-169 step 5: someone else moves an item - a see-through copy glides there, with their meeple (none if anonymous) */
+.mg-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-toast); pointer-events: none; will-change: transform;
+    display: flex; align-items: flex-start; gap: 4px; opacity: .6; transition: opacity .15s; }
+.mg-ghost.out { opacity: 0; }
+.mg-ghost .mg-item { flex: 1 1 auto; min-width: 0; border-style: dashed; border-color: var(--mg-pc, var(--line-strong)); background: var(--bg-2); box-shadow: var(--tray-shadow); }
+.mg-ghost-who { flex: none; display: flex; flex-direction: column; align-items: center; margin-top: -10px; }
+.mg-ghost-who .mg-mp { width: 26px; height: 26px; fill: var(--mg-pc, var(--muted)); stroke: #15171c; stroke-width: 1.1; stroke-linejoin: round; }
+.mg-ghost-name { max-width: 10ch; font-size: var(--fs-xs); line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.mg-ghost-name:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .mg-ghost { transition: none; } }
