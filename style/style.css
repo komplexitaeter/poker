@@ -8129,9 +8129,11 @@ html.pk-magic { overflow-x: clip; }
     opacity: 0;
     pointer-events: none;
 }
-.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; }
+.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; pointer-events: auto; }
+/* the open frame is part of the meeple's hover area (a pseudo-element belongs to its element): on the way from the
+ * meeple down to the circles the pointer never leaves it, so the circles stay (Andreas: "the hover closes before") */
 @media (hover: none), (pointer: coarse) {
-    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; }
+    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; pointer-events: none; }
 }
 /* the open one lies over its neighbours (rows wrap on phones) */
 .magic .mg-people .mg-who:is(:hover, .is-open, :has(:focus-visible)) { z-index: 2; }
