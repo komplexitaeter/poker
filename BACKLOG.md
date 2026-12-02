@@ -786,6 +786,12 @@ seitlich scrollen (Pfeile mit Anzahl, Auto-Scroll beim Ziehen, Rand-Hinweis bei 
 Zoom „Comfortable“ (Start) / „Fit all“ (immer angeboten, schmale Buckets zeigen nur Schlüssel/Nummer, Titel im
 Tooltip), jede Person merkt sich ihre Stufe (localStorage). Kein Umbruch in Reihen. Handy: senkrechte Liste. Teil von
 Schritt 4.
+Layout neu (Andreas, 2026-12-02, nach Mockup V5): **Bahnen statt Spalten** – jeder Wert eine waagerechte Bahn, höchstens
+so hoch wie die Mini-Karte (Karte links, daneben Titel + gekürzte Beschreibung, rechts die Items nebeneinander, volle
+Bahn bekommt eine zweite Zeile), Skala von oben (kleinster Wert) nach unten, senkrecht scrollend mit Hinweisen „▾ N
+below“; Kontrollkarten als Bahnen darunter, nur durch eine Linie abgesetzt; der Rand (Backlog) wieder als Spalte
+links mit Stapel unten. Ersetzt die Reihe aus Mockup V4. **Kein Text-Gedöns:** keine Überschriften „// scale · N
+values“, „// can't estimate yet“, kein Banner, keine Info-Zeile – nur das Nötigste.
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
