@@ -60,15 +60,15 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
   await page.mouse.up();
 }
 
-/* step 4: the scale is one row; "Fit all" keeps every bucket in view (the tests drag to buckets far right) */
-async function fitAll(page: Page): Promise<Page> {
-  await page.addInitScript(() => { try { localStorage.setItem('MAGIC_ZOOM', 'fit'); } catch (e) { /* none */ } });
+/* V5: the view of the scale for this browser ('lanes' is the default; 'columns' the row of V4 with the strip above) */
+async function inView(page: Page, view: 'lanes' | 'columns'): Promise<Page> {
+  await page.addInitScript(v => { try { localStorage.setItem('MAGIC_VIEW', v); } catch (e) { /* none */ } }, view);
   return page;
 }
 
-async function setup(browser: any, name: string, fit = true) {
+async function setup(browser: any, name: string, view: 'lanes' | 'columns' = 'lanes') {
   const alice = await newPlayer(browser, { viewport: DESKTOP });
-  if (fit) await fitAll(alice);
+  if (view === 'columns') await inView(alice, 'columns');
   const url = await createTeam(alice, name);
   await joinAsPlayer(alice, url, 'Alice');
   const t = teamOf(url);
@@ -80,7 +80,7 @@ async function setup(browser: any, name: string, fit = true) {
 
 test('magic mode: the edge and the scale; mouse and keys move items, the other board follows', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Board');
-  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
   await joinAsPlayer(bob, url, 'Bob');
 
   // planning poker as before: no magic table
@@ -149,7 +149,7 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   // click, then a bucket
   await item(alice, 'TIX-3').click();
   await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
-  await bucket(alice, 'three01').click({ position: { x: 10, y: 80 } });
+  await bucket(alice, 'three01').click({ position: { x: 8, y: 8 } });
   await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveText(/TIX-3/);
   await expect(alice.locator('#magic_side')).toContainText('3/3 on the scale');
 });
@@ -212,7 +212,7 @@ test('a pick that waits lets the item go: another player can take it', async ({ 
   magicMode(t);
   await alice.reload();
   await pageReady(alice);
-  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
   await joinAsPlayer(bob, url, 'Bob');
   await expect(bob.locator('html')).toHaveClass(/pk-magic/);
 
@@ -257,13 +257,13 @@ test('no active item in magic estimation: no "now" in the items list, no item in
   await expect(alice.locator('#topic_panel_open .ti-note')).toHaveText('All open items are on the table, in this order.');
 });
 
-test('step 4: the scale in one row scrolls sideways, the arrows count the buckets beyond; the zoom is remembered', async ({ browser }) => {
-  const { alice, t } = await setup(browser, 'Magic Row', false);
+test('columns: the scale in one row scrolls sideways, the arrows count the buckets beyond', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Row', 'columns');
   magicMode(t);
   await alice.reload();
   await pageReady(alice);
-  // "Comfortable" at the start: the 12 values of Fibonacci do not fit, one row that scrolls
-  await expect(alice.locator('#magic [data-mg-zoom="comfy"]')).toHaveAttribute('aria-checked', 'true');
+  // the 12 values of Fibonacci do not fit: one row that scrolls
+  await expect(alice.locator('#magic [data-mg-view="columns"]')).toHaveAttribute('aria-checked', 'true');
   const tops = await alice.locator('#magic .mg-scale > .mg-bucket').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(tops.length).toBeGreaterThan(8);
   expect(new Set(tops).size).toBe(1); // one row
@@ -294,16 +294,6 @@ test('step 4: the scale in one row scrolls sideways, the arrows count the bucket
   await expect(last).toHaveClass(/target/);
   await alice.mouse.up();
   await expect(last.locator('.mg-item')).toHaveText(/TIX-1/);
-
-  // "Fit all": every bucket in view; kept for this browser
-  await alice.locator('#magic [data-mg-zoom="fit"]').click();
-  await expect(alice.locator('#magic')).toHaveClass(/mg-zoom-fit/);
-  await expect(hs).not.toHaveClass(/can-r/);
-  await expect(hs).not.toHaveClass(/can-l/);
-  await alice.reload();
-  await pageReady(alice);
-  await expect(alice.locator('#magic [data-mg-zoom="fit"]')).toHaveAttribute('aria-checked', 'true');
-  await expect(alice.locator('#magic')).toHaveClass(/mg-zoom-fit/);
 });
 
 test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it there', async ({ browser }) => {
@@ -341,7 +331,7 @@ test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it
 
 test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: no names, nothing to aim at', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic People');
-  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
   await joinAsPlayer(bob, url, 'Bob');
   const olga = await newPlayer(browser, { viewport: DESKTOP });
   await olga.goto(url);
@@ -385,7 +375,7 @@ test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: n
 
 test('a player can be taken off the table at the meeple: the trash can asks first; not at nameless meeples', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Remove');
-  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
   await joinAsPlayer(bob, url, 'Bob');
   magicMode(t);
   for (const page of [alice, bob]) {
@@ -423,7 +413,7 @@ test('a player can be taken off the table at the meeple: the trash can asks firs
 });
 
 test('large screens: the edge is a strip above the scale that scrolls sideways; strip -> bucket -> strip', async ({ browser }) => {
-  const { alice, t } = await setup(browser, 'Magic Strip', false);
+  const { alice, t } = await setup(browser, 'Magic Strip', 'columns'); // the strip: in the columns view
   await alice.setViewportSize({ width: 1280, height: 800 });
   for (let i = 4; i <= 14; i++) await addItem(alice, t, `TIX-${i}`, `Item number ${i}`);
   magicMode(t);
@@ -505,7 +495,7 @@ test('every end of a drag clears it: same bucket, Escape, a denied grab, the win
   await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveCount(0);
 
   // a grab that the server refuses (someone else holds it): the drag goes, the item stays
-  const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
   await joinAsPlayer(bob, url, 'Bob');
   await expect(bob.locator('html')).toHaveClass(/pk-magic/);
   await item(bob, 'TIX-3').click(); // Bob picks (holds) TIX-3
@@ -522,8 +512,8 @@ test('every end of a drag clears it: same bucket, Escape, a denied grab, the win
 });
 
 test('compact buckets: the titles line up, the strokes sit at the right end', async ({ browser }) => {
-  const { alice, t } = await setup(browser, 'Magic Compact');
-  for (let i = 4; i <= 10; i++) await addItem(alice, t, `TIX-${i}`, `Item ${i}`);
+  const { alice, t } = await setup(browser, 'Magic Compact', 'columns'); // full columns get compact
+  for (let i = 4; i <= 9; i++) await addItem(alice, t, `TIX-${i}`, `Item ${i}`); // keys of one width
   magicMode(t);
   await alice.setViewportSize({ width: 1400, height: 600 }); // low: the bucket gets full sooner
   await alice.reload();
@@ -532,7 +522,7 @@ test('compact buckets: the titles line up, the strokes sit at the right end', as
   await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
   await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
   let n = 0;
-  for (const key of ['TIX-1', 'TIX-2', 'TIX-3', 'TIX-4', 'TIX-5', 'TIX-6', 'TIX-7', 'TIX-8', 'TIX-9', 'TIX-10']) {
+  for (const key of ['TIX-1', 'TIX-2', 'TIX-3', 'TIX-4', 'TIX-5', 'TIX-6', 'TIX-7', 'TIX-8', 'TIX-9']) {
     await dragTo(alice, key, bucket(alice, 'three01'));
     await expect(bucket(alice, 'three01').locator('.mg-item')).toHaveCount(++n);
   }
@@ -542,7 +532,7 @@ test('compact buckets: the titles line up, the strokes sit at the right end', as
 });
 
 test('sideways scrolling: wheel steps move the scale evenly (no snapping back); it opens at the start', async ({ browser }) => {
-  const { alice, t } = await setup(browser, 'Magic Wheel', false); // Comfortable: 12 values do not fit
+  const { alice, t } = await setup(browser, 'Magic Wheel', 'columns'); // 12 values do not fit side by side
   magicMode(t);
   await alice.reload();
   await pageReady(alice);
@@ -562,9 +552,9 @@ test('sideways scrolling: wheel steps move the scale evenly (no snapping back); 
   expect(await left()).toBe(steps[steps.length - 1]); // stays where it was put
   await expect(alice.locator('#magic .mg-scale-wrap > .mg-hs')).toHaveClass(/can-l/);
 
-  // another zoom and back, and a reload: the scale starts at the left again
-  await alice.locator('#magic [data-mg-zoom="fit"]').click();
-  await alice.locator('#magic [data-mg-zoom="comfy"]').click();
+  // another view and back, and a reload: the scale starts at the left again
+  await alice.locator('#magic [data-mg-view="lanes"]').click();
+  await alice.locator('#magic [data-mg-view="columns"]').click();
   expect(await left()).toBe(0);
   await alice.mouse.move(box.x + 200, box.y + box.height / 2);
   await alice.mouse.wheel(120, 0);
@@ -574,4 +564,69 @@ test('sideways scrolling: wheel steps move the scale evenly (no snapping back); 
   await alice.waitForTimeout(500);
   expect(await left()).toBe(0);
   await expect(alice.locator('#magic .mg-scale-wrap > .mg-hs')).not.toHaveClass(/can-l/);
+});
+
+test('lanes (default): one lane per value top to bottom, chips for the lanes beyond, the view is remembered', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Lanes');
+  await alice.setViewportSize({ width: 1280, height: 800 });
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
+  await expect(alice.locator('#magic [data-mg-view="lanes"]')).toHaveAttribute('aria-checked', 'true');
+  // no headings on the table
+  await expect(alice.locator('#magic .mg-scale-bar .mg-sl, #magic .mg-controls .mg-sl')).toHaveCount(0);
+  // the lanes: one below the other, the smallest value on top; the edge is a column on the left
+  const lanes = alice.locator('#magic .mg-scale > .mg-bucket');
+  const boxes = await lanes.evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
+  expect(boxes.length).toBe(12);
+  expect(new Set(boxes.map(b => b[0])).size).toBe(1);
+  boxes.forEach((b, i) => { if (i > 0) expect(b[1]).toBeGreaterThan(boxes[i - 1][1]); });
+  await expect(lanes.first()).toHaveAttribute('data-mg-bucket', 'zero001');
+  const rail = (await edge(alice).boundingBox())!;
+  const first = (await lanes.first().boundingBox())!;
+  expect(rail.x + rail.width).toBeLessThanOrEqual(first.x);
+  // not all fit: "▾ N below"; a click pages down, then "▴ N above"
+  const wrap = alice.locator('#magic .mg-scale-wrap');
+  const below = alice.locator('#magic .mg-vs-more.bottom');
+  await expect(below).toBeVisible();
+  await expect(below).toHaveText(/^▾ \d+ below$/);
+  await expect(alice.locator('#magic .mg-vs-more.top')).toBeHidden();
+  await below.click();
+  await expect.poll(() => wrap.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(alice.locator('#magic .mg-vs-more.top')).toHaveText(/^▴ \d+ above$/);
+
+  // dragging close to the bottom of the lanes scrolls them: an item reaches ∞ (the last value)
+  await wrap.evaluate(el => el.scrollTo({ top: 0, behavior: 'instant' }));
+  const from = (await item(alice, 'TIX-1').boundingBox())!;
+  const area = (await wrap.boundingBox())!;
+  await alice.mouse.move(from.x + 20, from.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(from.x + 60, from.y + 30, { steps: 4 });
+  await alice.mouse.move(area.x + area.width / 2, area.y + area.height - 20, { steps: 8 });
+  await expect(below).toBeHidden({ timeout: 10_000 }); // scrolled to the end
+  const infinity = alice.locator('#magic .mg-scale > .mg-bucket').last();
+  const inf = (await infinity.boundingBox())!;
+  await alice.mouse.move(inf.x + inf.width / 2, inf.y + inf.height / 2, { steps: 4 });
+  await expect(infinity).toHaveClass(/target/);
+  await alice.mouse.up();
+  await expect(infinity.locator('.mg-item')).toHaveText(/TIX-1/);
+  await expect(infinity.locator('.mg-cnt')).toHaveText('1');
+
+  // Columns by the switch; kept for this browser after a reload
+  await alice.locator('#magic [data-mg-view="columns"]').click();
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-columns/);
+  const tops = await lanes.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1); // one row
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-columns/);
+  await expect(alice.locator('#magic [data-mg-view="columns"]')).toHaveAttribute('aria-checked', 'true');
+  // drag in the columns view as well
+  await dragTo(alice, 'TIX-2', bucket(alice, 'two0001'));
+  await expect(bucket(alice, 'two0001').locator('.mg-item')).toHaveText(/TIX-2/);
+  await alice.locator('#magic [data-mg-view="lanes"]').click();
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
+  await dragTo(alice, 'TIX-3', bucket(alice, 'one0001'));
+  await expect(bucket(alice, 'one0001').locator('.mg-item')).toHaveText(/TIX-3/);
 });
