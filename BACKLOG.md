@@ -815,6 +815,26 @@ What should happen to the N estimated items?“ – „Finish N items“ / „Ke
 sich wie „Dialog schließen“; kein Satz zum Zurücksetzen der Sperren, das erwartet man bei „New round“).
 Später, nach echten Tests (Andreas, 2026-12-02): Männchen auf Kontrollkarten ziehen („ich will eine Pause“, „ich habe
 eine Frage“) statt dort Items abzulegen – vorerst nicht, Komplexität raus.
+Statistik (Schritt 7, Ben, 2026-12-02; Auswertung vorerst per SQL, keine Oberfläche in `stats.php`): Jedes „New round“
+im Magic-Modus (Board, REST, MCP) schreibt eine Zeile in `pok_roundstats_tbl` mit `type_code = 'MAGIC_ROUND'`
+(Spieler, Timer, Notiz, Kartenset/Deck, Einstellungen wie bei `NEW_ROUND`; keine `pok_roundstat_details_tbl`-Zeilen).
+Alle Abfragen in `stats.php` und `db_jobs_pok.sql` filtern auf `type_code = 'NEW_ROUND'`, sind also nicht betroffen.
+Per Magic geschätzte Items erkennt man an `pok_topic_items_tbl.estimated_by = 'magic'` (wieder eröffnete verlieren die
+Markierung). Auswertungen (Zeitraum anpassen):
+```sql
+-- Teams und Magic-Runden je Tag (Index type_code, creation_date)
+select /*+ MAX_EXECUTION_TIME(10000) */ date(creation_date) day, count(distinct team_id) teams, count(1) magic_rounds
+  from pok_roundstats_tbl
+ where type_code = 'MAGIC_ROUND'
+   and creation_date >= curdate() - interval 28 day and creation_date < curdate() + interval 1 day
+ group by date(creation_date) order by day;
+-- per Magic Estimation geschätzte (geschlossene) Items je Tag
+select /*+ MAX_EXECUTION_TIME(10000) */ date(done_date) day, count(1) items, count(distinct team_id) teams
+  from pok_topic_items_tbl
+ where status = 'done' and estimated_by = 'magic'
+   and done_date >= curdate() - interval 28 day and done_date < curdate() + interval 1 day
+ group by date(done_date) order by day;
+```
 
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem

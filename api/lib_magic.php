@@ -165,6 +165,7 @@ function magic_team_deck(mysqli $link, string $t): ?array
 
 const MAGIC_HOLD_SECONDS = 15;      // a grab holds the item this long; the board grabs again while dragging
 const MAGIC_STROKE_LIMIT_MAX = 99;  // magic_stroke_limit: 1..99, null = no limit
+const MAGIC_ROUND_TYPE = 'MAGIC_ROUND'; // B-169 step 7: pok_roundstats_tbl.type_code of a Magic "New round"
 
 /* 409 wrong_game_mode: the action belongs to the other game (planning poker vs. magic estimation) */
 function magic_wrong_mode(string $mode): ApiError
@@ -452,11 +453,47 @@ function core_magic_new_round(mysqli $link, array $actor, bool $close): array
         magic_clear_expired_holds($link, $t);
         clear_team_needs_talk($link, $t);
         bump_magic_rev($link, $t);
+        magic_round_stat($link, $t); // B-169 step 7: before the timer restarts (the snapshot keeps the round's timer)
         restart_timer_for_auto_modes($link, $t, [TIMER_AUTO_NEW_ROUND]);
         return ['closed' => $closed];
     });
     notify_team($t);
     return $result;
+}
+
+/*
+ * B-169 step 7: one row in pok_roundstats_tbl per Magic Estimation "New round" (type_code MAGIC_ROUND), filled like a
+ * NEW_ROUND snapshot of start_new_round(): players (role PLAYER), timer, note, card set and deck, settings. No
+ * pok_roundstat_details_tbl rows (no cards) and no topic item; the items it closed are the ones with estimated_by
+ * 'magic' and this done_date. Every query of the statistics and jobs filters type_code = 'NEW_ROUND', so they are not
+ * affected. Plain select, then insert with values (no insert ... select, see B-155); the caller holds the team row lock.
+ * The round id (current_round_id(), B-163 card handles) moves on like with a Poker round - there are no cards in Magic.
+ */
+function magic_round_stat(mysqli $link, string $t): void
+{
+    $sql = $link->prepare("select t.timer_start_time, t.timer_pause_time, t.timer_visibility, t.topic, t.cardset_flags
+                                , t.results_order, t.show_avg, t.anonymous_mode, t.deck_id, t.deck_cards, t.deck_controls
+                                , (select count(1) from pok_players_tbl p where p.team_id = t.id and p.player_type = 'PLAYER') players_count
+                             from pok_teams_tbl t where t.id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $r = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    if (!is_array($r)) return;
+    $type = MAGIC_ROUND_TYPE;
+    $players = (int)$r['players_count'];
+    $visibility = (int)$r['timer_visibility'];
+    $show_avg = $r['show_avg'] === null ? null : (int)$r['show_avg'];
+    $anonymous = $r['anonymous_mode'] === null ? null : (int)$r['anonymous_mode'];
+    $sql = $link->prepare("insert into pok_roundstats_tbl(team_id, players_count, type_code, timer_start_time
+                            , timer_pause_time, timer_visibility, topic, cardset_flags, results_order, show_avg
+                            , anonymous_mode, deck_id, deck_cards, deck_controls)
+                           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $sql->bind_param('sisssisssiisss', $t, $players, $type, $r['timer_start_time'], $r['timer_pause_time'], $visibility,
+                     $r['topic'], $r['cardset_flags'], $r['results_order'], $show_avg, $anonymous, $r['deck_id'],
+                     $r['deck_cards'], $r['deck_controls']);
+    $sql->execute();
+    $sql->close();
 }
 
 /*
