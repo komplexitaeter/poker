@@ -527,7 +527,10 @@ function magicSkeleton() {
         const players = magicEl('ul', 'obs-list mg-players');
         const label = magicEl('h2', 'obs-label mg-obs-label', 'observing');
         const observers = magicEl('ul', 'obs-list mg-observers');
-        people.append(players, label, observers);
+        // "// observing" and the observers wrap together (the label never stays alone at the end of a line)
+        const watching = magicEl('div', 'mg-obs-group');
+        watching.append(label, observers);
+        people.append(players, watching);
         // the view of the scale: always at the right end of the row with the meeples, in both views (Andreas)
         const viewSwitch = magicEl('div', 'mg-view');
         viewSwitch.setAttribute('role', 'radiogroup');

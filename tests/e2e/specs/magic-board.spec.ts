@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { newPlayer, createTeam, joinAsPlayer, pageReady, asUser, getSid, setTeamDeck } from './helpers';
+import { newPlayer, createTeam, joinAsPlayer, pageReady, asUser, getSid, setTeamDeck, addPlayersViaApi } from './helpers';
 
 /**
  * B-169 step 3 (frontend): Magic Estimation on the board. In magic mode (html.pk-magic) the table shows the open items
@@ -1140,4 +1140,50 @@ test('columns: a vertical mouse wheel over the scale scrolls it sideways; lanes 
   await alice.mouse.wheel(0, 100);
   await expect.poll(() => wrap.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   expect(await wrap.evaluate(el => el.scrollLeft)).toBe(0);
+});
+
+test('the row of people: an open frame lies above the lanes; "// observing" wraps together with the observers', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic People Row');
+  await addPlayersViaApi(alice, url, ['Ben', 'Chris', 'Dana', 'Emil', 'Fatma', 'Gustav', 'Hanna', 'Ines', 'Jonas', 'Karla', 'Lena', 'Max',
+    'Nora', 'Otto', 'Paula', 'Quentin']);
+  const watcher = `E2EOBS${Date.now().toString(36)}`.slice(0, 16).toUpperCase();
+  expect((await alice.request.post(`/api/name.php?type=observer&name=dsfd&t=${encodeURIComponent(t)}`, asUser(watcher))).ok()).toBeTruthy();
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const people = alice.locator('#magic_people');
+  await expect(people.locator('.mg-players .mg-who')).toHaveCount(17);
+  await expect(people.locator('.mg-observers .mg-who')).toHaveCount(1);
+  // the label and the first observer always on one line, whatever the width (the row wraps at different places)
+  for (const width of [1400, 1280, 1120, 1000, 900, 820]) {
+    await alice.setViewportSize({ width, height: 900 });
+    const line = await alice.evaluate(() => {
+      const label = document.querySelector('#magic .mg-obs-label')!.getBoundingClientRect();
+      const first = document.querySelector('#magic .mg-observers > li')!.getBoundingClientRect();
+      return Math.abs(label.bottom - first.bottom) < 12;
+    });
+    expect(line, `width ${width}`).toBe(true);
+  }
+  // New round and the switch stay at the right end
+  await alice.setViewportSize(DESKTOP);
+  const right = await alice.evaluate(() => {
+    const row = document.querySelector('#magic .mg-top')!.getBoundingClientRect();
+    const actions = document.querySelector('#magic .mg-actions')!.getBoundingClientRect();
+    return row.right - actions.right < 2;
+  });
+  expect(right).toBe(true);
+  // an open frame lies above the lanes: the trash can of a meeple above the first lane is the topmost element
+  for (const n of [1, 4]) {
+    const meeple = people.locator('.mg-players .mg-who').nth(n);
+    await meeple.hover();
+    const del = meeple.locator('.delete');
+    await expect(del).toHaveCSS('opacity', '1');
+    const onTop = await del.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit !== null && hit.closest('.delete') === el;
+    });
+    expect(onTop, `meeple ${n}`).toBe(true);
+    await alice.mouse.move(5, 890);
+  }
 });
