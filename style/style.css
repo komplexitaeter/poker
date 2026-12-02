@@ -8365,3 +8365,38 @@ html.pk-magic { overflow-x: clip; }
     background: var(--bg-3); pointer-events: none; }
 #cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
 /* "Maximum moves per item": the own number uses the row of the timebox (.tmr-other) */
+
+/* ---------- Magic estimation, lanes: the count on the card, a title column as wide as needed (Delia, Andreas 2026-12-02) ----------
+ * The count is a small badge on the mini card, centred on its bottom edge, half over it (the symbol sits in the
+ * card's middle and upper part), always shown, also 0 – the same in value, rich and control lanes. So the title column
+ * holds only the heading (or the label) and the description below it, and it is only as wide as the longest heading of
+ * the lanes (max 210 px, longer ones end in "…"); a description wraps inside it and never widens it (contain).
+ * All lanes share the columns (the scale is a grid, every lane a subgrid): the items start at the same place.
+ * Columns view and phones unchanged. */
+@media (min-width: 800px) {
+    .magic.mg-view-lanes .mg-scale { display: grid; grid-template-columns: auto fit-content(210px) minmax(0, 1fr); row-gap: 6px; column-gap: 0; }
+    .magic.mg-view-lanes .mg-scale > .mg-bucket, .magic.mg-view-lanes .mg-scale:has(.mg-bt) > .mg-bucket {
+        grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-areas: "bh bt drop"; }
+    .magic.mg-view-lanes .mg-ctrl-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+    .magic.mg-view-lanes .mg-ctrl-row > .mg-bucket { grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-areas: "bh drop"; }
+
+    /* the head: the card with its badge; the line between head and items is the items' left border */
+    .magic.mg-view-lanes .mg-bucket .mg-bh, .magic.mg-view-lanes .mg-scale:has(.mg-bt) .mg-bh { border-right: 0; padding: 4px 8px 4px 6px; }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt { border-right: 0; padding: 3px 10px 3px 2px; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop { border-left: 1px dashed var(--line); }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt, .magic.mg-view-lanes .mg-bucket.ctrl .mg-cnt {
+        position: absolute; left: calc(6px + 16px); bottom: -3px; translate: -50% 0; z-index: 1; margin: 0;
+        min-width: 14px; padding: 0 4px; font-size: 10px; line-height: 13px; text-align: center; font-variant-numeric: tabular-nums;
+        background: var(--bg-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 7px;
+        box-shadow: 0 0 0 2px var(--bg-2); }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt.zero { color: var(--muted); border-color: var(--line); opacity: 1; }
+    .magic.mg-view-lanes .mg-bucket .mg-bh { padding-bottom: 7px; } /* room for the badge's lower half inside the lane */
+
+    /* the title column: heading one line (ellipsis), the description below, clamped, not widening the column */
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt span { contain: inline-size; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { width: auto; min-width: 0; max-width: 260px; }
+    /* a lane with several lines of items: the head stays at the top, as high as its card (the badge stays on the card) */
+    .magic.mg-view-lanes .mg-bucket > .mg-bh { align-self: start; }
+    .magic.mg-view-lanes .mg-bucket.rich > .mg-bt { align-self: start; min-height: 55px; box-sizing: border-box; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 4px; }
+}
