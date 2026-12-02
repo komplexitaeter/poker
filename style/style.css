@@ -8436,3 +8436,9 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
     color: var(--warn); font-size: var(--fs-xs); line-height: 16px; font-variant-numeric: tabular-nums; font-weight: normal; }
 .mg-nr-lock[hidden] { display: none; }
 .mg-nr-lock .i { width: 11px; height: 11px; }
+/* B-169 (Andreas): no items yet – "No items yet." and the button "+ Add item" (opens the item form) */
+.mg-empty:has(.mg-empty-add) { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mg-empty .mg-empty-add { min-height: 0; padding: 4px 12px; font-size: var(--fs-xs); }
+/* B-169: more than ten moves: one bundle and "×N" (magicTally) */
+.mg-tally text { stroke: none; fill: var(--muted); font: 10px var(--font); font-variant-numeric: tabular-nums; }
+.mg-tally.near text, .mg-item.maxed .mg-tally text { fill: var(--warn); }
