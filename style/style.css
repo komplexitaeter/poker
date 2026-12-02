@@ -7780,10 +7780,9 @@ html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-styl
 .mg-bucket.crowded .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mg-bucket.crowded .mg-need { flex-basis: 100%; }
 .mg-bucket.crowded .mg-drop { gap: 4px; }
-.mg-bucket.scrolls .mg-drop { scroll-snap-type: y proximity; scroll-padding: 6px 0;
+.mg-bucket.scrolls .mg-drop {
     -webkit-mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent);
     mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
-.mg-bucket.scrolls .mg-drop > .mg-item { scroll-snap-align: start; }
 /* "more below": the count gets the accent ring */
 .mg-bucket.scrolls .mg-cnt { border-color: var(--line-strong); color: var(--text); }
 .magic.mg-observer .mg-item { cursor: default; }
@@ -8280,3 +8279,19 @@ html.pk-magic { overflow-x: clip; }
     .magic.mg-view-lanes .mg-vs-more.top { top: 34px; }
     .magic.mg-view-lanes .mg-vs-more.bottom { bottom: 6px; }
 }
+/* ---------- Magic estimation: items in the control buckets (Delia, Andreas 2026-12-02) ----------
+ * The control row is low and its buckets narrow: an item there is always one compact line inside its bucket – key and
+ * title side by side (the title cut with "…"), "needs a talk" only as the lock, the strokes small at the end. The drop
+ * area is a list that scrolls when more items lie there; nothing reaches into the next bucket (min-width: 0 – a flex
+ * item is at least as wide as its text otherwise). */
+.magic .mg-bucket.ctrl .mg-drop { flex-direction: column; flex-wrap: nowrap; align-content: normal; gap: 4px; overflow-x: hidden; overflow-y: auto; }
+.magic .mg-bucket.ctrl .mg-drop .mg-item { flex: none; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 2px 6px;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.magic .mg-bucket.ctrl .mg-item .mg-k { flex: none; min-width: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-need { flex: none; order: 3; margin: 0; padding: 0; border: 0; font-size: 0; gap: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-need .i { width: 12px; height: 12px; }
+.magic .mg-bucket.ctrl.crowded .mg-item:has(.mg-tally) { padding-right: 6px; }
+.magic .mg-bucket.ctrl.crowded .mg-k .mg-tally { position: static; translate: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-tally { display: none; } /* the lock says enough here; the title keeps the room */
+@media (min-width: 800px) { .magic .mg-bucket.ctrl .mg-bh { width: 112px; } } /* the head a bit narrower: more room for the items */
