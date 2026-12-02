@@ -63,6 +63,7 @@ const gMagic = {
     pick: null,          // picked by click or key: {id, grab, target}
     renew: null,         // interval that renews the hold
     pickIdle: null,      // timer: the pick lets go after gMagicPickIdleMs without an action
+    keyboard: false,     // the last input on the table was a key (focus after a rebuild: only then, else no focus ring)
     renderKey: '',       // what the table shows now (renderMagic builds it again only when this changes)
     rowsKey: null,       // deck and view the rows were laid out for: another one starts them at the start
     hsFrame: 0,          // requestAnimationFrame of the pending magicUpdateHs (one per frame while scrolling)
@@ -706,7 +707,9 @@ function renderMagic() {
         const el = root.querySelector('[data-mg-bucket="' + CSS.escape(key) + '"] .mg-drop');
         if (el !== null) el.scrollTop = top;
     });
-    if (focusedId !== null) {
+    // the focus comes back only for the keys (a move by keys goes on from there); after the mouse or a finger a focus by
+    // script would show the ring until the next click (Andreas, staging)
+    if (focusedId !== null && gMagic.keyboard) {
         const el = root.querySelector('.mg-item[data-id="' + focusedId + '"]');
         if (el !== null) el.focus({ preventScroll: true });
     }
@@ -1162,6 +1165,13 @@ function magicPickToDrag(id) {
     }
 }
 
+/* after a drop by mouse or finger: no item keeps the focus (and so no focus ring) */
+function magicBlurItem() {
+    if (gMagic.keyboard) return;
+    const el = document.activeElement;
+    if (el instanceof HTMLElement && el.closest('#magic .mg-item') !== null) el.blur();
+}
+
 /* pick an item by click or key (Enter): it waits for a bucket */
 function magicTogglePick(id) {
     if (gMagic.pick !== null && gMagic.pick.id === id) {
@@ -1207,6 +1217,7 @@ function magicPutPicked(bucket) {
     magicLiveEnd();
     document.documentElement.classList.remove('mg-picking');
     magicDrop(pick.id, pick.grab, bucket);
+    magicBlurItem();
     renderMagic();
 }
 
@@ -1351,6 +1362,7 @@ function magicOnPointerUp(event) {
     const key = event.type === 'pointercancel' ? undefined : magicBucketAt(event.clientX, event.clientY);
     magicCleanDrag(drag);
     magicDrop(drag.id, drag.grab, key);
+    magicBlurItem();
     renderMagic();
 }
 
@@ -1728,6 +1740,9 @@ document.addEventListener('DOMContentLoaded', () => {
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
         root.addEventListener('wheel', magicWheelSideways, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
+        // what moved last: keys keep the focus on the item, the mouse and fingers let it go after a drop (magicBlurItem)
+        root.addEventListener('keydown', () => { gMagic.keyboard = true; }, true);
+        document.addEventListener('pointerdown', () => { gMagic.keyboard = false; }, true);
         root.addEventListener('click', event => {
             if (!(event.target instanceof Element)) return;
             const view = event.target.closest('#magic [data-mg-view]');
