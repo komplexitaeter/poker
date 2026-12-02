@@ -394,6 +394,9 @@ test('the circles below a meeple can be reached with the mouse: the hover stays 
     const del = meeple.locator('.delete');
     await expect(del).toHaveCSS('opacity', '1');
     const target = (await del.boundingBox())!;
+    // the own meeple has no nudge and no smiley: its trash can sits right below the name (no empty places above it)
+    if (name === 'Alice') expect(target.y - (box.y + box.height)).toBeLessThan(target.height);
+    else expect(target.y - (box.y + box.height)).toBeGreaterThan(2 * target.height);
     // slowly from the name down to the trash can, as a person moves the mouse (no jump)
     await alice.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
     await expect(del).toHaveCSS('opacity', '1');
