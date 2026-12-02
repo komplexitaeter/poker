@@ -302,6 +302,7 @@ test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it
   const phone = await newPlayer(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await joinAsPlayer(phone, url, 'Pat');
   await expect(phone.locator('html')).toHaveClass(/pk-magic/);
+  await expect(phone.locator('#magic .mg-view')).toBeHidden(); // phones: no switch (the list)
   const grip = item(phone, 'TIX-1').locator('.mg-grip');
   await expect(grip).toBeVisible();
   const target = bucket(phone, 'one0001');
@@ -603,7 +604,20 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
   await expect(alice.locator('#magic [data-mg-view="lanes"]')).toHaveAttribute('aria-checked', 'true');
   // no headings on the table
-  await expect(alice.locator('#magic .mg-scale-bar .mg-sl, #magic .mg-controls .mg-sl')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-scale-bar, #magic .mg-controls .mg-sl')).toHaveCount(0);
+  // the switch: at the right end of the row with the meeples (no row of its own above the scale)
+  const where = () => alice.evaluate(() => {
+    const sw = document.querySelector('#magic .mg-view')!.getBoundingClientRect();
+    const people = document.querySelector('#magic_people')!.getBoundingClientRect();
+    const table = document.querySelector('#magic')!.getBoundingClientRect();
+    const scale = document.querySelector('#magic .mg-scale-wrap')!.getBoundingClientRect();
+    return { right: table.right - sw.right, overlapsPeople: sw.top < people.bottom && sw.bottom > people.top,
+             aboveScale: sw.bottom <= scale.top, x: Math.round(sw.left), y: Math.round(sw.top) };
+  });
+  const lanesPlace = await where();
+  expect(lanesPlace.right).toBeLessThan(20);
+  expect(lanesPlace.overlapsPeople).toBe(true);
+  expect(lanesPlace.aboveScale).toBe(true);
   // the lanes: one below the other, the smallest value on top; the edge is a column on the left
   const lanes = alice.locator('#magic .mg-scale > .mg-bucket');
   const boxes = await lanes.evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
@@ -641,9 +655,12 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await expect(infinity.locator('.mg-item')).toHaveText(/TIX-1/);
   await expect(infinity.locator('.mg-cnt')).toHaveText('1');
 
-  // Columns by the switch; kept for this browser after a reload
+  // Columns by the switch; kept for this browser after a reload. The switch stays where it was
   await alice.locator('#magic [data-mg-view="columns"]').click();
   await expect(alice.locator('#magic')).toHaveClass(/mg-view-columns/);
+  const columnsPlace = await where();
+  expect(columnsPlace.x).toBe(lanesPlace.x);
+  expect(columnsPlace.y).toBe(lanesPlace.y);
   const tops = await lanes.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1); // one row
   await alice.reload();

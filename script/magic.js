@@ -420,9 +420,26 @@ function magicSkeleton() {
         const label = magicEl('h2', 'obs-label mg-obs-label', 'observing');
         const observers = magicEl('ul', 'obs-list mg-observers');
         people.append(players, label, observers);
+        // the view of the scale: always at the right end of the row with the meeples, in both views (Andreas)
+        const viewSwitch = magicEl('div', 'mg-view');
+        viewSwitch.setAttribute('role', 'radiogroup');
+        viewSwitch.setAttribute('aria-label', 'View of the scale');
+        [['lanes', 'Lanes', 'One lane per value, top to bottom'], ['columns', 'Columns', 'One column per value, side by side']].forEach(([value, text, tip]) => {
+            const button = magicEl('button');
+            button.type = 'button';
+            button.setAttribute('role', 'radio');
+            button.setAttribute('aria-checked', String(gMagic.view === value));
+            button.setAttribute('aria-label', text);
+            button.dataset.mgView = value;
+            button.title = tip;
+            button.appendChild(magicIcon(value));
+            viewSwitch.appendChild(button);
+        });
+        const top = magicEl('div', 'mg-top');
+        top.append(people, viewSwitch);
         body = magicEl('div', 'mg-body');
         body.id = 'magic_body';
-        root.replaceChildren(people, body);
+        root.replaceChildren(top, body);
     }
     return { root, body };
 }
@@ -507,22 +524,9 @@ function renderMagic() {
     scale.setAttribute('aria-label', 'Scale');
     scale.style.setProperty('--n', String(Math.max(1, values.length)));
     values.forEach(card => scale.appendChild(magicBucketEl(card, false, byBucket.get(card.key))));
-    const scaleBar = magicEl('div', 'mg-scale-bar');
-    const viewSwitch = magicEl('div', 'mg-view');
-    viewSwitch.setAttribute('role', 'radiogroup');
-    viewSwitch.setAttribute('aria-label', 'View of the scale');
-    [['lanes', 'Lanes', 'One lane per value, top to bottom'], ['columns', 'Columns', 'One column per value, side by side']].forEach(([value, text, tip]) => {
-        const button = magicEl('button');
-        button.type = 'button';
-        button.setAttribute('role', 'radio');
-        button.setAttribute('aria-checked', String(gMagic.view === value));
-        button.setAttribute('aria-label', text);
-        button.dataset.mgView = value;
-        button.title = tip;
-        button.appendChild(magicIcon(value));
-        viewSwitch.appendChild(button);
+    root.querySelectorAll('.mg-view [data-mg-view]').forEach(button => { // the switch stays at the meeples (magicSkeleton)
+        setAttrIfChanged(button, 'aria-checked', String(gMagic.view === button.dataset.mgView));
     });
-    scaleBar.append(viewSwitch);
     const scaleHs = magicHs(scale, 'scale');
 
     const ctrl = magicEl('section', 'mg-controls');
@@ -545,7 +549,7 @@ function renderMagic() {
         chip.hidden = true;
         return chip;
     });
-    vs.append(scaleBar, wrap, ...chips);
+    vs.append(wrap, ...chips);
     const field = magicEl('div', 'mg-field');
     field.append(rail, vs);
     const live = magicEl('div', 'sr-only');
