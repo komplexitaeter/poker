@@ -202,6 +202,7 @@ function updateMagic(json) {
     if (table !== null) table.hidden = !on;
     magicPlaceTimer(on);
     if (!on) {
+        magicGhostsClear();
         if (changed) magicCancelAll();
         gMagic.json = null;
         return;
@@ -1085,6 +1086,7 @@ function magicRelease(id, grab) {
  * builds it when what it shows changed, B-169 render key) */
 function magicCleanDrag(drag) {
     magicStopAutoScroll();
+    if (drag !== null && drag.on) magicLiveEnd(); // the others' ghost goes
     if (drag !== null && drag.ghost) drag.ghost.remove();
     document.querySelectorAll('body > .mg-flyer').forEach(el => el.remove());
     document.querySelectorAll('#magic .mg-item.lifted').forEach(el => el.classList.remove('lifted'));
@@ -1103,6 +1105,7 @@ function magicCancelAll() {
         const pick = gMagic.pick;
         gMagic.pick = null;
         magicRelease(pick.id, pick.grab);
+        magicLiveEnd();
     }
     magicStopRenew();
     clearTimeout(gMagic.pickIdle);
@@ -1122,6 +1125,7 @@ function magicPickToDrag(id) {
     document.querySelectorAll('#magic .mg-item.picked').forEach(el => el.classList.remove('picked'));
     if (pick.id !== id) {
         magicRelease(pick.id, pick.grab);
+        magicLiveEnd();
     }
 }
 
@@ -1146,11 +1150,13 @@ function magicTogglePick(id) {
     gMagic.pick.grab.then(ok => {
         if (!ok && gMagic.pick !== null && gMagic.pick.id === id) {
             gMagic.pick = null;
+            magicLiveEnd();
             magicStopRenew();
             document.documentElement.classList.remove('mg-picking');
             renderMagic();
         }
     });
+    magicLiveMove(id, magicWhere(id), 0.5, 0.5); // the others see it lifted where it lies
     const item = magicItem(id);
     magicAnnounce((item !== null ? magicKeyOf(item) : 'Item') + ' picked. Arrow keys choose a bucket, Enter puts it there, Escape cancels.');
     renderMagic();
@@ -1161,6 +1167,7 @@ function magicPutPicked(bucket) {
     if (pick === null) return;
     gMagic.pick = null;
     magicPickActive(); // no pick: the timer stops
+    magicLiveEnd();
     document.documentElement.classList.remove('mg-picking');
     magicDrop(pick.id, pick.grab, bucket);
     renderMagic();
@@ -1176,6 +1183,7 @@ function magicMovePickTarget(step) {
     i = Math.max(0, Math.min(order.length - 1, i + step));
     pick.target = order[i];
     magicPickActive();
+    magicLiveMove(pick.id, pick.target, 0.5, 0.5);
     magicShowTarget(pick.target);
     magicAnnounce(magicBucketLabel(pick.target));
 }
@@ -1230,6 +1238,7 @@ function magicOnPointerMove(event) {
             magicShowTarget(key);
             magicPickActive();
         }
+        magicLiveAt(gMagic.pick.id, event.clientX, event.clientY);
         return;
     }
     if (drag === null || event.pointerId !== drag.pointerId) return;
@@ -1279,6 +1288,7 @@ function magicOnPointerMove(event) {
         drag.target = key;
         magicShowTarget(key);
     }
+    magicLiveAt(drag.id, event.clientX, event.clientY);
     magicAutoScroll(event.clientX, event.clientY);
 }
 
@@ -1389,6 +1399,166 @@ function magicPlaceTimer(on) {
     } else if (timer.parentElement !== gMagicTimerHome.parent) {
         gMagicTimerHome.parent.insertBefore(timer, gMagicTimerHome.next);
     }
+}
+
+/* ---------------------------------------------------------------- live movement (B-169 step 5) ----------------
+ * While someone moves an item (drag with mouse or finger, a pick by click or keys) the others see a see-through copy
+ * of it gliding, with the mover's meeple (anonymous mode: none). Over poker-msg (relay of poker-msg #19, display only,
+ * the drop still goes through the API): "drag:<who>:<item>:<x>:<y>" and "drag:<who>:<item>:end", digits only.
+ * The position is layout independent: x = the bucket's index in magicOrder() (0 = the edge; the same deck on every
+ * board), y = the place in that bucket as fx * 100 + fy (0..99 each, per cent of its width / height) - lanes, columns
+ * and phones draw it in their own bucket. who = the own mkey, 0 in anonymous mode (the relay would tell the mkey).
+ * Sending: at most every MAGIC_LIVE_MS, the last position again every MAGIC_LIVE_BEAT_MS while it is held still (the
+ * others drop a copy after MAGIC_LIVE_GONE_MS without a message), "end" at once when it ends. Poker-msg never echoes
+ * to the sender. Receiving: no rebuild of the table, one requestAnimationFrame loop eases the copies to their place. */
+const MAGIC_LIVE_MS = 80;        // ~12 per second (poker-msg admits 15 moves per second and connection)
+const MAGIC_LIVE_BEAT_MS = 700;
+const MAGIC_LIVE_GONE_MS = 2000;
+const MAGIC_DRAG_MSG = /^drag:([0-9]{1,10}):([0-9]{1,10}):(?:([0-9]{1,4}):([0-9]{1,4})|end)$/;
+const gMagicLive = { item: null, x: 0, y: 0, sentAt: 0, timer: null, beat: null, dirty: false };
+const gMagicGhosts = new Map(); // item id -> {el, who, key, fx, fy, cx, cy, at}
+let gMagicGhostFrame = 0;
+
+function magicLiveWho() {
+    if (gLastJson === null || gLastJson.anonymous_mode === 1) return '0';
+    const mkey = String(gLastJson.mkey ?? '');
+    return /^[0-9]{1,10}$/.test(mkey) ? mkey : '0';
+}
+
+function magicLiveSend(text) {
+    if (typeof gConn === 'undefined' || gConn === null || gConn.readyState !== WebSocket.OPEN) return;
+    try { gConn.send(text); } catch (e) { /* the next one */ }
+}
+
+/* the item is at bucket key, at fx / fy (0..1) of it */
+function magicLiveMove(id, key, fx, fy) {
+    const index = magicOrder().indexOf(key === undefined ? MAGIC_EDGE : key);
+    if (index < 0 || !Number.isInteger(id)) return;
+    const pos = Math.max(0, Math.min(99, Math.round(fx * 99))) * 100 + Math.max(0, Math.min(99, Math.round(fy * 99)));
+    if (gMagicLive.item !== id) {
+        magicLiveEnd();
+        gMagicLive.item = id;
+        gMagicLive.beat = setInterval(() => { gMagicLive.dirty = true; magicLiveFlush(); }, MAGIC_LIVE_BEAT_MS);
+    }
+    if (gMagicLive.x === index && gMagicLive.y === pos && !gMagicLive.dirty && gMagicLive.sentAt !== 0) return;
+    gMagicLive.x = index;
+    gMagicLive.y = pos;
+    gMagicLive.dirty = true;
+    magicLiveFlush();
+}
+
+/* the bucket under the pointer and the place in it; nothing beside the buckets (the last place stays) */
+function magicLiveAt(id, x, y) {
+    const el = document.elementFromPoint(x, y);
+    const bucket = el instanceof Element ? el.closest('#magic [data-mg-bucket]') : null;
+    if (bucket === null) return;
+    const r = bucket.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    magicLiveMove(id, bucket.dataset.mgBucket, (x - r.left) / r.width, (y - r.top) / r.height);
+}
+
+function magicLiveFlush() {
+    if (gMagicLive.item === null || !gMagicLive.dirty) return;
+    const wait = MAGIC_LIVE_MS - (performance.now() - gMagicLive.sentAt);
+    if (wait > 0) {
+        if (gMagicLive.timer === null) gMagicLive.timer = setTimeout(() => { gMagicLive.timer = null; magicLiveFlush(); }, wait);
+        return;
+    }
+    gMagicLive.dirty = false;
+    gMagicLive.sentAt = performance.now();
+    magicLiveSend('drag:' + magicLiveWho() + ':' + gMagicLive.item + ':' + gMagicLive.x + ':' + gMagicLive.y);
+}
+
+/* the move ended (drop, cancel, refused): the others' copy goes */
+function magicLiveEnd() {
+    if (gMagicLive.item === null) return;
+    const id = gMagicLive.item;
+    clearTimeout(gMagicLive.timer);
+    clearInterval(gMagicLive.beat);
+    Object.assign(gMagicLive, { item: null, sentAt: 0, timer: null, beat: null, dirty: false });
+    magicLiveSend('drag:' + magicLiveWho() + ':' + id + ':end');
+}
+
+/* a drag message of someone else (connection.js) */
+function magicOnDrag(text) {
+    const m = MAGIC_DRAG_MSG.exec(text);
+    if (m === null || !gMagic.on) return;
+    const id = Number(m[2]);
+    if (m[3] === undefined) { magicGhostRemove(id); return; }
+    if (document.visibilityState !== 'visible') return;
+    const key = magicOrder()[Number(m[3])];
+    if (key === undefined) return;
+    const pos = Number(m[4]);
+    let ghost = gMagicGhosts.get(id);
+    if (ghost === undefined) {
+        ghost = { el: magicGhostEl(id, m[1]), who: m[1], cx: null, cy: null };
+        if (ghost.el === null) return;
+        document.body.appendChild(ghost.el);
+        gMagicGhosts.set(id, ghost);
+    }
+    Object.assign(ghost, { key, fx: Math.floor(pos / 100) / 99, fy: (pos % 100) / 99, at: performance.now() });
+    if (gMagicGhostFrame === 0) gMagicGhostFrame = requestAnimationFrame(magicGhostFrame);
+}
+
+/* the see-through copy of the item and, unless anonymous (who 0), the mover's meeple with name and colour */
+function magicGhostEl(id, who) {
+    const item = magicItem(id);
+    if (item === null) return null;
+    const ghost = magicEl('div', 'mg-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.dataset.id = String(id);
+    const copy = magicItemEl(item);
+    copy.removeAttribute('tabindex');
+    copy.removeAttribute('role');
+    copy.classList.remove('picked', 'lifted', 'ghosted');
+    delete copy.dataset.id; // only the item on the table answers to its id
+    ghost.appendChild(copy);
+    const source = document.querySelector('#magic .mg-item[data-id="' + id + '"]');
+    ghost.style.width = Math.min(source !== null && source.offsetWidth > 0 ? source.offsetWidth : 160, 240) + 'px';
+    if (who !== '0') {
+        const seat = Array.from(document.querySelectorAll('#magic_people .mg-who')).find(li => li.dataset.mkey === who) || null;
+        const tag = magicEl('span', 'mg-ghost-who');
+        if (seat !== null && seat.style.getPropertyValue('--mg-pc')) ghost.style.setProperty('--mg-pc', seat.style.getPropertyValue('--mg-pc'));
+        const mp = magicIcon('meeple');
+        mp.setAttribute('class', 'mg-mp');
+        tag.append(mp, magicEl('span', 'mg-ghost-name', seat !== null ? seat.querySelector('.mg-nm').textContent : ''));
+        ghost.appendChild(tag);
+    }
+    return ghost;
+}
+
+function magicGhostRemove(id) {
+    const ghost = gMagicGhosts.get(id);
+    if (ghost === undefined) return;
+    gMagicGhosts.delete(id);
+    ghost.el.remove();
+}
+
+function magicGhostsClear() {
+    Array.from(gMagicGhosts.keys()).forEach(magicGhostRemove);
+}
+
+/* one frame for all copies: their place follows the bucket (scrolling, another layout), eased towards it */
+function magicGhostFrame() {
+    gMagicGhostFrame = 0;
+    const now = performance.now();
+    gMagicGhosts.forEach((ghost, id) => {
+        const bucket = document.querySelector('#magic [data-mg-bucket="' + CSS.escape(ghost.key) + '"]');
+        if (now - ghost.at > MAGIC_LIVE_GONE_MS || bucket === null || !gMagic.on) { magicGhostRemove(id); return; }
+        const r = bucket.getBoundingClientRect();
+        // not in view (scrolled away inside the lanes / the row): the copy hides until its bucket is back
+        const box = (bucket.closest('.mg-scale-wrap, .mg-hs-sc, .mg-rail') || bucket).getBoundingClientRect();
+        const visible = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+        ghost.el.classList.toggle('out', !visible);
+        const w = ghost.el.offsetWidth || 160;
+        const tx = r.left + ghost.fx * r.width - Math.min(w / 2, 80);
+        const ty = r.top + ghost.fy * r.height - 14;
+        if (ghost.cx === null) { ghost.cx = tx; ghost.cy = ty; }
+        ghost.cx += (tx - ghost.cx) * 0.3;
+        ghost.cy += (ty - ghost.cy) * 0.3;
+        ghost.el.style.transform = 'translate(' + ghost.cx.toFixed(1) + 'px, ' + ghost.cy.toFixed(1) + 'px)';
+    });
+    if (gMagicGhosts.size > 0) gMagicGhostFrame = requestAnimationFrame(magicGhostFrame);
 }
 
 /* a horizontal trackpad swipe that a scale cannot take any more (at its end, or outside a scale) must not become the
@@ -1516,6 +1686,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (gMagic.drag !== null && gMagic.drag.on) magicCancelAll();
     });
     document.addEventListener('visibilitychange', () => {
+        if (document.hidden) magicGhostsClear(); // nothing is played late
         if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();
     });
     const strokesField = document.getElementById('cet_strokes_n');
