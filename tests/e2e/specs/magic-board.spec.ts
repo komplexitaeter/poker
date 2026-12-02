@@ -104,6 +104,7 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   await expect(alice.locator('#magic .mg-controls .mg-bucket .mg-bh').first()).toHaveAttribute('title', /\S/);
   await expect(alice.locator('#magic .mg-banner')).toHaveCount(0); // no line on top of the table either
   await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
+  await expect(alice.locator('#magic_side')).not.toContainText('Each item gets the value'); // no text clutter
   // the letter keys of the deck pick nothing here
   await alice.keyboard.press('KeyQ');
 
@@ -302,6 +303,11 @@ test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it
   const phone = await newPlayer(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await joinAsPlayer(phone, url, 'Pat');
   await expect(phone.locator('html')).toHaveClass(/pk-magic/);
+  await expect(phone.locator('#magic .mg-view')).toBeHidden(); // phones: no switch (the list)
+  // phones: below the table only "Finish round" (no progress, no "needs a talk", no notes)
+  await expect(phone.locator('#magic_finish_btn')).toBeVisible();
+  await expect(phone.locator('#magic_side .mg-prog')).toBeHidden();
+  await expect(phone.locator('#magic_side .mg-side-p:visible, #magic_side small:visible')).toHaveCount(0);
   const grip = item(phone, 'TIX-1').locator('.mg-grip');
   await expect(grip).toBeVisible();
   const target = bucket(phone, 'one0001');
@@ -603,7 +609,20 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
   await expect(alice.locator('#magic [data-mg-view="lanes"]')).toHaveAttribute('aria-checked', 'true');
   // no headings on the table
-  await expect(alice.locator('#magic .mg-scale-bar .mg-sl, #magic .mg-controls .mg-sl')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-scale-bar, #magic .mg-controls .mg-sl')).toHaveCount(0);
+  // the switch: at the right end of the row with the meeples (no row of its own above the scale)
+  const where = () => alice.evaluate(() => {
+    const sw = document.querySelector('#magic .mg-view')!.getBoundingClientRect();
+    const people = document.querySelector('#magic_people')!.getBoundingClientRect();
+    const table = document.querySelector('#magic')!.getBoundingClientRect();
+    const scale = document.querySelector('#magic .mg-scale-wrap')!.getBoundingClientRect();
+    return { right: table.right - sw.right, overlapsPeople: sw.top < people.bottom && sw.bottom > people.top,
+             aboveScale: sw.bottom <= scale.top, x: Math.round(sw.left), y: Math.round(sw.top) };
+  });
+  const lanesPlace = await where();
+  expect(lanesPlace.right).toBeLessThan(20);
+  expect(lanesPlace.overlapsPeople).toBe(true);
+  expect(lanesPlace.aboveScale).toBe(true);
   // the lanes: one below the other, the smallest value on top; the edge is a column on the left
   const lanes = alice.locator('#magic .mg-scale > .mg-bucket');
   const boxes = await lanes.evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
@@ -641,9 +660,12 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await expect(infinity.locator('.mg-item')).toHaveText(/TIX-1/);
   await expect(infinity.locator('.mg-cnt')).toHaveText('1');
 
-  // Columns by the switch; kept for this browser after a reload
+  // Columns by the switch; kept for this browser after a reload. The switch stays where it was
   await alice.locator('#magic [data-mg-view="columns"]').click();
   await expect(alice.locator('#magic')).toHaveClass(/mg-view-columns/);
+  const columnsPlace = await where();
+  expect(columnsPlace.x).toBe(lanesPlace.x);
+  expect(columnsPlace.y).toBe(lanesPlace.y);
   const tops = await lanes.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1); // one row
   await alice.reload();
@@ -658,3 +680,115 @@ test('lanes (default): one lane per value top to bottom, chips for the lanes bey
   await dragTo(alice, 'TIX-3', bucket(alice, 'one0001'));
   await expect(bucket(alice, 'one0001').locator('.mg-item')).toHaveText(/TIX-3/);
 });
+
+test('Board settings, tab "Game": Planning Poker | Magic Estimation with the options of each game', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Game Tab');
+  await alice.locator('#cset_btn').click();
+  const gameTab = alice.locator('#cset_box').getByRole('tab', { name: 'Game' });
+  await gameTab.click();
+  const panel = alice.locator('#cset_panel_results');
+  // planning poker: the four options of before
+  await expect(panel.locator('input[name="cet_game"][value="poker"]')).toBeChecked();
+  await expect(panel.locator('#cet_game .beta-badge')).toHaveText('Beta');
+  for (const id of ['#cet_anonymous', '#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeVisible();
+  await expect(panel.locator('#cet_strokes')).toBeHidden();
+  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Names on revealed cards');
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']);
+
+  // Magic Estimation: the board switches, the options are the names and the strokes
+  await panel.locator('#cet_game label', { hasText: 'Magic Estimation' }).click();
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
+  for (const id of ['#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeHidden();
+  await expect(panel.locator('#cet_strokes')).toBeVisible();
+  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Anonymous');
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show who moves items', 'Hide names']);
+  await expect(panel.locator('#cet_game_hint')).toHaveText('To estimate many items in one go.');
+  await expect(panel.locator('#cet_strokes legend')).toHaveText('Maximum moves per item');
+  await expect(panel.locator('#cet_strokes .hint')).toHaveText('After that, the item is marked “needs a talk”.');
+  await expect(panel.locator('input[name="cet_strokes"][value=""]')).toBeChecked();
+  await panel.locator('#cet_strokes label', { hasText: /^3$/ }).click();
+  await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('3');
+  await expect(panel.locator('input[name="cet_strokes"][value="3"]')).toBeChecked();
+  await alice.keyboard.press('Escape');
+
+  // back to planning poker while an item lies on the table: "Finish the round first", the game stays
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(1);
+  await alice.locator('#cset_btn').click();
+  await gameTab.click();
+  await panel.locator('#cet_game label', { hasText: 'Planning Poker' }).click();
+  await expect(panel.locator('#cet_game_error')).toBeVisible();
+  await expect(panel.locator('#cet_game_error')).toHaveText('To switch back, finish the round first – some items are already sorted onto the scale.');
+  await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
+  await expect(alice.locator('html')).toHaveClass(/pk-magic/);
+  await alice.keyboard.press('Escape');
+  // finished (not written): now it switches
+  await alice.locator('#magic_finish_btn').click();
+  await alice.locator('#magic_finish').getByRole('button', { name: "Don't write" }).click();
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveCount(0);
+  await alice.locator('#cset_btn').click();
+  await gameTab.click();
+  await panel.locator('#cet_game label', { hasText: 'Planning Poker' }).click();
+  await expect(alice.locator('html')).not.toHaveClass(/pk-magic/);
+  await expect(panel.locator('#cet_game_error')).toBeHidden();
+  await expect(panel.locator('#cet_order_by')).toBeVisible();
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']); // the poker words again
+  await expect(alice.locator('#cbox')).toBeVisible();
+});
+
+for (const view of ['lanes', 'columns'] as const) {
+  test(`${view}: a click picks calmly (no item under the pointer), a click on a bucket puts it there, Escape and a click beside cancel`, async ({ browser }) => {
+    const { alice, t } = await setup(browser, `Magic Click ${view}`, view);
+    magicMode(t);
+    await alice.reload();
+    await pageReady(alice);
+    const calm = async () => {
+      await expect(alice.locator('body > .mg-flyer')).toHaveCount(0);
+      await expect(alice.locator('#magic .mg-item.lifted')).toHaveCount(0);
+    };
+    const clickItem = async (key: string) => {
+      const box = (await item(alice, key).boundingBox())!;
+      await alice.mouse.move(box.x + 30, box.y + 12);
+      await alice.mouse.down();
+      await alice.mouse.up(); // no movement: a click
+    };
+
+    // a click: picked, nothing flies, nothing lights up yet
+    await clickItem('TIX-1');
+    await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+    await expect(item(alice, 'TIX-1')).toHaveCSS('transform', 'none');
+    // over a bucket it lights up; a click puts the item there
+    const five = bucket(alice, 'five001');
+    await five.scrollIntoViewIfNeeded();
+    const b = (await five.boundingBox())!;
+    await alice.mouse.move(b.x + 12, b.y + 12, { steps: 3 });
+    await expect(five).toHaveClass(/target/);
+    await calm();
+    await alice.mouse.down();
+    await alice.mouse.up();
+    await expect(five.locator('.mg-item')).toHaveText(/TIX-1/);
+    await expect(item(alice, 'TIX-1')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+
+    // a click, then Escape: everything as before
+    await clickItem('TIX-2');
+    await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+    await alice.keyboard.press('Escape');
+    await expect(item(alice, 'TIX-2')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(alice.locator('#magic .target')).toHaveCount(0);
+    await expect(alice.locator('html')).not.toHaveClass(/mg-picking/);
+
+    // a click, then a click beside (the column): let go
+    await clickItem('TIX-3');
+    await expect(item(alice, 'TIX-3')).toHaveClass(/picked/);
+    await alice.locator('#magic_side .mg-prog').click();
+    await expect(item(alice, 'TIX-3')).not.toHaveClass(/picked/);
+    await calm();
+    await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-2/, /TIX-3/]);
+  });
+}

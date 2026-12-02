@@ -18,7 +18,7 @@ const orderRadio = (page: Page, value: 'SEQUENCE' | 'NAME') =>
 /** Opens "Board settings" and its tab "Results". */
 async function openResults(page: Page) {
   await page.locator('#cset_btn').click();
-  await page.locator('#cset_box').getByRole('tab', { name: 'Results' }).click();
+  await page.locator('#cset_box').getByRole('tab', { name: 'Game' }).click();
   await expect(page.locator('#cet_order_by')).toBeVisible();
 }
 
