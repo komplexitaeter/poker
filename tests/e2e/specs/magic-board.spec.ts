@@ -688,6 +688,7 @@ test('Board settings, tab "Game": Planning Poker | Magic Estimation with the opt
   for (const id of ['#cet_anonymous', '#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeVisible();
   await expect(panel.locator('#cet_strokes')).toBeHidden();
   await expect(panel.locator('#cet_anonymous legend')).toHaveText('Names on revealed cards');
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']);
 
   // Magic Estimation: the board switches, the options are the names and the strokes
   await panel.locator('#cet_game label', { hasText: 'Magic Estimation' }).click();
@@ -695,7 +696,11 @@ test('Board settings, tab "Game": Planning Poker | Magic Estimation with the opt
   await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
   for (const id of ['#cet_order_by', '#cet_dark_side', '#cet_show_card_changes']) await expect(panel.locator(id)).toBeHidden();
   await expect(panel.locator('#cet_strokes')).toBeVisible();
-  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Names at the meeples');
+  await expect(panel.locator('#cet_anonymous legend')).toHaveText('Anonymous');
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show who moves items', 'Hide names']);
+  await expect(panel.locator('#cet_game_hint')).toHaveText('To estimate many items in one go.');
+  await expect(panel.locator('#cet_strokes legend')).toHaveText('Maximum moves per item');
+  await expect(panel.locator('#cet_strokes .hint')).toHaveText('After that, the item is marked “needs a talk”.');
   await expect(panel.locator('input[name="cet_strokes"][value=""]')).toBeChecked();
   await panel.locator('#cet_strokes label', { hasText: /^3$/ }).click();
   await expect.poll(() => sql(`select magic_stroke_limit from pok_teams_tbl where id = '${t}'`)).toBe('3');
@@ -709,7 +714,7 @@ test('Board settings, tab "Game": Planning Poker | Magic Estimation with the opt
   await gameTab.click();
   await panel.locator('#cet_game label', { hasText: 'Planning Poker' }).click();
   await expect(panel.locator('#cet_game_error')).toBeVisible();
-  await expect(panel.locator('#cet_game_error')).toContainText('Finish the round first');
+  await expect(panel.locator('#cet_game_error')).toHaveText('To switch back, finish the round first – some items are already sorted onto the scale.');
   await expect(panel.locator('input[name="cet_game"][value="magic"]')).toBeChecked();
   await expect(alice.locator('html')).toHaveClass(/pk-magic/);
   await alice.keyboard.press('Escape');
@@ -723,5 +728,6 @@ test('Board settings, tab "Game": Planning Poker | Magic Estimation with the opt
   await expect(alice.locator('html')).not.toHaveClass(/pk-magic/);
   await expect(panel.locator('#cet_game_error')).toBeHidden();
   await expect(panel.locator('#cet_order_by')).toBeVisible();
+  await expect(panel.locator('#cet_anonymous label')).toHaveText(['Show names', 'Anonymous']); // the poker words again
   await expect(alice.locator('#cbox')).toBeVisible();
 });

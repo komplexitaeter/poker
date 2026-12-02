@@ -113,7 +113,7 @@ function updateGameConfig(json) {
     const error = document.getElementById('cet_game_error');
     if (error !== null && !magic && !error.hidden) error.hidden = true; // switched after all (round finished)
     const hint = document.getElementById('cet_game_hint');
-    const text = magic ? 'Everyone sorts the items onto the scale at the same time.'
+    const text = magic ? 'To estimate many items in one go.'
         : 'Everyone plays a card, the cards are revealed together.';
     if (hint !== null && hint.textContent !== text) hint.textContent = text;
     ['cet_order_by', 'cet_dark_side', 'cet_show_card_changes'].forEach(id => {
@@ -125,8 +125,14 @@ function updateGameConfig(json) {
     const limit = json.magic_stroke_limit;
     checkRadio('cet_strokes', limit === null || limit === undefined ? '' : String(limit));
     const label = document.getElementById('cet_anonymous_label');
-    const name = magic ? 'Names at the meeples' : 'Names on revealed cards';
+    const name = magic ? 'Anonymous' : 'Names on revealed cards';
     if (label !== null && label.textContent !== name) label.textContent = name;
+    // the same stored setting, in the words of each game (Andreas): 0 = names shown, 1 = anonymous
+    [['0', 'Show who moves items', 'Show names'], ['1', 'Hide names', 'Anonymous']].forEach(([value, magicText, pokerText]) => {
+        const span = document.querySelector('input[name="cet_anonymous"][value="' + value + '"] + span');
+        const want = magic ? magicText : pokerText;
+        if (span !== null && span.textContent !== want) span.textContent = want;
+    });
     if (magic) { // no cards in magic estimation: the setting applies at once, no "with the next round"
         const pending = document.getElementById('cet_anonymous_hint');
         if (pending !== null) pending.classList.add('display_none');
