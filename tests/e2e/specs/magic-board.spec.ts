@@ -910,3 +910,33 @@ test('columns: a click picks, then a drag takes over: it lands where it is dropp
   await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-2/);
   await expect(alice.locator('.mg-flyer')).toHaveCount(0);
 });
+
+test('columns: a vertical mouse wheel over the scale scrolls it sideways; lanes keep the wheel vertical', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Wheel Y', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const scale = alice.locator('#magic .mg-scale');
+  const left = () => scale.evaluate(el => el.scrollLeft);
+  expect(await left()).toBe(0);
+  const box = (await scale.boundingBox())!;
+  await alice.mouse.move(box.x + 200, box.y + 40);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(left).toBeGreaterThanOrEqual(99);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(left).toBeGreaterThanOrEqual(199);
+  const there = await left();
+  await alice.waitForTimeout(600);
+  expect(Math.abs(await left() - there)).toBeLessThan(2); // no snapping back
+  await alice.mouse.wheel(0, -100);
+  await expect.poll(left).toBeLessThan(there - 90);
+
+  // lanes: the wheel scrolls the lanes down, nothing sideways
+  await alice.locator('#magic [data-mg-view="lanes"]').click();
+  const wrap = alice.locator('#magic .mg-scale-wrap');
+  const wbox = (await wrap.boundingBox())!;
+  await alice.mouse.move(wbox.x + wbox.width / 2, wbox.y + 60);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(() => wrap.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await wrap.evaluate(el => el.scrollLeft)).toBe(0);
+});

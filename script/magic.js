@@ -1408,12 +1408,68 @@ function magicStopSwipeBack(event) {
     event.preventDefault();
 }
 
+/* columns view: a plain vertical mouse wheel over a row that scrolls sideways (the scale, the control cards, the edge
+ * strip) moves it sideways (Andreas). An inner list that can still scroll that way (a full bucket) keeps the wheel; a
+ * row at its end gives it back to the page (scrolling on, nothing caught). Eased in frames, without snapping while it
+ * runs (snap points would pull small steps back); a sideways swipe stays with the browser (magicStopSwipeBack). */
+const gMagicWheel = { el: null, to: 0, frame: 0, done: null };
+
+function magicWheelSideways(event) {
+    if (event.ctrlKey || event.defaultPrevented || !gMagic.on || magicLanes() || MAGIC_NARROW.matches) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target !== null ? target.closest('#magic .mg-hs-sc') : null;
+    if (row === null) return;
+    for (let el = target; el !== null && el !== row; el = el.parentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1
+            && (event.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop < el.scrollHeight - el.clientHeight - 1)) return;
+    }
+    const max = row.scrollWidth - row.clientWidth;
+    if (max <= 1) return;
+    const from = gMagicWheel.el === row && gMagicWheel.frame !== 0 ? gMagicWheel.to : row.scrollLeft;
+    if (event.deltaY < 0 ? from <= 0 : from >= max - 1) return; // at its end: the page scrolls
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? row.clientWidth : 1;
+    const to = Math.max(0, Math.min(max, from + event.deltaY * unit));
+    const hs = row.closest('.mg-hs');
+    clearTimeout(gMagicWheel.done);
+    if (hs !== null) hs.classList.add(event.deltaY < 0 ? 'auto-l' : 'auto-r'); // no snapping while it moves
+    gMagicWheel.done = setTimeout(() => { if (hs !== null && gMagic.auto === null) hs.classList.remove('auto-l', 'auto-r'); }, 400);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        row.scrollLeft = to;
+        return;
+    }
+    if (gMagicWheel.el !== row) {
+        cancelAnimationFrame(gMagicWheel.frame);
+        gMagicWheel.frame = 0;
+    }
+    gMagicWheel.el = row;
+    gMagicWheel.to = to;
+    if (gMagicWheel.frame === 0) gMagicWheel.frame = requestAnimationFrame(magicWheelFrame);
+}
+
+function magicWheelFrame() {
+    const row = gMagicWheel.el;
+    const left = row.scrollLeft;
+    const step = (gMagicWheel.to - left) * 0.3;
+    if (!row.isConnected || Math.abs(gMagicWheel.to - left) < 1) {
+        if (row.isConnected) row.scrollLeft = gMagicWheel.to;
+        gMagicWheel.frame = 0;
+        return;
+    }
+    row.scrollLeft = left + (Math.abs(step) < 1 ? Math.sign(step) : step);
+    if (row.scrollLeft === left) { gMagicWheel.frame = 0; return; } // it cannot go on (end, or the row changed)
+    gMagicWheel.frame = requestAnimationFrame(magicWheelFrame);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('magic');
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
         root.addEventListener('lostpointercapture', magicOnLostCapture);
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
+        root.addEventListener('wheel', magicWheelSideways, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
         root.addEventListener('click', event => {
             if (!(event.target instanceof Element)) return;
