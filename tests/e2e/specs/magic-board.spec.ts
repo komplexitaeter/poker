@@ -104,6 +104,7 @@ test('magic mode: the edge and the scale; mouse and keys move items, the other b
   await expect(alice.locator('#magic .mg-controls .mg-bucket .mg-bh').first()).toHaveAttribute('title', /\S/);
   await expect(alice.locator('#magic .mg-banner')).toHaveCount(0); // no line on top of the table either
   await expect(alice.locator('#magic_side')).toContainText('0/3 on the scale');
+  await expect(alice.locator('#magic_side')).not.toContainText('Each item gets the value'); // no text clutter
   // the letter keys of the deck pick nothing here
   await alice.keyboard.press('KeyQ');
 
@@ -303,6 +304,10 @@ test('step 4: touch – drag at the grip; a tap picks, a tap on a bucket puts it
   await joinAsPlayer(phone, url, 'Pat');
   await expect(phone.locator('html')).toHaveClass(/pk-magic/);
   await expect(phone.locator('#magic .mg-view')).toBeHidden(); // phones: no switch (the list)
+  // phones: below the table only "Finish round" (no progress, no "needs a talk", no notes)
+  await expect(phone.locator('#magic_finish_btn')).toBeVisible();
+  await expect(phone.locator('#magic_side .mg-prog')).toBeHidden();
+  await expect(phone.locator('#magic_side .mg-side-p:visible, #magic_side small:visible')).toHaveCount(0);
   const grip = item(phone, 'TIX-1').locator('.mg-grip');
   await expect(grip).toBeVisible();
   const target = bucket(phone, 'one0001');

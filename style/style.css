@@ -8313,3 +8313,9 @@ html.pk-magic { overflow-x: clip; }
 /* B-169 (Andreas: a click looked like a drag): a picked item stays where it is, calm - an accent frame, no lift, no tilt,
  * no shadow; only a real drag (from 5 px of movement) shows the item under the pointer */
 .mg-item.picked { transform: none; box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+
+/* B-169 (Andreas): on phones the column of magic estimation holds only "Finish round" (and the results after it) */
+@media (max-width: 799.98px) {
+    .magic-side .mg-wide-only { display: none; }
+    .magic-side { gap: var(--space-2); }
+}

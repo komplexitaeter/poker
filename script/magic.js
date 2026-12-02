@@ -889,14 +889,15 @@ function renderMagicSide(byBucket, values) {
     head.append(magicEl('span', 'mg-mode-tag', '✦ magic estimation'),
         magicEl('p', 'mg-side-p', 'Everyone sorts the items onto the scale at the same time. The value of the bucket becomes the estimate.'));
     if (!magicIsPlayer()) { // observers: a calm note here (a click on an item says it again, magicWhyNot)
-        const note = magicEl('p', 'mg-obs-note');
+        const note = magicEl('p', 'mg-obs-note mg-wide-only');
         note.append(magicIcon('eye'), 'You are observing \u2013 the players move the items.');
         kids.push(head, note); // its own line: on phones the head is hidden
     } else {
         kids.push(head);
     }
 
-    const prog = magicEl('div', 'mg-prog');
+    // phones: only "Finish round" (and the results) - progress, "needs a talk" and the notes stay on large screens
+    const prog = magicEl('div', 'mg-prog mg-wide-only');
     const row = magicEl('div', 'mg-row');
     row.append(magicEl('span', null, placed + '/' + total + ' on the scale'),
         magicEl('span', 'mg-muted', atEdge ? atEdge + ' at the edge' : 'all placed'));
@@ -912,7 +913,7 @@ function renderMagicSide(byBucket, values) {
         return place !== null && place.locked;
     });
     if (talk.length) {
-        const sec = magicEl('div', 'mg-sec');
+        const sec = magicEl('div', 'mg-sec mg-wide-only');
         sec.appendChild(magicEl('h2', 'mg-sl', 'needs a talk'));
         const list = magicEl('ul', 'mg-list');
         talk.forEach(item => {
@@ -920,7 +921,7 @@ function renderMagicSide(byBucket, values) {
             li.append(magicEl('span', 'mg-key', magicKeyOf(item)), magicEl('span', 'mg-h', item.heading));
             list.appendChild(li);
         });
-        sec.append(list, magicEl('p', 'mg-side-p mg-small', 'Locked until the round ends. They keep the value of their bucket and the mark – talk about them afterwards.'));
+        sec.append(list); // no explanation (Andreas: no text clutter)
         kids.push(sec);
     }
 
@@ -932,7 +933,7 @@ function renderMagicSide(byBucket, values) {
     finish.id = 'magic_finish_btn';
     finish.addEventListener('click', openMagicFinish);
     const dock = magicEl('div', 'mg-dock');
-    dock.append(finish, magicEl('small', null, 'Each item gets the value of its bucket. Items at the edge stay open.'));
+    dock.append(finish);
     kids.push(dock);
 
     side.replaceChildren(...kids);
