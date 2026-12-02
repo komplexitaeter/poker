@@ -8365,3 +8365,25 @@ html.pk-magic { overflow-x: clip; }
     background: var(--bg-3); pointer-events: none; }
 #cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
 /* "Maximum moves per item": the own number uses the row of the timebox (.tmr-other) */
+
+/* ---------- Magic estimation: round model of 2026-12-02 (B-169, Andreas; Fred) ----------
+ * No column in magic estimation: the board takes the whole width (no rail, no grip, no overlay that could open by
+ * accident). "New round" sits at the right end of the meeples' row, above the switch Lanes | Columns; the timer (moved
+ * there by magic.js while the board plays magic) beside it. Phones: the same place, without the switch. */
+html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none !important; }
+@media (min-width: 800px) {
+    html.pk-magic .container { --side-col: 0px; grid-template-columns: minmax(0, 1fr) 0px; }
+    html.pk-magic .container > .table { grid-column: 1 / -1; }
+}
+.mg-top > .mg-actions { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.mg-top > .mg-actions > .mg-view { margin-left: 0; }
+.mg-round { display: flex; align-items: center; gap: var(--space-2); }
+.mg-round .timer { display: flex; align-items: center; gap: 4px; margin: 0; }
+.mg-round .timer.display_none { display: none; }
+.mg-new-round { white-space: nowrap; }
+.magic-finish .btn[hidden] { display: none; }
+@media (max-width: 799.98px) { .mg-top { align-items: flex-start; } }
+@media (max-width: 799.98px) { .mg-actions > .mg-view { display: none; } }
+/* an item at the edge with a value the deck does not have: a small muted tag with that value (tooltip "Earlier estimate") */
+.mg-old { margin-left: auto; display: inline-flex; align-items: center; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--muted); opacity: .8; }
+.mg-old .mini { width: 12px; height: 14px; }
