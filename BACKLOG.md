@@ -711,6 +711,20 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
+Status: Idee (Andreas, 2026-12-02), nicht priorisiert; nach dem Livegang von Magic Estimation (B-169) zuschneiden.
+Viele Teams kennen Magic Estimation (und die übrigen Sets: Delegation Poker, Consent, Tiere …) nicht; ohne Erklärung
+wirkt das Board beliebig. Wie bei der Tier-Schätzung (B-144: Methodenseite + Tool-Seite mit direktem Einstieg) je
+Methode ein Blog-Artikel auf komplexitaeter.de (WordPress, nicht in diesem Repo): was ist es, wann passt es besser
+als Poker, Ablauf in wenigen Schritten, Stolperfallen, Moderationstipps; mit „Tool starten“-Link (direkter Einstieg
+mit passendem Modus/Set). Umgekehrt dienen die Artikel als Landingpages (Suche). In der App ein ruhiger Link „How it
+works →“ an der passenden Stelle (Game-Tab, Deck-Menü). Offen: Reihenfolge der Methoden, wer schreibt (Andreas,
+Entwürfe von Claude?), Screenshots/GIF.
+Deeplinks (Andreas, 2026-12-02): je Artikel ein Tool-Einstieg auf das konkrete Setup – Team anlegen mit Set, Spielart
+(Poker/Magic Estimation), ggf. Grenze für Verschiebungen und Beispiel-Items –, wie die bestehenden Tool-Seiten
+(`index.php?tool=…&team=…&text=…&preset=…`, B-144 Schritt 3). Offen: Parameter-Liste, ob Setups als feste Namen
+(`preset=magic-tshirt`) statt freie Parameter (einfacher zu pflegen, keine beliebigen Kombinationen von außen).
+
 ### B-170 Poker: Spiel mit offenen Karten
 Status: Idee (Andreas, 2026-12-02), nicht priorisiert. Option für Poker, bei der jede Karte schon vor dem Aufdecken
 für alle sichtbar liegt („ich sehe das so wie diese Karte“). Entstanden aus der Frage, ob man in Magic Estimation
