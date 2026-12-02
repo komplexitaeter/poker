@@ -8368,7 +8368,7 @@ html.pk-magic { overflow-x: clip; }
 
 /* ---------- Magic estimation: round model of 2026-12-02 (B-169, Andreas; Fred) ----------
  * No column in magic estimation: the board takes the whole width (no rail, no grip, no overlay that could open by
- * accident). "New round" sits at the right end of the meeples' row, above the switch Lanes | Columns; the timer (moved
+ * accident). "New round" sits at the right end of the meeples' row, left of the switch Lanes | Columns; the timer (moved
  * there by magic.js while the board plays magic) beside it. Phones: the same place, without the switch. */
 html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none !important; }
 @media (min-width: 800px) {
@@ -8463,13 +8463,18 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .magic .mg-people .mg-obs-group .mg-obs-label { margin-left: 0; }
 .magic .mg-people .mg-obs-group:not(:has(.mg-observers > li)) { display: none; }
 
-/* ---------- Magic estimation: room for names of 15 characters (Delia, Andreas 2026-12-02) ----------
- * Names are at most 15 characters: the meeple's name shows them in full (open and closed); a long name only widens
- * its own meeple, the neighbours move, the open frame grows with it. With the away / AI sign the room for it is added. */
-.magic .mg-who.mg-player .obs-name { max-width: none; }
-.magic .mg-who.mg-player .mg-nm { max-width: 15ch; }
-.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { max-width: calc(15ch + 15px); }
-.magic .mg-who.mg-player.via-ai.mg-away .mg-nm { max-width: calc(15ch + 29px); }
+/* ---------- Magic estimation: every meeple one slot (Delia, Andreas 2026-12-02) ----------
+ * All meeples are the same width, whatever the name: the gaps between them are all the same. The slot holds a name of
+ * 10 characters (the own bold one too, the away / AI sign included); a longer name ends in "…" (the full name is in
+ * the title and the aria-label). Opened, the name may use the width of the frame (the three circles) if it needs it;
+ * the slot itself stays, so nothing moves. ch is taken at the name's size (font-size on the slot). */
+.magic .mg-who.mg-player .obs-name { font-size: var(--fs-xs); width: calc(10ch + 12px); max-width: none; min-width: 0; }
+.magic .mg-who.mg-player .mg-nm { max-width: 100%; box-sizing: border-box; }
+.magic .mg-people .mg-who.mg-player:is(:hover, .is-open, :has(:focus-visible)) .mg-nm {
+    max-width: max(100%, 3 * var(--obs-circ) + 2 * var(--obs-circ-gap)); }
+/* the away / AI sign inside the name: a block (not a flex box), so the text can still end in "…" */
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { display: block; }
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm::before { display: inline-block; margin-right: 3px; vertical-align: -2px; }
 
 /* ---------- Magic estimation: the open frame above the lanes in Safari too (Delia, Andreas 2026-12-02) ----------
  * WebKit puts the sideways scrolling scale on its own (composited) layer and paints it over content that has none,
@@ -8482,3 +8487,17 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .magic .mg-people .mg-who.obs:has(> .delete)::before { z-index: 0; }
 .magic .mg-people .mg-who.obs > .obs-name { position: relative; z-index: 1; }
 .magic .mg-people .mg-who.obs > :is(.nudge, .react, .delete) { z-index: 2; }
+
+/* ---------- Magic estimation: a calm top right (Delia, Andreas 2026-12-02) ----------
+ * Timer | New round | Lanes-Columns in one row at the right end of the meeples' row, centred with each other, the same
+ * gaps. "New round" keeps its size and a fixed width (.btn: 200px) that already holds the lock badge, so it never
+ * grows; the switch is exactly as high as the button (two segments, Andreas' choice). Phones: unchanged. */
+@media (min-width: 800px) {
+    .magic .mg-top { --mg-act-h: 36px; }
+    .mg-top > .mg-actions { flex-direction: row; align-items: center; gap: var(--space-2); }
+    .mg-top .mg-round { gap: var(--space-2); }
+    .mg-top .mg-new-round { height: var(--mg-act-h); box-sizing: border-box; padding-block: 0; }
+    .mg-top .mg-view { box-sizing: border-box; height: var(--mg-act-h); }
+    .mg-top .mg-view button { padding: 0 11px; }
+    .mg-top .mg-view .i { width: 18px; height: 18px; }
+}
