@@ -1174,10 +1174,15 @@ function magicTogglePick(id) {
     }
     // no target yet: nothing lights up until the pointer is over a bucket or an arrow key chooses one (Andreas: a click
     // looked like a drag - the own bucket lit up as the target)
-    gMagic.pick = { id, grab: magicGrab(id), target: undefined };
+    gMagic.pick = { id, grab: magicGrab(id), target: undefined, ok: false };
     magicStartRenew(id);
     magicPickActive();
     gMagic.pick.grab.then(ok => {
+        if (ok && gMagic.pick !== null && gMagic.pick.id === id) {
+            // the others see it only once it is ours (a refused pick showed a copy for a moment)
+            gMagic.pick.ok = true;
+            magicLiveMove(id, gMagic.pick.target !== undefined ? gMagic.pick.target : magicWhere(id), 0.5, 0.5);
+        }
         if (!ok && gMagic.pick !== null && gMagic.pick.id === id) {
             gMagic.pick = null;
             magicLiveEnd();
@@ -1186,7 +1191,6 @@ function magicTogglePick(id) {
             renderMagic();
         }
     });
-    magicLiveMove(id, magicWhere(id), 0.5, 0.5); // the others see it lifted where it lies
     const item = magicItem(id);
     magicAnnounce((item !== null ? magicKeyOf(item) : 'Item') + ' picked. Arrow keys choose a bucket, Enter puts it there, Escape cancels.');
     renderMagic();
@@ -1213,7 +1217,7 @@ function magicMovePickTarget(step) {
     i = Math.max(0, Math.min(order.length - 1, i + step));
     pick.target = order[i];
     magicPickActive();
-    magicLiveMove(pick.id, pick.target, 0.5, 0.5);
+    if (pick.ok) magicLiveMove(pick.id, pick.target, 0.5, 0.5);
     magicShowTarget(pick.target);
     magicAnnounce(magicBucketLabel(pick.target));
 }
@@ -1268,7 +1272,7 @@ function magicOnPointerMove(event) {
             magicShowTarget(key);
             magicPickActive();
         }
-        magicLiveAt(gMagic.pick.id, event.clientX, event.clientY);
+        if (gMagic.pick.ok) magicLiveAt(gMagic.pick.id, event.clientX, event.clientY);
         return;
     }
     if (drag === null || event.pointerId !== drag.pointerId) return;
