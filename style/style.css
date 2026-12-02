@@ -8462,3 +8462,23 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .magic .mg-people .mg-obs-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-1) var(--space-2); margin-left: var(--space-3); }
 .magic .mg-people .mg-obs-group .mg-obs-label { margin-left: 0; }
 .magic .mg-people .mg-obs-group:not(:has(.mg-observers > li)) { display: none; }
+
+/* ---------- Magic estimation: room for names of 15 characters (Delia, Andreas 2026-12-02) ----------
+ * Names are at most 15 characters: the meeple's name shows them in full (open and closed); a long name only widens
+ * its own meeple, the neighbours move, the open frame grows with it. With the away / AI sign the room for it is added. */
+.magic .mg-who.mg-player .obs-name { max-width: none; }
+.magic .mg-who.mg-player .mg-nm { max-width: 15ch; }
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { max-width: calc(15ch + 15px); }
+.magic .mg-who.mg-player.via-ai.mg-away .mg-nm { max-width: calc(15ch + 29px); }
+
+/* ---------- Magic estimation: the open frame above the lanes in Safari too (Delia, Andreas 2026-12-02) ----------
+ * WebKit puts the sideways scrolling scale on its own (composited) layer and paints it over content that has none,
+ * whatever the z-index says: the open frame lay behind the lane heads and the count badges. The row of people gets a
+ * layer of its own (translateZ), so z-index 20 holds there as well. Nothing positioned fixed lives in the row (the
+ * popovers, flyers and ghosts hang on body), so the new containing block moves nothing. The frame no longer uses
+ * z-index -1: it lies at 0, the name with the meeple and the circles above it. */
+.magic .mg-top { transform: translateZ(0); }
+.magic .mg-people .mg-who.obs:has(.react)::before,
+.magic .mg-people .mg-who.obs:has(> .delete)::before { z-index: 0; }
+.magic .mg-people .mg-who.obs > .obs-name { position: relative; z-index: 1; }
+.magic .mg-people .mg-who.obs > :is(.nudge, .react, .delete) { z-index: 2; }

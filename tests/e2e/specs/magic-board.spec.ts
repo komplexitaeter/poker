@@ -1145,7 +1145,7 @@ test('columns: a vertical mouse wheel over the scale scrolls it sideways; lanes 
 test('the row of people: an open frame lies above the lanes; "// observing" wraps together with the observers', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic People Row');
   await addPlayersViaApi(alice, url, ['Ben', 'Chris', 'Dana', 'Emil', 'Fatma', 'Gustav', 'Hanna', 'Ines', 'Jonas', 'Karla', 'Lena', 'Max',
-    'Nora', 'Otto', 'Paula', 'Quentin']);
+    'Nora', 'Otto', 'Paula', 'Maximilian Kurz']);
   const watcher = `E2EOBS${Date.now().toString(36)}`.slice(0, 16).toUpperCase();
   expect((await alice.request.post(`/api/name.php?type=observer&name=dsfd&t=${encodeURIComponent(t)}`, asUser(watcher))).ok()).toBeTruthy();
   magicMode(t);
@@ -1164,6 +1164,13 @@ test('the row of people: an open frame lies above the lanes; "// observing" wrap
     });
     expect(line, `width ${width}`).toBe(true);
   }
+  // a name of 15 characters (the most a name may have) is shown in full, open and closed
+  const long = people.locator('.mg-players .mg-who').filter({ hasText: 'Maximilian Kurz' }).locator('.mg-nm');
+  const full = () => long.evaluate(el => el.scrollWidth <= el.clientWidth);
+  expect(await full()).toBe(true);
+  await long.hover();
+  expect(await full()).toBe(true);
+  await alice.mouse.move(5, 890);
   // New round and the switch stay at the right end
   await alice.setViewportSize(DESKTOP);
   const right = await alice.evaluate(() => {
