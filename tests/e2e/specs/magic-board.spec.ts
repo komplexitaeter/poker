@@ -1209,3 +1209,33 @@ test('columns are the default view (Andreas 2026-12-02); a chosen view stays for
   await pageReady(alice);
   await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
 });
+
+test('after a drop by mouse no focus ring stays on the item; after keys the item keeps the focus', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Focus');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const ringed = () => alice.evaluate(() => document.querySelectorAll('#magic :focus-visible').length);
+
+  // mouse: drag into 5
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+  await alice.waitForTimeout(500); // the table is built again after the state
+  expect(await ringed()).toBe(0);
+
+  // click picks, a click on a bucket puts it there
+  await item(alice, 'TIX-2').click();
+  await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+  await bucket(alice, 'eight01').click();
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-2/);
+  await alice.waitForTimeout(500);
+  expect(await ringed()).toBe(0);
+
+  // keys: Enter picks, an arrow chooses, Enter puts it there - the item keeps the focus (the next move by keys)
+  await item(alice, 'TIX-3').focus();
+  await alice.keyboard.press('Enter');
+  await alice.keyboard.press('ArrowRight');
+  await alice.keyboard.press('Enter');
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(0);
+  await expect(item(alice, 'TIX-3')).toBeFocused();
+});
