@@ -1680,11 +1680,30 @@ function magicStopSwipeBack(event) {
 /* columns view: a plain vertical mouse wheel over a row that scrolls sideways (the scale, the control cards, the edge
  * strip) moves it sideways (Andreas). An inner list that can still scroll that way (a full bucket) keeps the wheel; a
  * row at its end gives it back to the page (scrolling on, nothing caught). Eased in frames, without snapping while it
- * runs (snap points would pull small steps back); a sideways swipe stays with the browser (magicStopSwipeBack). */
-const gMagicWheel = { el: null, to: 0, frame: 0, done: null };
+ * runs (snap points would pull small steps back); a sideways swipe stays with the browser (magicStopSwipeBack).
+ * Only a mouse wheel: trackpad gestures keep their direction (magicWheelIsMouse). */
+const gMagicWheel = { el: null, to: 0, frame: 0, done: null, mouse: false, lastAt: -Infinity };
+const MAGIC_WHEEL_GESTURE_MS = 200; // wheel events closer than this belong to one gesture (one decision)
+
+/* a mouse wheel, not a trackpad (Andreas: a vertical two-finger swipe must scroll the page as usual)? Decided at the
+ * first event of a gesture and kept for it, so one gesture is never split. A mouse wheel: line or page steps, or whole
+ * steps of at least 50 px straight down or up. Anything else - small or fractional deltas, any sideways part - is a
+ * trackpad (when unsure: not mapped) */
+function magicWheelIsMouse(event) {
+    const now = performance.now();
+    if (now - gMagicWheel.lastAt > MAGIC_WHEEL_GESTURE_MS) {
+        gMagicWheel.mouse = event.deltaMode !== 0
+            || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
+    } else if (event.deltaX !== 0 && event.deltaMode === 0) {
+        gMagicWheel.mouse = false; // a sideways part within the gesture: a trackpad after all
+    }
+    gMagicWheel.lastAt = now;
+    return gMagicWheel.mouse;
+}
 
 function magicWheelSideways(event) {
     if (event.ctrlKey || event.defaultPrevented || !gMagic.on || magicLanes() || MAGIC_NARROW.matches) return;
+    if (!magicWheelIsMouse(event)) return;
     if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     const target = event.target instanceof Element ? event.target : null;
     const row = target !== null ? target.closest('#magic .mg-hs-sc') : null;
@@ -1703,8 +1722,9 @@ function magicWheelSideways(event) {
     const to = Math.max(0, Math.min(max, from + event.deltaY * unit));
     const hs = row.closest('.mg-hs');
     clearTimeout(gMagicWheel.done);
-    if (hs !== null) hs.classList.add(event.deltaY < 0 ? 'auto-l' : 'auto-r'); // no snapping while it moves
-    gMagicWheel.done = setTimeout(() => { if (hs !== null && gMagic.auto === null) hs.classList.remove('auto-l', 'auto-r'); }, 400);
+    // no snapping while it moves; its own class: auto-l / auto-r light the ends up (only for dragging to an end)
+    if (hs !== null) hs.classList.add('wheeling');
+    gMagicWheel.done = setTimeout(() => { if (hs !== null) hs.classList.remove('wheeling'); }, 400);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         row.scrollLeft = to;
         return;
