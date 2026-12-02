@@ -729,14 +729,19 @@
          it opens). Full screen and see-through like the app's other overlays; a modal dialog: the focus stays inside,
          Escape and "Close" close it, the focus goes back to #wn_open. -->
     <!-- B-169 (round model of 2026-12-02): "New round" in magic estimation asks what happens with the items that have a
-         clear estimate (magic.js openMagicNewRound; text and buttons set there, textContent) -->
-    <dialog id="magic_new_round" class="magic-finish" aria-labelledby="magic_new_round_title">
+         clear estimate (magic.js openMagicNewRound; texts set there, textContent). The box of "How do you want to leave
+         this item?" (.leave-item: blurred backdrop, one row per choice with a small line below, Cancel bottom right);
+         a line about locked items when there are some (New round lets them move again) -->
+    <dialog id="magic_new_round" class="leave-item magic-new-round" aria-modal="true" aria-labelledby="magic_new_round_title" aria-describedby="magic_new_round_text">
         <h2 id="magic_new_round_title">New round</h2>
-        <p id="magic_new_round_text"></p>
-        <div class="magic-finish-acts">
-            <button type="button" class="btn primary" data-close="1">Finish items</button>
-            <button type="button" class="btn" data-close="0">Keep on board</button>
-            <button type="button" class="btn" data-cancel>Cancel</button>
+        <p id="magic_new_round_text" class="mg-nr-text"></p>
+        <p id="magic_new_round_locks" class="mg-nr-text mg-nr-locks" hidden><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span></span></p>
+        <div class="leave-item-opts">
+            <button type="button" class="leave-opt primary" data-close="1"><span class="leave-opt-t">Finish items</span><small class="leave-opt-h">Done – the estimates are kept</small></button>
+            <button type="button" class="leave-opt" data-close="0"><span class="leave-opt-t">Keep on board</span><small class="leave-opt-h">They stay open and can be moved again</small></button>
+        </div>
+        <div class="leave-item-foot">
+            <button type="button" class="btn-box" data-cancel>Cancel</button>
         </div>
     </dialog>
 
