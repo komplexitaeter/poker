@@ -383,6 +383,34 @@ test('step 4: meeples instead of cards; reactions aim at them; anonymous mode: n
   await expect(people.locator('.mg-players')).not.toContainText('Bob');
 });
 
+test('the circles below a meeple can be reached with the mouse: the hover stays on the way down', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Hover');
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  await joinAsPlayer(bob, url, 'Bob');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const players = alice.locator('#magic_people .mg-players .mg-who');
+  await expect(players).toHaveCount(2);
+  for (const [meeple, name] of [[players.nth(1), 'Bob'], [players.first(), 'Alice']] as const) {
+    const box = (await meeple.locator('.obs-name').boundingBox())!;
+    await alice.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const del = meeple.locator('.delete');
+    await expect(del).toHaveCSS('opacity', '1');
+    const target = (await del.boundingBox())!;
+    // slowly from the name down to the trash can, as a person moves the mouse (no jump)
+    await alice.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+    await expect(del).toHaveCSS('opacity', '1');
+    await alice.mouse.down();
+    await alice.mouse.up();
+    await expect(alice.locator('#rm_confirm')).toBeVisible();
+    if (name === 'Bob') await expect(alice.locator('#rm_confirm .rm-name')).toHaveText('Bob');
+    await alice.locator('#rm_confirm .rm-cancel').click();
+    await expect(alice.locator('#rm_confirm')).toBeHidden();
+    await alice.mouse.move(5, 5);
+  }
+});
+
 test('a player can be taken off the table at the meeple: the trash can asks first; not at nameless meeples', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Remove');
   const bob = await fitAll(await newPlayer(browser, { viewport: DESKTOP }));
