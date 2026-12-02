@@ -8463,13 +8463,18 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .magic .mg-people .mg-obs-group .mg-obs-label { margin-left: 0; }
 .magic .mg-people .mg-obs-group:not(:has(.mg-observers > li)) { display: none; }
 
-/* ---------- Magic estimation: room for names of 15 characters (Delia, Andreas 2026-12-02) ----------
- * Names are at most 15 characters: the meeple's name shows them in full (open and closed); a long name only widens
- * its own meeple, the neighbours move, the open frame grows with it. With the away / AI sign the room for it is added. */
-.magic .mg-who.mg-player .obs-name { max-width: none; }
-.magic .mg-who.mg-player .mg-nm { max-width: 15ch; }
-.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { max-width: calc(15ch + 15px); }
-.magic .mg-who.mg-player.via-ai.mg-away .mg-nm { max-width: calc(15ch + 29px); }
+/* ---------- Magic estimation: every meeple one slot (Delia, Andreas 2026-12-02) ----------
+ * All meeples are the same width, whatever the name: the gaps between them are all the same. The slot holds a name of
+ * 10 characters (the own bold one too, the away / AI sign included); a longer name ends in "…" (the full name is in
+ * the title and the aria-label). Opened, the name may use the width of the frame (the three circles) if it needs it;
+ * the slot itself stays, so nothing moves. ch is taken at the name's size (font-size on the slot). */
+.magic .mg-who.mg-player .obs-name { font-size: var(--fs-xs); width: calc(10ch + 12px); max-width: none; min-width: 0; }
+.magic .mg-who.mg-player .mg-nm { max-width: 100%; box-sizing: border-box; }
+.magic .mg-people .mg-who.mg-player:is(:hover, .is-open, :has(:focus-visible)) .mg-nm {
+    max-width: max(100%, 3 * var(--obs-circ) + 2 * var(--obs-circ-gap)); }
+/* the away / AI sign inside the name: a block (not a flex box), so the text can still end in "…" */
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { display: block; }
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm::before { display: inline-block; margin-right: 3px; vertical-align: -2px; }
 
 /* ---------- Magic estimation: the open frame above the lanes in Safari too (Delia, Andreas 2026-12-02) ----------
  * WebKit puts the sideways scrolling scale on its own (composited) layer and paints it over content that has none,

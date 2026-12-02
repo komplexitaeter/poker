@@ -1165,12 +1165,23 @@ test('the row of people: an open frame lies above the lanes; "// observing" wrap
     });
     expect(line, `width ${width}`).toBe(true);
   }
-  // a name of 15 characters (the most a name may have) is shown in full, open and closed
-  const long = people.locator('.mg-players .mg-who').filter({ hasText: 'Maximilian Kurz' }).locator('.mg-nm');
-  const full = () => long.evaluate(el => el.scrollWidth <= el.clientWidth);
-  expect(await full()).toBe(true);
-  await long.hover();
-  expect(await full()).toBe(true);
+  // every meeple one slot: the same width and the same gaps, whatever the length of the name
+  await alice.setViewportSize(DESKTOP);
+  const row = await alice.evaluate(() => {
+    const lis = Array.from(document.querySelectorAll('#magic_people .mg-players > .mg-who')).map(li => li.getBoundingClientRect());
+    const line = lis.filter(r => Math.abs(r.top - lis[0].top) < 2);
+    return { widths: line.map(r => r.width), gaps: line.slice(1).map((r, i) => r.left - line[i].right) };
+  });
+  const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
+  expect(row.gaps.length).toBeGreaterThan(3);
+  expect(spread(row.widths), JSON.stringify(row)).toBeLessThan(1);
+  expect(spread(row.gaps), JSON.stringify(row)).toBeLessThan(1);
+  // a long name ends in "…" (the full one in the title), a normal first name fits
+  const seat = (name: string) => people.locator('.mg-players .mg-who').filter({ hasText: name });
+  const cut = (name: string) => seat(name).locator('.mg-nm').evaluate(el => el.scrollWidth > el.clientWidth);
+  expect(await cut('Maximilian Kurz')).toBe(true);
+  await expect(seat('Maximilian Kurz').locator('.obs-name')).toHaveAttribute('title', 'Maximilian Kurz');
+  expect(await cut('Gustav')).toBe(false);
   await alice.mouse.move(5, 890);
   // New round and the switch stay at the right end
   await alice.setViewportSize(DESKTOP);
