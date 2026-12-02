@@ -881,3 +881,32 @@ test('more than ten moves: one bundle, its multiple and the single strokes, the 
   await expect(tally.locator('text')).toHaveText('×2');
   await expect(tally.locator('path')).toHaveCount(5 + 3); // one bundle (four strokes and the slash) and three single strokes
 });
+
+test('columns: a click picks, then a drag takes over: it lands where it is dropped, nothing stays hanging', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Click Drag', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+
+  // click: picked; then press, move and release onto 5
+  await item(alice, 'TIX-1').click();
+  await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-item.picked, #magic .mg-item.lifted')).toHaveCount(0);
+  await expect(alice.locator('html')).not.toHaveClass(/mg-picking/);
+
+  // click, then drag it back to where it lies: nothing moves, nothing stays
+  await item(alice, 'TIX-2').click();
+  await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+  await dragTo(alice, 'TIX-2', alice.locator('#magic [data-mg-bucket=""]'));
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(2);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-item.picked, #magic .mg-item.lifted')).toHaveCount(0);
+  await expect(alice.locator('#magic [data-mg-bucket].target')).toHaveCount(0);
+  // the item is free again: another drag works at once
+  await dragTo(alice, 'TIX-2', bucket(alice, 'eight01'));
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+});

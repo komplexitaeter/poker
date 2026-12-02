@@ -1111,6 +1111,20 @@ function magicCancelAll() {
     renderMagic();
 }
 
+/* a drag starts while an item is picked: the pick ends without touching the drag; the same item keeps its hold
+ * (the drag grabs it again, which renews it), another one is let go */
+function magicPickToDrag(id) {
+    const pick = gMagic.pick;
+    gMagic.pick = null;
+    magicPickActive(); // no pick: the timer stops
+    document.documentElement.classList.remove('mg-picking');
+    magicShowTarget(undefined);
+    document.querySelectorAll('#magic .mg-item.picked').forEach(el => el.classList.remove('picked'));
+    if (pick.id !== id) {
+        magicRelease(pick.id, pick.grab);
+    }
+}
+
 /* pick an item by click or key (Enter): it waits for a bucket */
 function magicTogglePick(id) {
     if (gMagic.pick !== null && gMagic.pick.id === id) {
@@ -1227,7 +1241,9 @@ function magicOnPointerMove(event) {
             showToast(why, 3200);
             return;
         }
-        if (gMagic.pick !== null) magicCancelAll();
+        // picked by a click before: the pick ends, the drag takes over (magicCancelAll would end this drag too and
+        // leave its copy hanging - Andreas, staging)
+        if (gMagic.pick !== null) magicPickToDrag(drag.id);
         drag.on = true;
         drag.grab = magicGrab(drag.id);
         magicStartRenew(drag.id);
