@@ -303,6 +303,27 @@ function magicHolderName(place) {
     return person ? person.name : 'Someone';
 }
 
+/* who else holds the item: '' nobody. The state says so after a pull; the drag messages of poker-msg (live movement,
+ * step 5) say it at once - a grab does not notify the others (Andreas, staging: the original stayed fully visible) */
+function magicHeldByOther(id) {
+    if (gMagic.pending.has(id)) return '';
+    const place = magicPlace(id);
+    if (place !== null && place.held && !place.held_by_me) return magicHolderName(place);
+    const own = (gMagic.pick !== null && gMagic.pick.id === id) || (gMagic.drag !== null && gMagic.drag.on && gMagic.drag.id === id);
+    const live = gMagicGhosts.get(id);
+    return live !== undefined && !own ? live.name : '';
+}
+
+/* the item on the table shows who holds it, without building the table again (a drag message, its end) */
+function magicMarkHeld(id) {
+    const el = document.querySelector('#magic .mg-item[data-id="' + id + '"]');
+    if (el === null) return;
+    const holder = magicHeldByOther(id);
+    el.classList.toggle('ghosted', holder !== '');
+    if (holder !== '') el.dataset.by = holder + '…';
+    else delete el.dataset.by;
+}
+
 /* may I take it? '' yes, else why not (a short sentence) */
 function magicWhyNot(id) {
     const item = magicItem(id);
@@ -310,7 +331,8 @@ function magicWhyNot(id) {
     if (!magicIsPlayer()) return 'You are observing – only players move items.';
     const place = magicPlace(id);
     if (place !== null && place.locked) return key + ' stays where it is until the round ends – talk about it afterwards.';
-    if (place !== null && place.held && !place.held_by_me) return magicHolderName(place) + ' is moving ' + key + ' right now.';
+    const holder = magicHeldByOther(id);
+    if (holder !== '') return holder + ' is moving ' + key + ' right now.';
     return '';
 }
 
@@ -373,7 +395,8 @@ function magicItemEl(item, opt = {}) {
     const place = magicPlace(id);
     const strokes = place !== null ? place.strokes : 0;
     const locked = place !== null && place.locked;
-    const heldByOther = place !== null && place.held && !place.held_by_me && !gMagic.pending.has(id);
+    const holder = magicHeldByOther(id);
+    const heldByOther = holder !== '';
     const at = magicWhere(id);
     const key = magicKeyOf(item);
     const limit = gMagic.state !== null ? gMagic.state.stroke_limit : null;
@@ -386,14 +409,14 @@ function magicItemEl(item, opt = {}) {
     if (opt.pile) el.classList.add('on-pile');
     if (heldByOther) {
         el.classList.add('ghosted');
-        el.dataset.by = magicHolderName(place) + '…';
+        el.dataset.by = holder + '…';
     }
     if (gMagic.pick !== null && gMagic.pick.id === id) el.classList.add('picked');
     if (gMagic.drag !== null && gMagic.drag.on && gMagic.drag.id === id) el.classList.add('lifted');
     el.title = key + ' ' + item.heading;
     el.setAttribute('aria-label', key + ' ' + item.heading + ', ' + (at === MAGIC_EDGE ? 'not estimated' : 'in bucket '
         + magicBucketLabel(at)) + (strokes ? ', moved ' + strokes + (strokes === 1 ? ' time' : ' times') : '')
-        + (locked ? ', needs a talk' : '') + (heldByOther ? ', ' + magicHolderName(place) + ' is moving it' : ''));
+        + (locked ? ', needs a talk' : '') + (heldByOther ? ', ' + holder + ' is moving it' : ''));
 
     const head = magicEl('div', 'mg-k');
     const grip = magicEl('span', 'mg-grip'); // touch: dragging starts here, the rest of the item scrolls the page
@@ -1444,7 +1467,9 @@ function magicPlaceTimer(on) {
  * the drop still goes through the API): "drag:<who>:<item>:<x>:<y>" and "drag:<who>:<item>:end", digits only.
  * The position is layout independent: x = the bucket's index in magicOrder() (0 = the edge; the same deck on every
  * board), y = the place in that bucket as fx * 100 + fy (0..99 each, per cent of its width / height) - lanes, columns
- * and phones draw it in their own bucket. who = the own mkey, 0 in anonymous mode (the relay would tell the mkey).
+ * and phones draw it in their own bucket. x also carries the sender's view (+ 100 * (magicLiveView() + 1): 0 lanes, 1 columns,
+ * 2 phone list; Andreas): a board in another orientation swaps the place (magicGhostFrame). x below 100 (a board from
+ * before): the place as it is. who = the own mkey, 0 in anonymous mode (the relay would tell the mkey).
  * Sending: at most every MAGIC_LIVE_MS, the last position again every MAGIC_LIVE_BEAT_MS while it is held still (the
  * others drop a copy after MAGIC_LIVE_GONE_MS without a message), "end" at once when it ends. Poker-msg never echoes
  * to the sender. Receiving: no rebuild of the table, one requestAnimationFrame loop eases the copies to their place. */
@@ -1455,6 +1480,11 @@ const MAGIC_DRAG_MSG = /^drag:([0-9]{1,10}):([0-9]{1,10}):(?:([0-9]{1,4}):([0-9]
 const gMagicLive = { item: null, x: 0, y: 0, sentAt: 0, timer: null, beat: null, dirty: false };
 const gMagicGhosts = new Map(); // item id -> {el, who, key, fx, fy, cx, cy, at}
 let gMagicGhostFrame = 0;
+
+/* the view of this board for the others: 0 lanes, 1 columns, 2 the list on phones */
+function magicLiveView() {
+    return MAGIC_NARROW.matches ? 2 : magicLanes() ? 0 : 1;
+}
 
 function magicLiveWho() {
     if (gLastJson === null || gLastJson.anonymous_mode === 1) return '0';
@@ -1470,7 +1500,7 @@ function magicLiveSend(text) {
 /* the item is at bucket key, at fx / fy (0..1) of it */
 function magicLiveMove(id, key, fx, fy) {
     const index = magicOrder().indexOf(key === undefined ? MAGIC_EDGE : key);
-    if (index < 0 || !Number.isInteger(id)) return;
+    if (index < 0 || index > 99 || !Number.isInteger(id)) return;
     const pos = Math.max(0, Math.min(99, Math.round(fx * 99))) * 100 + Math.max(0, Math.min(99, Math.round(fy * 99)));
     if (gMagicLive.item !== id) {
         magicLiveEnd();
@@ -1478,7 +1508,7 @@ function magicLiveMove(id, key, fx, fy) {
         gMagicLive.beat = setInterval(() => { gMagicLive.dirty = true; magicLiveFlush(); }, MAGIC_LIVE_BEAT_MS);
     }
     if (gMagicLive.x === index && gMagicLive.y === pos && !gMagicLive.dirty && gMagicLive.sentAt !== 0) return;
-    gMagicLive.x = index;
+    gMagicLive.x = index + 100 * (magicLiveView() + 1);
     gMagicLive.y = pos;
     gMagicLive.dirty = true;
     magicLiveFlush();
@@ -1523,17 +1553,22 @@ function magicOnDrag(text) {
     const id = Number(m[2]);
     if (m[3] === undefined) { magicGhostRemove(id); return; }
     if (document.visibilityState !== 'visible') return;
-    const key = magicOrder()[Number(m[3])];
+    const x = Number(m[3]);
+    const key = magicOrder()[x % 100];
+    const view = x >= 100 ? Math.floor(x / 100) - 1 : null;
     if (key === undefined) return;
     const pos = Number(m[4]);
     let ghost = gMagicGhosts.get(id);
     if (ghost === undefined) {
         ghost = { el: magicGhostEl(id, m[1]), who: m[1], cx: null, cy: null };
         if (ghost.el === null) return;
+        const name = ghost.el.querySelector('.mg-ghost-name');
+        ghost.name = name !== null && name.textContent !== '' ? name.textContent : 'Someone'; // anonymous: nobody named
         document.body.appendChild(ghost.el);
         gMagicGhosts.set(id, ghost);
+        magicMarkHeld(id); // the original: held (until the end, the timeout; a rebuild asks magicHeldByOther)
     }
-    Object.assign(ghost, { key, fx: Math.floor(pos / 100) / 99, fy: (pos % 100) / 99, at: performance.now() });
+    Object.assign(ghost, { key, view, fx: Math.floor(pos / 100) / 99, fy: (pos % 100) / 99, at: performance.now() });
     if (gMagicGhostFrame === 0) gMagicGhostFrame = requestAnimationFrame(magicGhostFrame);
 }
 
@@ -1571,6 +1606,7 @@ function magicGhostRemove(id) {
     if (ghost === undefined) return;
     gMagicGhosts.delete(id);
     ghost.el.remove();
+    magicMarkHeld(id);
 }
 
 function magicGhostsClear() {
@@ -1590,8 +1626,13 @@ function magicGhostFrame() {
         const visible = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
         ghost.el.classList.toggle('out', !visible);
         const w = ghost.el.offsetWidth || 160;
-        const tx = r.left + ghost.fx * r.width - Math.min(w / 2, 80);
-        const ty = r.top + ghost.fy * r.height - 14;
+        // another orientation on the sender's board (lanes run sideways, columns and the phone list downwards): the
+        // place along its row of items maps onto the row here (fx and fy swap), kept inside the bucket
+        const swap = ghost.view !== null && (ghost.view === 0) !== (magicLiveView() === 0);
+        const fx = swap ? ghost.fy : ghost.fx;
+        const fy = swap ? ghost.fx : ghost.fy;
+        const tx = Math.max(r.left, Math.min(r.left + fx * r.width - Math.min(w / 2, 80), r.right - Math.min(w, 80)));
+        const ty = Math.max(r.top, Math.min(r.top + fy * r.height - 14, r.bottom - 28));
         if (ghost.cx === null) { ghost.cx = tx; ghost.cy = ty; }
         ghost.cx += (tx - ghost.cx) * 0.3;
         ghost.cy += (ty - ghost.cy) * 0.3;
