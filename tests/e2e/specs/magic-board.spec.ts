@@ -50,8 +50,16 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
     await item(page, key).scrollIntoViewIfNeeded({ timeout: 2000 });
   }).toPass({ timeout: 10_000 });
   await expect(target).toBeVisible();
-  const from = (await item(page, key).boundingBox())!;
-  const to = (await target.boundingBox())!;
+  // measure until both stand (a redraw right after an own drop: a moment without a box)
+  let from: { x: number; y: number } | null = null;
+  let to: { x: number; y: number; width: number; height: number } | null = null;
+  await expect.poll(async () => {
+    from = await item(page, key).boundingBox();
+    to = await target.boundingBox();
+    return from !== null && to !== null;
+  }).toBe(true);
+  from = from!;
+  to = to!;
   await page.mouse.move(from.x + 20, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
@@ -222,6 +230,40 @@ test('New round: strokes back to 0; the items with a clear estimate close or sta
   await expect(edge(alice).locator('.mg-item')).toHaveText([/TIX-3/]);
   expect(sql(`select concat(status, ' ', result_card_key) from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-1'`))
     .toBe('done eight01');
+});
+
+test('New round: the dialog like "leave this item" (rows with a line below); locked items as a badge on the button', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic New Round Locks');
+  magicMode(t, 2);
+  await alice.reload();
+  await pageReady(alice);
+  const dialog = alice.locator('#magic_new_round');
+  const newRound = alice.locator('#magic_new_round_btn');
+  const badge = newRound.locator('.mg-nr-lock');
+  await expect(badge).toBeHidden();
+  await expect(newRound).toHaveAttribute('aria-label', 'New round');
+
+  // TIX-1: two bucket changes -> locked at the limit; TIX-2 with a clear estimate
+  await dragTo(alice, 'TIX-1', bucket(alice, 'three01'));
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await dragTo(alice, 'TIX-1', bucket(alice, 'eight01'));
+  await expect(item(alice, 'TIX-1')).toHaveClass(/maxed/);
+  await dragTo(alice, 'TIX-2', bucket(alice, 'three01'));
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText('1');
+  await expect(newRound).toHaveAttribute('aria-label', 'New round, 1 locked item');
+
+  await newRound.click();
+  await expect(dialog).toHaveClass(/leave-item/);
+  await expect(alice.locator('#magic_new_round_text')).toHaveText('You’re starting a new round. What should happen to the 1 estimated item?');
+  await expect(alice.locator('#magic_new_round_locks')).toHaveText('1 locked item can be moved again.');
+  await expect(dialog.locator('.leave-opt:visible .leave-opt-t')).toHaveText(['Finish 1 item', 'Keep on board']);
+  await expect(dialog.locator('.leave-opt:visible .leave-opt-h')).toHaveText(['Done – the estimates are kept', 'They stay open and can be moved again']);
+  await expect(dialog.locator('[data-close="1"]')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Keep on board' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(badge).toBeHidden(); // New round let the locked item move again
+  await expect(item(alice, 'TIX-1')).not.toHaveClass(/maxed/);
 });
 
 test('a pick that waits lets the item go: another player can take it', async ({ browser }) => {
@@ -852,4 +894,181 @@ test('an item with a value the deck does not have: at the edge with a muted tag,
   await alice.locator('#magic_new_round_btn').click();
   await expect(alice.locator('#magic_new_round_text')).toHaveText('Start a new round?');
   await alice.locator('#magic_new_round').getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('no items yet: the backlog offers "Add item", which opens the item form directly', async ({ browser }) => {
+  const alice = await newPlayer(browser, { viewport: DESKTOP });
+  const url = await createTeam(alice, 'Magic Empty');
+  await joinAsPlayer(alice, url, 'Alice');
+  magicMode(teamOf(url));
+  await alice.reload();
+  await pageReady(alice);
+  const add = edge(alice).getByRole('button', { name: 'Add item' });
+  await expect(edge(alice).locator('.mg-empty')).toContainText('No items yet.');
+  await expect(edge(alice)).not.toContainText('Topics');
+  await add.click();
+  await expect(alice.locator('#topic_tab_open')).toHaveAttribute('aria-selected', 'true');
+  await expect(alice.locator('#ti_heading')).toBeFocused();
+});
+
+test('more than ten moves: one bundle, its multiple and the single strokes, the item row does not overflow', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Tally');
+  magicMode(t);
+  const id = sql(`select id from pok_topic_items_tbl where team_id = '${t}' and ext_id = 'TIX-1'`);
+  sql(`insert into pok_magic_places_tbl (item_id, team_id, bucket_key, strokes) values (${id}, '${t}', null, 13)`);
+  sql(`update pok_teams_tbl set magic_rev = magic_rev + 1 where id = '${t}'`);
+  await alice.reload();
+  await pageReady(alice);
+  const tally = item(alice, 'TIX-1').locator('.mg-tally');
+  await expect(tally.locator('text')).toHaveText('×2');
+  await expect(tally.locator('path')).toHaveCount(5 + 3); // one bundle (four strokes and the slash) and three single strokes
+});
+
+test('step 5: the others see an item move live (copy with the meeple), it goes on drop; anonymous: no meeple', async ({ browser }) => {
+  const { alice, url, t } = await setup(browser, 'Magic Live');
+  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  await joinAsPlayer(bob, url, 'Bob');
+  const olga = await newPlayer(browser, { viewport: DESKTOP });
+  await olga.goto(url);
+  await olga.locator('#nameinput').fill('Olga');
+  await olga.locator('#become_observer_btn').click();
+  magicMode(t);
+  // what the boards receive over the WebSocket (the relay of poker-msg)
+  const frames: Record<string, string[]> = { alice: [], bob: [] };
+  for (const [name, page] of [['alice', alice], ['bob', bob]] as const) {
+    page.on('websocket', ws => ws.on('framereceived', f => { if (typeof f.payload === 'string' && f.payload.startsWith('drag:')) frames[name].push(f.payload); }));
+  }
+  for (const page of [alice, bob, olga]) {
+    await page.reload();
+    await pageReady(page);
+  }
+  await expect(bucket(bob, 'five001')).toBeVisible();
+  await bucket(bob, 'five001').scrollIntoViewIfNeeded();
+
+  // Alice drags TIX-1 over 5 and holds it there
+  await expect(item(alice, 'TIX-1')).toBeVisible();
+  await bucket(alice, 'five001').scrollIntoViewIfNeeded();
+  const from = (await item(alice, 'TIX-1').boundingBox())!;
+  const to = (await bucket(alice, 'five001').boundingBox())!;
+  await alice.mouse.move(from.x + 20, from.y + 10);
+  await alice.mouse.down();
+  await alice.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
+  await alice.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await expect(bucket(alice, 'five001')).toHaveClass(/target/);
+
+  for (const page of [bob, olga]) { // a player and an observer
+    const ghost = page.locator('.mg-ghost');
+    await expect(ghost).toHaveCount(1);
+    await expect(ghost.locator('.mg-key')).toHaveText('TIX-1');
+    await expect(ghost.locator('.mg-ghost-who .mg-mp')).toHaveCount(1); // the mover's meeple
+    await expect(ghost.locator('.mg-ghost-name')).toHaveText('Alice');
+    // it glides to the bucket under Alice's pointer (same layout here: the middle of 5)
+    const b = (await bucket(page, 'five001').boundingBox())!;
+    await expect(async () => {
+      const g = (await ghost.boundingBox())!;
+      expect(g.x + Math.min(g.width / 2, 80)).toBeGreaterThan(b.x + b.width / 2 - 12);
+      expect(g.x + Math.min(g.width / 2, 80)).toBeLessThan(b.x + b.width / 2 + 12);
+      expect(g.y + 14).toBeGreaterThan(b.y + b.height / 2 - 12);
+      expect(g.y + 14).toBeLessThan(b.y + b.height / 2 + 12);
+    }).toPass({ timeout: 5000 });
+  }
+  await expect(alice.locator('.mg-ghost')).toHaveCount(0); // never an echo of the own move
+  // held still longer than the timeout: the copy stays (the position comes again)
+  await bob.waitForTimeout(2600);
+  await expect(bob.locator('.mg-ghost')).toHaveCount(1);
+
+  await alice.mouse.up();
+  await expect(bob.locator('.mg-ghost')).toHaveCount(0);
+  await expect(olga.locator('.mg-ghost')).toHaveCount(0);
+  await expect(bucket(bob, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+  expect(frames.alice).toHaveLength(0);
+  expect(frames.bob.length).toBeGreaterThan(1);
+  expect(frames.bob.length).toBeLessThan(60); // throttled
+  expect(frames.bob.every(f => /^drag:[1-9][0-9]*:[0-9]+:([0-9]+:[0-9]+|end)$/.test(f))).toBe(true);
+  expect(frames.bob[frames.bob.length - 1]).toMatch(/:end$/);
+
+  // a copy without news goes after about 2 s (a mover that lost the connection)
+  const id = await bob.evaluate(() => Number((document.querySelector('#magic .mg-rail .mg-item') as HTMLElement).dataset.id));
+  await bob.evaluate(i => (window as any).magicOnDrag(`drag:0:${i}:3:5050`), id);
+  await expect(bob.locator('.mg-ghost')).toHaveCount(1);
+  await expect(bob.locator('.mg-ghost')).toHaveCount(0, { timeout: 4000 });
+
+  // anonymous mode: who is 0, no meeple and no name at the copy
+  sql(`update pok_teams_tbl set anonymous_mode = 1 where id = '${t}'`);
+  for (const page of [alice, bob]) {
+    await page.reload();
+    await pageReady(page);
+  }
+  frames.bob.length = 0;
+  await item(alice, 'TIX-2').focus();
+  await alice.keyboard.press('Enter'); // a pick by key: the others see it too
+  await alice.keyboard.press('ArrowRight');
+  await alice.keyboard.press('ArrowRight');
+  const ghost = bob.locator('.mg-ghost');
+  await expect(ghost).toHaveCount(1);
+  await expect(ghost.locator('.mg-key')).toHaveText('TIX-2');
+  await expect(ghost.locator('.mg-ghost-who')).toHaveCount(0);
+  await alice.keyboard.press('Escape');
+  await expect(ghost).toHaveCount(0);
+  expect(frames.bob.length).toBeGreaterThan(0);
+  expect(frames.bob.every(f => f.startsWith('drag:0:'))).toBe(true);
+});
+
+test('columns: a click picks, then a drag takes over: it lands where it is dropped, nothing stays hanging', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Click Drag', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+
+  // click: picked; then press, move and release onto 5
+  await item(alice, 'TIX-1').click();
+  await expect(item(alice, 'TIX-1')).toHaveClass(/picked/);
+  await dragTo(alice, 'TIX-1', bucket(alice, 'five001'));
+  await expect(bucket(alice, 'five001').locator('.mg-item')).toHaveText(/TIX-1/);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-item.picked, #magic .mg-item.lifted')).toHaveCount(0);
+  await expect(alice.locator('html')).not.toHaveClass(/mg-picking/);
+
+  // click, then drag it back to where it lies: nothing moves, nothing stays
+  await item(alice, 'TIX-2').click();
+  await expect(item(alice, 'TIX-2')).toHaveClass(/picked/);
+  await dragTo(alice, 'TIX-2', alice.locator('#magic [data-mg-bucket=""]'));
+  await expect(edge(alice).locator('.mg-item')).toHaveCount(2);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+  await expect(alice.locator('#magic .mg-item.picked, #magic .mg-item.lifted')).toHaveCount(0);
+  await expect(alice.locator('#magic [data-mg-bucket].target')).toHaveCount(0);
+  // the item is free again: another drag works at once
+  await dragTo(alice, 'TIX-2', bucket(alice, 'eight01'));
+  await expect(bucket(alice, 'eight01').locator('.mg-item')).toHaveText(/TIX-2/);
+  await expect(alice.locator('.mg-flyer')).toHaveCount(0);
+});
+
+test('columns: a vertical mouse wheel over the scale scrolls it sideways; lanes keep the wheel vertical', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Wheel Y', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  const scale = alice.locator('#magic .mg-scale');
+  const left = () => scale.evaluate(el => el.scrollLeft);
+  expect(await left()).toBe(0);
+  const box = (await scale.boundingBox())!;
+  await alice.mouse.move(box.x + 200, box.y + 40);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(left).toBeGreaterThanOrEqual(99);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(left).toBeGreaterThanOrEqual(199);
+  const there = await left();
+  await alice.waitForTimeout(600);
+  expect(Math.abs(await left() - there)).toBeLessThan(2); // no snapping back
+  await alice.mouse.wheel(0, -100);
+  await expect.poll(left).toBeLessThan(there - 90);
+
+  // lanes: the wheel scrolls the lanes down, nothing sideways
+  await alice.locator('#magic [data-mg-view="lanes"]').click();
+  const wrap = alice.locator('#magic .mg-scale-wrap');
+  const wbox = (await wrap.boundingBox())!;
+  await alice.mouse.move(wbox.x + wbox.width / 2, wbox.y + 60);
+  await alice.mouse.wheel(0, 100);
+  await expect.poll(() => wrap.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await wrap.evaluate(el => el.scrollLeft)).toBe(0);
 });

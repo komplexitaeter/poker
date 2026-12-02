@@ -202,6 +202,7 @@ function updateMagic(json) {
     if (table !== null) table.hidden = !on;
     magicPlaceTimer(on);
     if (!on) {
+        magicGhostsClear();
         if (changed) magicCancelAll();
         gMagic.json = null;
         return;
@@ -317,8 +318,14 @@ function magicWhyNot(id) {
 
 function magicTally(n, near) {
     const ns = 'http://www.w3.org/2000/svg';
-    const groups = Math.ceil(n / 5);
-    const w = groups * 15 - 3;
+    // more than two bundles (no limit set, Andreas): one bundle, "×" its multiple and the single strokes after it
+    // (13 = 卌×2 |||), the row never overflows
+    const many = n > 10;
+    const groups = many ? 1 : Math.ceil(n / 5);
+    const label = many ? '\u00d7' + Math.floor(n / 5) : '';
+    const rest = many ? n % 5 : 0;
+    const restX = 16 + label.length * 6 + 3;
+    const w = many ? restX + (rest > 0 ? rest * 3 : -3) : groups * 15 - 3;
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'mg-tally' + (near ? ' near' : ''));
     svg.setAttribute('viewBox', '0 0 ' + w + ' 11');
@@ -327,7 +334,7 @@ function magicTally(n, near) {
     svg.setAttribute('aria-hidden', 'true');
     for (let g = 0; g < groups; g++) {
         const x0 = g * 15 + 1.5;
-        const m = Math.min(5, n - g * 5);
+        const m = many ? 5 : Math.min(5, n - g * 5);
         for (let i = 0; i < Math.min(4, m); i++) {
             const p = document.createElementNS(ns, 'path');
             p.setAttribute('d', 'M' + (x0 + i * 3) + ' 1v9');
@@ -336,6 +343,18 @@ function magicTally(n, near) {
         if (m === 5) {
             const p = document.createElementNS(ns, 'path');
             p.setAttribute('d', 'M' + (x0 - 1.5) + ' 8.5L' + (x0 + 10.5) + ' 2.5');
+            svg.appendChild(p);
+        }
+    }
+    if (many) {
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', '16');
+        text.setAttribute('y', '10');
+        text.textContent = label;
+        svg.appendChild(text);
+        for (let i = 0; i < rest; i++) {
+            const p = document.createElementNS(ns, 'path');
+            p.setAttribute('d', 'M' + (restX + i * 3) + ' 1v9');
             svg.appendChild(p);
         }
     }
@@ -403,6 +422,23 @@ function magicItemEl(item, opt = {}) {
         el.appendChild(need);
     }
     return el;
+}
+
+/* no open items (Andreas: "Add items in Topics" nobody understands): a button that opens the item form directly,
+ * like "+ Add item" below the note (the menu opens through data-open, the form after it) */
+function magicEmptyAdd() {
+    const box = magicEl('div', 'mg-empty');
+    box.appendChild(magicEl('span', null, 'No items yet.'));
+    const add = magicEl('button', 'ti-add mg-empty-add');
+    add.type = 'button';
+    add.dataset.open = 'topic';
+    add.append(magicIcon('plus'), 'Add item');
+    add.addEventListener('click', () => requestAnimationFrame(() => {
+        showMenuTab(document.getElementById('topic_box'), 'open');
+        openTopicEditor('new');
+    }));
+    box.appendChild(add);
+    return box;
 }
 
 /* the value an item keeps that is not on the scale of the current deck (the card, or undefined): the item's value from
@@ -486,9 +522,15 @@ function magicSkeleton() {
         });
         // "New round" at the right end of the row, above the switch (Andreas); the timer beside it (magicPlaceTimer).
         // Everybody may start it, observers too (like "New round" of poker)
-        const newRound = magicEl('button', 'btn mg-new-round', 'New round');
+        const newRound = magicEl('button', 'btn mg-new-round');
         newRound.type = 'button';
         newRound.id = 'magic_new_round_btn';
+        // the locked items (at the move limit, "needs a talk") as a small badge: New round lets them move again
+        const lockBadge = magicEl('span', 'mg-nr-lock');
+        lockBadge.hidden = true;
+        lockBadge.setAttribute('aria-hidden', 'true');
+        lockBadge.append(magicIcon('lock'), magicEl('span', 'mg-nr-lock-n'));
+        newRound.append(magicEl('span', 'mg-nr-label', 'New round'), lockBadge);
         newRound.addEventListener('click', openMagicNewRound);
         const round = magicEl('div', 'mg-round');
         round.appendChild(newRound);
@@ -507,6 +549,7 @@ function renderMagic() {
     const parts = magicSkeleton();
     if (parts === null || !gMagic.on) return;
     if (gMagic.items === null || gMagic.state === null) return; // first load: nothing half-built
+    magicSyncNewRoundBtn();
     // only when something it shows changed: every dao load (pulls, heartbeats, own writes) calls this, and building the
     // table again would replace the elements under the pointer, the focus and a drag for nothing
     const json = gMagic.json || {};
@@ -562,8 +605,8 @@ function renderMagic() {
     const nOpen = magicOpenAtEdge();
     const edgeItems = edgeIds.map(id => magicItem(id));
     if (edgeItems.length === 0) {
-        railDrop.appendChild(magicEl('div', 'mg-empty', gMagic.items.length === 0 ? 'No open items. Add items in Topics.'
-            : 'All items are on the scale.'));
+        if (gMagic.items.length === 0) railDrop.appendChild(magicEmptyAdd());
+        else railDrop.appendChild(magicEl('div', 'mg-empty', 'All items are on the scale.'));
     } else if (edgeItems.length <= nOpen + 1) {
         edgeItems.forEach(item => railDrop.appendChild(magicItemEl(item)));
     } else {
@@ -1050,6 +1093,7 @@ function magicRelease(id, grab) {
  * builds it when what it shows changed, B-169 render key) */
 function magicCleanDrag(drag) {
     magicStopAutoScroll();
+    if (drag !== null && drag.on) magicLiveEnd(); // the others' ghost goes
     if (drag !== null && drag.ghost) drag.ghost.remove();
     document.querySelectorAll('body > .mg-flyer').forEach(el => el.remove());
     document.querySelectorAll('#magic .mg-item.lifted').forEach(el => el.classList.remove('lifted'));
@@ -1068,12 +1112,28 @@ function magicCancelAll() {
         const pick = gMagic.pick;
         gMagic.pick = null;
         magicRelease(pick.id, pick.grab);
+        magicLiveEnd();
     }
     magicStopRenew();
     clearTimeout(gMagic.pickIdle);
     gMagic.pickIdle = null;
     document.documentElement.classList.remove('mg-picking');
     renderMagic();
+}
+
+/* a drag starts while an item is picked: the pick ends without touching the drag; the same item keeps its hold
+ * (the drag grabs it again, which renews it), another one is let go */
+function magicPickToDrag(id) {
+    const pick = gMagic.pick;
+    gMagic.pick = null;
+    magicPickActive(); // no pick: the timer stops
+    document.documentElement.classList.remove('mg-picking');
+    magicShowTarget(undefined);
+    document.querySelectorAll('#magic .mg-item.picked').forEach(el => el.classList.remove('picked'));
+    if (pick.id !== id) {
+        magicRelease(pick.id, pick.grab);
+        magicLiveEnd();
+    }
 }
 
 /* pick an item by click or key (Enter): it waits for a bucket */
@@ -1097,11 +1157,13 @@ function magicTogglePick(id) {
     gMagic.pick.grab.then(ok => {
         if (!ok && gMagic.pick !== null && gMagic.pick.id === id) {
             gMagic.pick = null;
+            magicLiveEnd();
             magicStopRenew();
             document.documentElement.classList.remove('mg-picking');
             renderMagic();
         }
     });
+    magicLiveMove(id, magicWhere(id), 0.5, 0.5); // the others see it lifted where it lies
     const item = magicItem(id);
     magicAnnounce((item !== null ? magicKeyOf(item) : 'Item') + ' picked. Arrow keys choose a bucket, Enter puts it there, Escape cancels.');
     renderMagic();
@@ -1112,6 +1174,7 @@ function magicPutPicked(bucket) {
     if (pick === null) return;
     gMagic.pick = null;
     magicPickActive(); // no pick: the timer stops
+    magicLiveEnd();
     document.documentElement.classList.remove('mg-picking');
     magicDrop(pick.id, pick.grab, bucket);
     renderMagic();
@@ -1127,6 +1190,7 @@ function magicMovePickTarget(step) {
     i = Math.max(0, Math.min(order.length - 1, i + step));
     pick.target = order[i];
     magicPickActive();
+    magicLiveMove(pick.id, pick.target, 0.5, 0.5);
     magicShowTarget(pick.target);
     magicAnnounce(magicBucketLabel(pick.target));
 }
@@ -1181,6 +1245,7 @@ function magicOnPointerMove(event) {
             magicShowTarget(key);
             magicPickActive();
         }
+        magicLiveAt(gMagic.pick.id, event.clientX, event.clientY);
         return;
     }
     if (drag === null || event.pointerId !== drag.pointerId) return;
@@ -1192,7 +1257,9 @@ function magicOnPointerMove(event) {
             showToast(why, 3200);
             return;
         }
-        if (gMagic.pick !== null) magicCancelAll();
+        // picked by a click before: the pick ends, the drag takes over (magicCancelAll would end this drag too and
+        // leave its copy hanging - Andreas, staging)
+        if (gMagic.pick !== null) magicPickToDrag(drag.id);
         drag.on = true;
         drag.grab = magicGrab(drag.id);
         magicStartRenew(drag.id);
@@ -1228,6 +1295,7 @@ function magicOnPointerMove(event) {
         drag.target = key;
         magicShowTarget(key);
     }
+    magicLiveAt(drag.id, event.clientX, event.clientY);
     magicAutoScroll(event.clientX, event.clientY);
 }
 
@@ -1300,22 +1368,52 @@ function magicClearCount() {
     }).length;
 }
 
+/* the items that are locked (move limit reached, "needs a talk"); New round lets them move again */
+function magicLockedCount() {
+    if (gMagic.items === null) return 0;
+    return gMagic.items.filter(item => {
+        const place = magicPlace(item.id);
+        return place !== null && place.locked;
+    }).length;
+}
+
+/* "New round" shows the locked items as a small lock badge ("New round 🔒3"); it follows the state live */
+function magicSyncNewRoundBtn() {
+    const button = document.getElementById('magic_new_round_btn');
+    if (button === null) return;
+    const m = magicLockedCount();
+    const badge = button.querySelector('.mg-nr-lock');
+    if (badge !== null) {
+        if (badge.hidden !== (m === 0)) badge.hidden = m === 0;
+        const count = badge.querySelector('.mg-nr-lock-n');
+        if (count !== null && count.textContent !== String(m)) count.textContent = String(m);
+    }
+    setAttrIfChanged(button, 'aria-label', m === 0 ? 'New round' : 'New round, ' + m + (m === 1 ? ' locked item' : ' locked items'));
+}
+
 /* "New round": always takes the strokes and "needs a talk" back; asks what happens with the clear ones */
 function openMagicNewRound() {
     if (gMagic.pick !== null || gMagic.drag !== null) magicCancelAll();
     const dialog = document.getElementById('magic_new_round');
     if (dialog === null) return;
     const n = magicClearCount();
+    const m = magicLockedCount();
     dialog.dataset.clear = String(n);
     document.getElementById('magic_new_round_text').textContent = n === 0 ? 'Start a new round?'
         : 'You\u2019re starting a new round. What should happen to the ' + n + (n === 1 ? ' estimated item?' : ' estimated items?');
+    const locks = document.getElementById('magic_new_round_locks');
+    locks.hidden = m === 0;
+    locks.querySelector('span').textContent = m === 1 ? '1 locked item can be moved again.' : m + ' locked items can be moved again.';
     const finish = dialog.querySelector('[data-close="1"]');
+    const keep = dialog.querySelector('[data-close="0"]');
     finish.hidden = n === 0;
-    finish.textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
-    dialog.querySelector('[data-close="0"]').textContent = n === 0 ? 'New round' : 'Keep on board';
+    finish.querySelector('.leave-opt-t').textContent = 'Finish ' + n + (n === 1 ? ' item' : ' items'); // "Close" read like "close the dialog" (Rita)
+    keep.querySelector('.leave-opt-t').textContent = n === 0 ? 'New round' : 'Keep on board';
+    keep.querySelector('.leave-opt-h').textContent = n === 0 ? 'The items stay on the board' : 'They stay open and can be moved again';
+    keep.classList.toggle('primary', n === 0); // the first choice is the suggestion, as in "How do you want to leave this item?"
     if (!dialog.open) dialog.showModal();
-    const first = dialog.querySelector(n === 0 ? '[data-close="0"]' : '[data-close="1"]');
-    if (first !== null) first.focus();
+    const first = n === 0 ? keep : finish;
+    first.focus();
 }
 
 function magicNewRound(close) {
@@ -1340,6 +1438,168 @@ function magicPlaceTimer(on) {
     }
 }
 
+/* ---------------------------------------------------------------- live movement (B-169 step 5) ----------------
+ * While someone moves an item (drag with mouse or finger, a pick by click or keys) the others see a see-through copy
+ * of it gliding, with the mover's meeple (anonymous mode: none). Over poker-msg (relay of poker-msg #19, display only,
+ * the drop still goes through the API): "drag:<who>:<item>:<x>:<y>" and "drag:<who>:<item>:end", digits only.
+ * The position is layout independent: x = the bucket's index in magicOrder() (0 = the edge; the same deck on every
+ * board), y = the place in that bucket as fx * 100 + fy (0..99 each, per cent of its width / height) - lanes, columns
+ * and phones draw it in their own bucket. who = the own mkey, 0 in anonymous mode (the relay would tell the mkey).
+ * Sending: at most every MAGIC_LIVE_MS, the last position again every MAGIC_LIVE_BEAT_MS while it is held still (the
+ * others drop a copy after MAGIC_LIVE_GONE_MS without a message), "end" at once when it ends. Poker-msg never echoes
+ * to the sender. Receiving: no rebuild of the table, one requestAnimationFrame loop eases the copies to their place. */
+const MAGIC_LIVE_MS = 80;        // ~12 per second (poker-msg admits 15 moves per second and connection)
+const MAGIC_LIVE_BEAT_MS = 700;
+const MAGIC_LIVE_GONE_MS = 2000;
+const MAGIC_DRAG_MSG = /^drag:([0-9]{1,10}):([0-9]{1,10}):(?:([0-9]{1,4}):([0-9]{1,4})|end)$/;
+const gMagicLive = { item: null, x: 0, y: 0, sentAt: 0, timer: null, beat: null, dirty: false };
+const gMagicGhosts = new Map(); // item id -> {el, who, key, fx, fy, cx, cy, at}
+let gMagicGhostFrame = 0;
+
+function magicLiveWho() {
+    if (gLastJson === null || gLastJson.anonymous_mode === 1) return '0';
+    const mkey = String(gLastJson.mkey ?? '');
+    return /^[0-9]{1,10}$/.test(mkey) ? mkey : '0';
+}
+
+function magicLiveSend(text) {
+    if (typeof gConn === 'undefined' || gConn === null || gConn.readyState !== WebSocket.OPEN) return;
+    try { gConn.send(text); } catch (e) { /* the next one */ }
+}
+
+/* the item is at bucket key, at fx / fy (0..1) of it */
+function magicLiveMove(id, key, fx, fy) {
+    const index = magicOrder().indexOf(key === undefined ? MAGIC_EDGE : key);
+    if (index < 0 || !Number.isInteger(id)) return;
+    const pos = Math.max(0, Math.min(99, Math.round(fx * 99))) * 100 + Math.max(0, Math.min(99, Math.round(fy * 99)));
+    if (gMagicLive.item !== id) {
+        magicLiveEnd();
+        gMagicLive.item = id;
+        gMagicLive.beat = setInterval(() => { gMagicLive.dirty = true; magicLiveFlush(); }, MAGIC_LIVE_BEAT_MS);
+    }
+    if (gMagicLive.x === index && gMagicLive.y === pos && !gMagicLive.dirty && gMagicLive.sentAt !== 0) return;
+    gMagicLive.x = index;
+    gMagicLive.y = pos;
+    gMagicLive.dirty = true;
+    magicLiveFlush();
+}
+
+/* the bucket under the pointer and the place in it; nothing beside the buckets (the last place stays) */
+function magicLiveAt(id, x, y) {
+    const el = document.elementFromPoint(x, y);
+    const bucket = el instanceof Element ? el.closest('#magic [data-mg-bucket]') : null;
+    if (bucket === null) return;
+    const r = bucket.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    magicLiveMove(id, bucket.dataset.mgBucket, (x - r.left) / r.width, (y - r.top) / r.height);
+}
+
+function magicLiveFlush() {
+    if (gMagicLive.item === null || !gMagicLive.dirty) return;
+    const wait = MAGIC_LIVE_MS - (performance.now() - gMagicLive.sentAt);
+    if (wait > 0) {
+        if (gMagicLive.timer === null) gMagicLive.timer = setTimeout(() => { gMagicLive.timer = null; magicLiveFlush(); }, wait);
+        return;
+    }
+    gMagicLive.dirty = false;
+    gMagicLive.sentAt = performance.now();
+    magicLiveSend('drag:' + magicLiveWho() + ':' + gMagicLive.item + ':' + gMagicLive.x + ':' + gMagicLive.y);
+}
+
+/* the move ended (drop, cancel, refused): the others' copy goes */
+function magicLiveEnd() {
+    if (gMagicLive.item === null) return;
+    const id = gMagicLive.item;
+    clearTimeout(gMagicLive.timer);
+    clearInterval(gMagicLive.beat);
+    Object.assign(gMagicLive, { item: null, sentAt: 0, timer: null, beat: null, dirty: false });
+    magicLiveSend('drag:' + magicLiveWho() + ':' + id + ':end');
+}
+
+/* a drag message of someone else (connection.js) */
+function magicOnDrag(text) {
+    const m = MAGIC_DRAG_MSG.exec(text);
+    if (m === null || !gMagic.on) return;
+    const id = Number(m[2]);
+    if (m[3] === undefined) { magicGhostRemove(id); return; }
+    if (document.visibilityState !== 'visible') return;
+    const key = magicOrder()[Number(m[3])];
+    if (key === undefined) return;
+    const pos = Number(m[4]);
+    let ghost = gMagicGhosts.get(id);
+    if (ghost === undefined) {
+        ghost = { el: magicGhostEl(id, m[1]), who: m[1], cx: null, cy: null };
+        if (ghost.el === null) return;
+        document.body.appendChild(ghost.el);
+        gMagicGhosts.set(id, ghost);
+    }
+    Object.assign(ghost, { key, fx: Math.floor(pos / 100) / 99, fy: (pos % 100) / 99, at: performance.now() });
+    if (gMagicGhostFrame === 0) gMagicGhostFrame = requestAnimationFrame(magicGhostFrame);
+}
+
+/* the see-through copy of the item and, unless anonymous (who 0), the mover's meeple with name and colour */
+function magicGhostEl(id, who) {
+    const item = magicItem(id);
+    if (item === null) return null;
+    const ghost = magicEl('div', 'mg-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.dataset.id = String(id);
+    const copy = magicItemEl(item);
+    copy.removeAttribute('tabindex');
+    copy.removeAttribute('role');
+    copy.classList.remove('picked', 'lifted', 'ghosted');
+    delete copy.dataset.id; // only the item on the table answers to its id
+    ghost.appendChild(copy);
+    const source = document.querySelector('#magic .mg-item[data-id="' + id + '"]');
+    ghost.style.width = Math.min(source !== null && source.offsetWidth > 0 ? source.offsetWidth : 160, 240) + 'px';
+    // the receiver checks the mode too (a stale board right after switching, or a client that sends its mkey anyway;
+    // "who" is what the sender claims - display only)
+    if (who !== '0' && gLastJson !== null && gLastJson.anonymous_mode !== 1) {
+        const seat = Array.from(document.querySelectorAll('#magic_people .mg-who')).find(li => li.dataset.mkey === who) || null;
+        const tag = magicEl('span', 'mg-ghost-who');
+        if (seat !== null && seat.style.getPropertyValue('--mg-pc')) ghost.style.setProperty('--mg-pc', seat.style.getPropertyValue('--mg-pc'));
+        const mp = magicIcon('meeple');
+        mp.setAttribute('class', 'mg-mp');
+        tag.append(mp, magicEl('span', 'mg-ghost-name', seat !== null ? seat.querySelector('.mg-nm').textContent : ''));
+        ghost.appendChild(tag);
+    }
+    return ghost;
+}
+
+function magicGhostRemove(id) {
+    const ghost = gMagicGhosts.get(id);
+    if (ghost === undefined) return;
+    gMagicGhosts.delete(id);
+    ghost.el.remove();
+}
+
+function magicGhostsClear() {
+    Array.from(gMagicGhosts.keys()).forEach(magicGhostRemove);
+}
+
+/* one frame for all copies: their place follows the bucket (scrolling, another layout), eased towards it */
+function magicGhostFrame() {
+    gMagicGhostFrame = 0;
+    const now = performance.now();
+    gMagicGhosts.forEach((ghost, id) => {
+        const bucket = document.querySelector('#magic [data-mg-bucket="' + CSS.escape(ghost.key) + '"]');
+        if (now - ghost.at > MAGIC_LIVE_GONE_MS || bucket === null || !gMagic.on) { magicGhostRemove(id); return; }
+        const r = bucket.getBoundingClientRect();
+        // not in view (scrolled away inside the lanes / the row): the copy hides until its bucket is back
+        const box = (bucket.closest('.mg-scale-wrap, .mg-hs-sc, .mg-rail') || bucket).getBoundingClientRect();
+        const visible = r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+        ghost.el.classList.toggle('out', !visible);
+        const w = ghost.el.offsetWidth || 160;
+        const tx = r.left + ghost.fx * r.width - Math.min(w / 2, 80);
+        const ty = r.top + ghost.fy * r.height - 14;
+        if (ghost.cx === null) { ghost.cx = tx; ghost.cy = ty; }
+        ghost.cx += (tx - ghost.cx) * 0.3;
+        ghost.cy += (ty - ghost.cy) * 0.3;
+        ghost.el.style.transform = 'translate(' + ghost.cx.toFixed(1) + 'px, ' + ghost.cy.toFixed(1) + 'px)';
+    });
+    if (gMagicGhosts.size > 0) gMagicGhostFrame = requestAnimationFrame(magicGhostFrame);
+}
+
 /* a horizontal trackpad swipe that a scale cannot take any more (at its end, or outside a scale) must not become the
  * browser's back/forward gesture: CSS overscroll-behavior alone does not stop it everywhere (Safari, repeated swipes) */
 function magicStopSwipeBack(event) {
@@ -1357,12 +1617,68 @@ function magicStopSwipeBack(event) {
     event.preventDefault();
 }
 
+/* columns view: a plain vertical mouse wheel over a row that scrolls sideways (the scale, the control cards, the edge
+ * strip) moves it sideways (Andreas). An inner list that can still scroll that way (a full bucket) keeps the wheel; a
+ * row at its end gives it back to the page (scrolling on, nothing caught). Eased in frames, without snapping while it
+ * runs (snap points would pull small steps back); a sideways swipe stays with the browser (magicStopSwipeBack). */
+const gMagicWheel = { el: null, to: 0, frame: 0, done: null };
+
+function magicWheelSideways(event) {
+    if (event.ctrlKey || event.defaultPrevented || !gMagic.on || magicLanes() || MAGIC_NARROW.matches) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target !== null ? target.closest('#magic .mg-hs-sc') : null;
+    if (row === null) return;
+    for (let el = target; el !== null && el !== row; el = el.parentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1
+            && (event.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop < el.scrollHeight - el.clientHeight - 1)) return;
+    }
+    const max = row.scrollWidth - row.clientWidth;
+    if (max <= 1) return;
+    const from = gMagicWheel.el === row && gMagicWheel.frame !== 0 ? gMagicWheel.to : row.scrollLeft;
+    if (event.deltaY < 0 ? from <= 0 : from >= max - 1) return; // at its end: the page scrolls
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? row.clientWidth : 1;
+    const to = Math.max(0, Math.min(max, from + event.deltaY * unit));
+    const hs = row.closest('.mg-hs');
+    clearTimeout(gMagicWheel.done);
+    if (hs !== null) hs.classList.add(event.deltaY < 0 ? 'auto-l' : 'auto-r'); // no snapping while it moves
+    gMagicWheel.done = setTimeout(() => { if (hs !== null && gMagic.auto === null) hs.classList.remove('auto-l', 'auto-r'); }, 400);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        row.scrollLeft = to;
+        return;
+    }
+    if (gMagicWheel.el !== row) {
+        cancelAnimationFrame(gMagicWheel.frame);
+        gMagicWheel.frame = 0;
+    }
+    gMagicWheel.el = row;
+    gMagicWheel.to = to;
+    if (gMagicWheel.frame === 0) gMagicWheel.frame = requestAnimationFrame(magicWheelFrame);
+}
+
+function magicWheelFrame() {
+    const row = gMagicWheel.el;
+    const left = row.scrollLeft;
+    const step = (gMagicWheel.to - left) * 0.3;
+    if (!row.isConnected || Math.abs(gMagicWheel.to - left) < 1) {
+        if (row.isConnected) row.scrollLeft = gMagicWheel.to;
+        gMagicWheel.frame = 0;
+        return;
+    }
+    row.scrollLeft = left + (Math.abs(step) < 1 ? Math.sign(step) : step);
+    if (row.scrollLeft === left) { gMagicWheel.frame = 0; return; } // it cannot go on (end, or the row changed)
+    gMagicWheel.frame = requestAnimationFrame(magicWheelFrame);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('magic');
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
         root.addEventListener('lostpointercapture', magicOnLostCapture);
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
+        root.addEventListener('wheel', magicWheelSideways, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
         root.addEventListener('click', event => {
             if (!(event.target instanceof Element)) return;
@@ -1409,6 +1725,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (gMagic.drag !== null && gMagic.drag.on) magicCancelAll();
     });
     document.addEventListener('visibilitychange', () => {
+        if (document.hidden) magicGhostsClear(); // nothing is played late
         if (document.hidden && (gMagic.pick !== null || gMagic.drag !== null)) magicCancelAll();
     });
     const strokesField = document.getElementById('cet_strokes_n');
@@ -1432,5 +1749,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const cancel = dialog.querySelector('[data-cancel]');
         if (cancel !== null) cancel.addEventListener('click', () => dialog.close());
+        // a click beside the box (on the backdrop) cancels, like "How do you want to leave this item?"
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const r = dialog.getBoundingClientRect();
+            if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+        });
     }
 });
