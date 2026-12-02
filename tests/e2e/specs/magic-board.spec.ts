@@ -50,8 +50,16 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
     await item(page, key).scrollIntoViewIfNeeded({ timeout: 2000 });
   }).toPass({ timeout: 10_000 });
   await expect(target).toBeVisible();
-  const from = (await item(page, key).boundingBox())!;
-  const to = (await target.boundingBox())!;
+  // measure until both stand (a redraw right after an own drop: a moment without a box)
+  let from: { x: number; y: number } | null = null;
+  let to: { x: number; y: number; width: number; height: number } | null = null;
+  await expect.poll(async () => {
+    from = await item(page, key).boundingBox();
+    to = await target.boundingBox();
+    return from !== null && to !== null;
+  }).toBe(true);
+  from = from!;
+  to = to!;
   await page.mouse.move(from.x + 20, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 30, { steps: 4 });
