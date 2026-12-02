@@ -15,7 +15,7 @@
  *                                     estimate (value bucket, not "needs a talk") -> {ok, closed}
  * A drop shows at once (pending) and stays until a state newer than the drop came in; on 409 it goes back.
  * Step 4: the scale in one row (narrower buckets down to about 116 px, then it scrolls sideways: arrows with the number
- * of buckets beyond, auto-scroll while dragging at its ends; (V5: the default view is lanes, columns by the switch, per person in localStorage);
+ * of buckets beyond, auto-scroll while dragging at its ends; (default view columns since 2026-12-02, lanes (V5) by the switch, per person in localStorage);
  * phones: a list), touch dragging at the grip, the meeples of the people instead of the cards (reactions and the nudge
  * aim at them; anonymous mode: grey meeples without names, no order that tells who is who), the results of the last
  * round for everybody (magic_state.php last_result).
@@ -28,8 +28,8 @@ const MAGIC_DRAG_PX = 5;         // the pointer moves this far before a press be
 const MAGIC_EDGE = '';           // the edge as a bucket key (magic_drop.php: bucket empty)
 // a pick (click / keys) that waits this long without a key or click lets the item go; let, so a test can shorten it
 let gMagicPickIdleMs = 30000;
-// B-169 V5 (Andreas): the view per person (this browser): 'lanes' (default: one lane per value, top to bottom) |
-// 'columns' (the row of V4, scrolling sideways). The old zoom (MAGIC_ZOOM, "Fit all") is gone and ignored.
+// B-169 (Andreas): the view per person (this browser): 'columns' (default since 2026-12-02: the row of V4, scrolling
+// sideways) | 'lanes' (V5: one lane per value, top to bottom). The old zoom (MAGIC_ZOOM, "Fit all") is gone and ignored.
 const MAGIC_VIEW_KEY = 'MAGIC_VIEW';
 const MAGIC_AUTO_EDGE_PX = 56;           // dragging this close to the end of a row (or the table) scrolls it
 const MAGIC_AUTO_STEP_PX = 12;
@@ -37,9 +37,9 @@ const MAGIC_NARROW = window.matchMedia('(max-width: 799.98px)'); // phones: the 
 
 function magicStoredView() {
     try {
-        return localStorage.getItem(MAGIC_VIEW_KEY) === 'columns' ? 'columns' : 'lanes';
+        return localStorage.getItem(MAGIC_VIEW_KEY) === 'lanes' ? 'lanes' : 'columns';
     } catch (e) {
-        return 'lanes';
+        return 'columns';
     }
 }
 
@@ -773,7 +773,7 @@ function magicUpdateHs() {
 }
 
 function magicSetView(view) {
-    gMagic.view = view === 'columns' ? 'columns' : 'lanes';
+    gMagic.view = view === 'lanes' ? 'lanes' : 'columns';
     try { localStorage.setItem(MAGIC_VIEW_KEY, gMagic.view); } catch (e) { /* this page only */ }
     renderMagic();
 }

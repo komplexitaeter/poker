@@ -68,15 +68,15 @@ async function dragTo(page: Page, key: string, target: ReturnType<typeof bucket>
   await page.mouse.up();
 }
 
-/* V5: the view of the scale for this browser ('lanes' is the default; 'columns' the row of V4 with the strip above) */
+/* the view of the scale for this browser: 'columns' is the default (Andreas 2026-12-02), 'lanes' by the switch */
 async function inView(page: Page, view: 'lanes' | 'columns'): Promise<Page> {
-  await page.addInitScript(v => { try { localStorage.setItem('MAGIC_VIEW', v); } catch (e) { /* none */ } }, view);
+  // only as the starting view: a switch on the board stays after a reload
+  await page.addInitScript(v => { try { if (!localStorage.getItem('MAGIC_VIEW')) localStorage.setItem('MAGIC_VIEW', v); } catch (e) { /* none */ } }, view);
   return page;
 }
 
 async function setup(browser: any, name: string, view: 'lanes' | 'columns' = 'lanes') {
-  const alice = await newPlayer(browser, { viewport: DESKTOP });
-  if (view === 'columns') await inView(alice, 'columns');
+  const alice = await inView(await newPlayer(browser, { viewport: DESKTOP }), view);
   const url = await createTeam(alice, name);
   await joinAsPlayer(alice, url, 'Alice');
   const t = teamOf(url);
@@ -323,6 +323,7 @@ test('columns: the scale in one row scrolls sideways, the arrows count the bucke
   await pageReady(alice);
   // the 12 values of Fibonacci do not fit: one row that scrolls
   await expect(alice.locator('#magic [data-mg-view="columns"]')).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => alice.locator('#magic .mg-scale > .mg-bucket').count()).toBeGreaterThan(8); // drawn
   const tops = await alice.locator('#magic .mg-scale > .mg-bucket').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(tops.length).toBeGreaterThan(8);
   expect(new Set(tops).size).toBe(1); // one row
@@ -660,7 +661,7 @@ test('sideways scrolling: wheel steps move the scale evenly (no snapping back); 
   await expect(alice.locator('#magic .mg-scale-wrap > .mg-hs')).not.toHaveClass(/can-l/);
 });
 
-test('lanes (default): one lane per value top to bottom, chips for the lanes beyond, the view is remembered', async ({ browser }) => {
+test('lanes: one lane per value top to bottom, chips for the lanes beyond, the view is remembered', async ({ browser }) => {
   const { alice, t } = await setup(browser, 'Magic Lanes');
   await alice.setViewportSize({ width: 1280, height: 800 });
   magicMode(t);
@@ -926,7 +927,7 @@ test('more than ten moves: one bundle, its multiple and the single strokes, the 
 
 test('step 5: the others see an item move live (copy with the meeple), it goes on drop; anonymous: no meeple', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Live');
-  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  const bob = await inView(await newPlayer(browser, { viewport: DESKTOP }), 'lanes'); // the same view as Alice
   await joinAsPlayer(bob, url, 'Bob');
   const olga = await newPlayer(browser, { viewport: DESKTOP });
   await olga.goto(url);
@@ -1047,7 +1048,7 @@ test('step 5: the others see an item move live (copy with the meeple), it goes o
 
 test('step 5: Alice in columns, Bob in lanes: the copy stays inside the bucket Alice points at', async ({ browser }) => {
   const { alice, url, t } = await setup(browser, 'Magic Live Views', 'columns');
-  const bob = await newPlayer(browser, { viewport: DESKTOP });
+  const bob = await inView(await newPlayer(browser, { viewport: DESKTOP }), 'lanes');
   await joinAsPlayer(bob, url, 'Bob');
   magicMode(t);
   const frames: string[] = [];
@@ -1193,6 +1194,21 @@ test('the row of people: an open frame lies above the lanes; "// observing" wrap
     expect(onTop, `meeple ${n}`).toBe(true);
     await alice.mouse.move(5, 890);
   }
+});
+
+test('columns are the default view (Andreas 2026-12-02); a chosen view stays for this browser', async ({ browser }) => {
+  const alice = await newPlayer(browser, { viewport: DESKTOP }); // nothing chosen yet
+  const url = await createTeam(alice, 'Magic Default View');
+  await joinAsPlayer(alice, url, 'Alice');
+  magicMode(teamOf(url));
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-columns/);
+  await expect(alice.locator('#magic [data-mg-view="columns"]')).toHaveAttribute('aria-checked', 'true');
+  await alice.locator('#magic [data-mg-view="lanes"]').click();
+  await alice.reload();
+  await pageReady(alice);
+  await expect(alice.locator('#magic')).toHaveClass(/mg-view-lanes/);
 });
 
 test('after a drop by mouse no focus ring stays on the item; after keys the item keeps the focus', async ({ browser }) => {
