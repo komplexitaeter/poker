@@ -180,7 +180,7 @@ function magic_wrong_mode(string $mode): ApiError
 {
     return new ApiError(409, 'wrong_game_mode', null, $mode === GAME_MODE_MAGIC
         ? 'This board plays Magic Estimation: move the items on the table instead.'
-        : 'This board plays Planning Poker, not Magic Estimation.');
+        : 'This board plays Poker, not Magic Estimation.');
 }
 
 /*
