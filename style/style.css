@@ -8394,6 +8394,9 @@ html.pk-magic { overflow-x: clip; }
 
     /* the title column: heading one line (ellipsis), the description below, clamped, not widening the column */
     .magic.mg-view-lanes .mg-bucket.rich .mg-bt span { contain: inline-size; }
-    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { min-width: 0; max-width: 260px; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { width: auto; min-width: 0; max-width: 260px; }
+    /* a lane with several lines of items: the head stays at the top, as high as its card (the badge stays on the card) */
+    .magic.mg-view-lanes .mg-bucket > .mg-bh { align-self: start; }
+    .magic.mg-view-lanes .mg-bucket.rich > .mg-bt { align-self: start; min-height: 55px; box-sizing: border-box; }
     .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 4px; }
 }
