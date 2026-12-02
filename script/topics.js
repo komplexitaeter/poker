@@ -1240,7 +1240,9 @@ function topicDoneRow(item) {
         res.append(textElement('span', 'ti-res-lab', 'agreed'), value);
         sum.appendChild(res);
     }
-    const rounds = item.rounds_cnt === 1 ? '1 round' : (item.rounds_cnt > 0 ? item.rounds_cnt + ' rounds' : 'no round');
+    // B-169: a value from Magic Estimation says so instead of the rounds of Planning Poker
+    const rounds = item.estimated_by === 'magic' ? 'magic estimation'
+        : (item.rounds_cnt === 1 ? '1 round' : (item.rounds_cnt > 0 ? item.rounds_cnt + ' rounds' : 'no round'));
     sum.appendChild(textElement('span', 'ti-rounds', rounds));
     const date = topicDate(item.last_round_date);
     if (date.short !== '') {

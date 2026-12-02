@@ -1482,3 +1482,29 @@ deallocate prepare b169r_stmt;
 select column_name, column_type from information_schema.columns
  where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'magic_last_result';
 /* end B-169 magic results */
+
+/* B-169 magic marker: pok_topic_items_tbl.estimated_by = 'magic' if the item's value comes from Magic Estimation (set
+   by a drop into a value bucket and by "New round" with close), null otherwise (Planning Poker, chosen in the topics,
+   a revealed round, reopened, postponed). The done list says "magic estimation" instead of "no round". Additive
+   (instant), idempotent, before or after deploying the code (without the column there is just no marker).
+   If MySQL refuses algorithm = instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none".
+   Run only this block: sed -n '/^\/\* B-169 magic marker:/,/^\/\* end B-169 magic marker/p' db_schema_pok_inc.sql */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'estimated_by';
+
+set session lock_wait_timeout = 5;
+set @b169m_sql = if((select count(1) from information_schema.columns
+                      where table_schema = database() and table_name = 'pok_topic_items_tbl'
+                        and column_name = 'estimated_by') = 0,
+  'alter table pok_topic_items_tbl
+     add column estimated_by varchar(5) character set ascii collate ascii_bin null default null
+       comment ''B-169: magic = the value comes from Magic Estimation'',
+     algorithm = instant',
+  'select ''already done'' as b169_estimated_by');
+prepare b169m_stmt from @b169m_sql;
+execute b169m_stmt;
+deallocate prepare b169m_stmt;
+
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'estimated_by';
+/* end B-169 magic marker */

@@ -371,7 +371,9 @@ function core_magic_drop(mysqli $link, array $actor, int $id, ?string $bucket): 
         $sql->close();
         // the value at once, the item stays open (only "New round" with close finishes items)
         if ($value !== ($item['value'] === null ? null : (string)$item['value'])) {
-            set_topic_item_result($link, $t, $id, $value, $value === null ? 1 : 0);
+            set_topic_item_result($link, $t, $id, $value, $value === null ? 1 : 0, $value === null ? null : 'magic');
+        } elseif ($value !== null) {
+            set_topic_item_estimated_by($link, $t, $id, 'magic'); // the same value, now from Magic Estimation
         }
         $locked = magic_is_locked($strokes, $limit);
         if ($locked) set_topic_item_needs_talk($link, $t, $id, 1);
@@ -439,7 +441,7 @@ function core_magic_new_round(mysqli $link, array $actor, bool $close): array
                 if (magic_bucket_of($value, $row['bucket_key'], $team['deck']) === null) continue; // not on the scale
                 if ((int)$row['needs_talk'] === 1 || magic_is_locked((int)$row['strokes'], $settings['stroke_limit'])) continue;
                 if (!card_can_be_chosen($infos[$value] ?? null)) continue;
-                finish_topic_item($link, $t, (int)$row['id'], $value, 0); // also drops its place and needs_talk
+                finish_topic_item($link, $t, (int)$row['id'], $value, 0, 'magic'); // also drops its place and needs_talk
                 $closed++;
             }
         }

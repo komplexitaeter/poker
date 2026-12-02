@@ -220,6 +220,7 @@ interface TopicItem {
     // card_key -> count of the last revealed round (no persons); for the active item the running round while revealed
     distribution: { [card_key: string]: number } | null;
     rounds_cnt: number;              // revealed rounds finished while the item was active (the running one not yet)
+    estimated_by?: 'magic' | null;   // B-169: 'magic' = the value comes from Magic Estimation (done list: "magic estimation")
     // S1c: dates as ISO 8601 in UTC, e.g. '2026-11-12T10:15:00Z' (new Date(value), format in local time)
     last_round_date: string | null;  // B-52 S1b: end of the last revealed round of the item
     done_date: string | null;        // when it was finished ("Next item"/"Finish item"), null while open
