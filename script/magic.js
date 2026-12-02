@@ -317,8 +317,14 @@ function magicWhyNot(id) {
 
 function magicTally(n, near) {
     const ns = 'http://www.w3.org/2000/svg';
-    const groups = Math.ceil(n / 5);
-    const w = groups * 15 - 3;
+    // more than two bundles (no limit set, Andreas): one bundle, "×" its multiple and the single strokes after it
+    // (13 = 卌×2 |||), the row never overflows
+    const many = n > 10;
+    const groups = many ? 1 : Math.ceil(n / 5);
+    const label = many ? '\u00d7' + Math.floor(n / 5) : '';
+    const rest = many ? n % 5 : 0;
+    const restX = 16 + label.length * 6 + 3;
+    const w = many ? restX + (rest > 0 ? rest * 3 : -3) : groups * 15 - 3;
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'mg-tally' + (near ? ' near' : ''));
     svg.setAttribute('viewBox', '0 0 ' + w + ' 11');
@@ -327,7 +333,7 @@ function magicTally(n, near) {
     svg.setAttribute('aria-hidden', 'true');
     for (let g = 0; g < groups; g++) {
         const x0 = g * 15 + 1.5;
-        const m = Math.min(5, n - g * 5);
+        const m = many ? 5 : Math.min(5, n - g * 5);
         for (let i = 0; i < Math.min(4, m); i++) {
             const p = document.createElementNS(ns, 'path');
             p.setAttribute('d', 'M' + (x0 + i * 3) + ' 1v9');
@@ -336,6 +342,18 @@ function magicTally(n, near) {
         if (m === 5) {
             const p = document.createElementNS(ns, 'path');
             p.setAttribute('d', 'M' + (x0 - 1.5) + ' 8.5L' + (x0 + 10.5) + ' 2.5');
+            svg.appendChild(p);
+        }
+    }
+    if (many) {
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', '16');
+        text.setAttribute('y', '10');
+        text.textContent = label;
+        svg.appendChild(text);
+        for (let i = 0; i < rest; i++) {
+            const p = document.createElementNS(ns, 'path');
+            p.setAttribute('d', 'M' + (restX + i * 3) + ' 1v9');
             svg.appendChild(p);
         }
     }
