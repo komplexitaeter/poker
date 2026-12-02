@@ -8381,6 +8381,9 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
 .mg-round .timer { display: flex; align-items: center; gap: 4px; margin: 0; }
 .mg-round .timer.display_none { display: none; }
 .mg-new-round { white-space: nowrap; }
+/* nothing to do yet (magic.js: aria-disabled + the tooltip "Nothing to finish yet") - like a disabled button */
+.btn.mg-new-round[aria-disabled="true"], .btn.mg-new-round[aria-disabled="true"]:hover {
+    border-color: var(--box-disabled); color: var(--box-disabled); background: var(--background-color); cursor: not-allowed; }
 .magic-finish .btn[hidden] { display: none; }
 @media (max-width: 799.98px) { .mg-top { align-items: flex-start; } }
 @media (max-width: 799.98px) { .mg-actions > .mg-view { display: none; } }
