@@ -375,3 +375,24 @@ test('magic marker: values from Magic Estimation are marked, other ways of estim
   await ok(request, ann, 'topic_item_next.php', { item: one, mode: 'close_empty' });
   expect(by(one)).toBe('-');
 });
+
+test('statistics: every New round of Magic Estimation writes one MAGIC_ROUND row, NEW_ROUND counts stay', async ({ request }) => {
+  const { ann, ben, obs, v1 } = await magicTeam(request, 'Magic stats');
+  const item = await addItem(request, ann, 'T-1');
+  await ok(request, ann, 'magic_drop.php', { item, bucket: v1 });
+  const rows = () => sql(`select concat(type_code, ':', players_count, ':', ifnull(deck_id, '-'))
+                            from pok_roundstats_tbl where team_id = '${ann.t}' order by id`);
+  const before = rows();
+  expect(before).not.toContain('MAGIC_ROUND');
+  await ok(request, obs, 'magic_new_round.php', { close: 0 });
+  await ok(request, ben, 'magic_new_round.php', { close: 1 });
+  const res = await request.post('/api/v1/round', { headers: { 'X-Poker-User': ann.uid, 'X-Poker-Team': ann.t }, data: {} });
+  expect(res.status(), await res.text()).toBe(200);
+  const deck = sql(`select deck_id from pok_teams_tbl where id = '${ann.t}'`);
+  const magic = rows().split('\n').filter(r => r.startsWith('MAGIC_ROUND'));
+  expect(magic).toEqual([`MAGIC_ROUND:2:${deck}`, `MAGIC_ROUND:2:${deck}`, `MAGIC_ROUND:2:${deck}`]); // Anna, Ben (not Olga)
+  expect(sql(`select count(1) from pok_roundstats_tbl where team_id = '${ann.t}' and type_code = 'NEW_ROUND'`))
+    .toBe(String(before.split('\n').filter(r => r.startsWith('NEW_ROUND')).length));
+  expect(sql(`select count(1) from pok_roundstat_details_tbl d join pok_roundstats_tbl r on r.id = d.roundstat_id
+               where r.team_id = '${ann.t}' and r.type_code = 'MAGIC_ROUND'`)).toBe('0');
+});
