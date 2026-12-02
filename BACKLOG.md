@@ -719,7 +719,11 @@ Methode ein Blog-Artikel auf komplexitaeter.de (WordPress, nicht in diesem Repo)
 als Poker, Ablauf in wenigen Schritten, Stolperfallen, Moderationstipps; mit „Tool starten“-Link (direkter Einstieg
 mit passendem Modus/Set). Umgekehrt dienen die Artikel als Landingpages (Suche). In der App ein ruhiger Link „How it
 works →“ an der passenden Stelle (Game-Tab, Deck-Menü). Offen: Reihenfolge der Methoden, wer schreibt (Andreas,
-Entwürfe von Claude?), direkter Einstieg für Magic Estimation (`index.php?tool=…&game=magic`?), Screenshots/GIF.
+Entwürfe von Claude?), Screenshots/GIF.
+Deeplinks (Andreas, 2026-12-02): je Artikel ein Tool-Einstieg auf das konkrete Setup – Team anlegen mit Set, Spielart
+(Poker/Magic Estimation), ggf. Grenze für Verschiebungen und Beispiel-Items –, wie die bestehenden Tool-Seiten
+(`index.php?tool=…&team=…&text=…&preset=…`, B-144 Schritt 3). Offen: Parameter-Liste, ob Setups als feste Namen
+(`preset=magic-tshirt`) statt freie Parameter (einfacher zu pflegen, keine beliebigen Kombinationen von außen).
 
 ### B-170 Poker: Spiel mit offenen Karten
 Status: Idee (Andreas, 2026-12-02), nicht priorisiert. Option für Poker, bei der jede Karte schon vor dem Aufdecken
