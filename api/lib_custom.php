@@ -633,12 +633,12 @@ const EXAMPLE_SET_CARDS = array(
           'description' => "Far too big \u{2013} we need a spike or mockup first to find a smaller start."),
 );
 
-/* B-144: marks set $set_id as the example set (pok_custom_sets_tbl.example); missing column: nothing (name fallback) */
-function mark_example_set($link, int $set_id): void
+/* B-144: marks set $set_id of team $t as the example set (pok_custom_sets_tbl.example); missing column: nothing (name fallback) */
+function mark_example_set($link, string $t, int $set_id): void
 {
     try {
-        $sql = $link->prepare("update pok_custom_sets_tbl set example = 1 where id = ?");
-        $sql->bind_param('i', $set_id);
+        $sql = $link->prepare("update pok_custom_sets_tbl set example = 1 where id = ? and team_id = ?");
+        $sql->bind_param('is', $set_id, $t);
         $sql->execute();
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
@@ -682,7 +682,7 @@ function apply_team_setup($link, string $t, string $setup, array $catalog): void
             $sql->execute();
             if ((int)$sql->get_result()->fetch_row()[0] !== 0) return;
             $set_id = insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
-            mark_example_set($link, $set_id);
+            mark_example_set($link, $t, $set_id);
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();
@@ -717,7 +717,7 @@ function give_example_set($link, string $t, array $catalog): ?array
             if ($row['deck_id'] === null)
                 $migrated = migrate_team_deck_locked($link, $t, $row['cardset_flags'], $catalog, true);
             if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max())
-                mark_example_set($link, insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards()));
+                mark_example_set($link, $t, insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards()));
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();

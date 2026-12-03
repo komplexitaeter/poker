@@ -1551,7 +1551,7 @@ execute b144_stmt;
 deallocate prepare b144_stmt;
 update pok_custom_sets_tbl s
    set s.example = 1
- where s.example = 0
+ where s.example = 0 and s.deleted = 0
    and (s.name = 'Animals (Example)'
         or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
              where c.set_id = s.id and c.active = 1 and binary c.value_text = binary e.txt) = 6);
@@ -1588,13 +1588,28 @@ select case when s.deleted = 1 then 'deleted'
 /* (b) the update of the unchanged sets */
 set session lock_wait_timeout = 5;
 start transaction;
+/* Sina: like the editor, first the rows of the owning teams (team row first, then sets and cards), then the selection
+   once more under these locks: a set edited since the selection above drops out and is not touched at all */
+select count(1) as b144_teams_locked from (
+  select t.id from pok_teams_tbl t join pok_custom_sets_tbl s on s.team_id = t.id join b144_unchanged u on u.set_id = s.id
+     for update) x;
+delete u from b144_unchanged u
+ where (select count(1) from pok_custom_cards_tbl c where c.set_id = u.set_id) <> 6
+    or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+         where c.set_id = u.set_id and c.active = 1 and c.symbol_id is null and c.description is null
+           and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+           and c.numeric_value = e.old_num) <> 6
+    or (select count(1) from pok_custom_sets_tbl s
+         where s.id = u.set_id and s.deleted = 0 and s.name = 'Animals (Example)') <> 1;
 update pok_teams_tbl t join b144_unchanged u on t.deck_id = concat('c-', u.set_id)
    set t.deck_rev = t.deck_rev + 1;
 update pok_custom_sets_tbl s join b144_unchanged u on u.set_id = s.id
    set s.rev = s.rev + 1;
+/* Sina: and the conditions of "unchanged" once more in the update itself */
 update pok_custom_cards_tbl c join b144_unchanged u on u.set_id = c.set_id join b144_expected e on e.pos = c.position
    set c.numeric_value = e.new_num, c.description = e.descr
- where c.active = 1;
+ where c.active = 1 and c.symbol_id is null and c.description is null and c.numeric_value = e.old_num
+   and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color;
 select count(1) as b144_sets_updated from b144_unchanged;
 commit;
 drop temporary table if exists b144_unchanged;
