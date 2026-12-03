@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newPlayer, joinAsPlayer } from './helpers';
+import { newPlayer, joinAsPlayer, deckCard, tableCard } from './helpers';
 
 /* B-144: a start link with ?setup=animals (e.g. from the method page) creates a board set up with the example set
  * "Animals"; in the deck menu that set links to its method page ("How it works"). */
@@ -40,7 +40,7 @@ test('start page: a known setup shows its line and goes to "Create board"; none 
   expect(new URL((await plain).url()).searchParams.get('setup')).toBeNull();
 });
 
-test('deck menu: the example set "Animals" in use links to its method page; other sets do not', async ({ browser }) => {
+test('deck menu: a catalog set with a page that explains it ("howto") links to it below its cards; others do not', async ({ browser }) => {
   const alice = await newPlayer(browser, { viewport: DESKTOP });
   await alice.goto('/');
   await alice.locator('#teaminput').fill('Zoo Menu');
@@ -51,24 +51,45 @@ test('deck menu: the example set "Animals" in use links to its method page; othe
   await expect(alice.locator('#deck_change')).toContainText('Fibonacci');
   await expect(alice.locator('#deck_howto')).toHaveCount(0);
   await alice.locator('#deck_change').click();
-  await alice.locator('#deck_own_sets li').filter({ hasText: 'Animals (Example)' }).locator('.dm-prow-b').click();
-  await expect(alice.locator('#deck_change')).toContainText('Animals (Example)');
+  await alice.locator('#deck_menu .dm-prow-b').filter({ hasText: /^Animals/ }).click();
+  await expect(alice.locator('#deck_change')).toContainText('Animals');
   const howto = alice.locator('#deck_howto');
   await expect(howto).toBeVisible();
   await expect(howto).toHaveText('How the Animals set works (komplexitaeter.de) →');
   await expect(howto).toHaveAttribute('target', '_blank');
   await expect(howto).toHaveAttribute('href', /^https:\/\//);
+  // its own line below the cards, above the control cards
+  const below = await alice.evaluate(() => {
+    const link = document.getElementById('deck_howto')!.getBoundingClientRect();
+    const cards = document.getElementById('deck_cards')!.getBoundingClientRect();
+    return link.top >= cards.bottom - 1;
+  });
+  expect(below).toBe(true);
 });
 
-/* needs the backend of B-144 (api/addteam.php setup=animals, feature/B-144-animals) */
-test('a board created with ?setup=animals plays the Animals set from the start', async ({ browser }) => {
+test('a board created with ?setup=animals plays the catalog set "Animals" from the start; its emoji cards render', async ({ browser }) => {
   const page = await newPlayer(browser, { viewport: DESKTOP });
   await page.goto('/?setup=animals');
   await page.locator('#teaminput').fill('Zoo Deck');
   await page.locator('#teambtn').click();
   await page.waitForURL(/\?t=/);
   await joinAsPlayer(page, page.url(), 'Alice');
+  // the deck: the six animals as their emoji (text faces, no empty symbol)
+  for (const [key, face] of [['ant0001', '🐜'], ['mouse01', '🐁'], ['dog0001', '🐕'], ['horse01', '🐎'], ['eleph01', '🐘'], ['whale01', '🐋']]) {
+    await expect(deckCard(page, key)).toContainText(face);
+  }
+  // played and revealed (one player): the table card shows the animal
+  await deckCard(page, 'dog0001').click();
+  await expect(tableCard(page, 'Alice')).toContainText('🐕');
+  // the deck menu: the fan of mini cards and the switches
   await page.locator('#cset_btn').click();
-  await expect(page.locator('#deck_change')).toContainText('Animals (Example)');
+  await expect(page.locator('#deck_change')).toContainText('Animals');
+  await expect(page.locator('#deck_change .dm-fan')).toContainText('🐕'); // the fan shows the first cards
+  await expect(page.locator('#deck_cards [data-card="ant0001"]')).toContainText('🐜');
   await expect(page.locator('#deck_howto')).toBeVisible();
+  await page.keyboard.press('Escape');
+  // Magic Estimation: the mini cards at the heads of the lanes
+  await page.evaluate(() => (window as any).changeGameMode('magic'));
+  await expect(page.locator('html')).toHaveClass(/pk-magic/);
+  await expect(page.locator('#magic [data-mg-bucket="horse01"]')).toContainText('🐎');
 });

@@ -175,7 +175,7 @@
       "id": "animals",
       "name": "Animals",
       "style": "banner",
-      "howto": {"url": "https://komplexitaeter.de/tools", "label": "How the Animals set works (komplexitaeter.de) →"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/animal-estimation/", "label": "How the Animals set works (komplexitaeter.de) →"},
       "cards": [
         {"card_key": "ant0001", "value": "🐜", "color": "brown", "numeric_value": 0, "sort_order": 4000, "heading": "Ant", "description": "Just do it – we don't count it."},
         {"card_key": "mouse01", "value": "🐁", "color": "red", "numeric_value": 0.5, "sort_order": 4100, "heading": "Mouse", "description": "Small – half of our standard size."},

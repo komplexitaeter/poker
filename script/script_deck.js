@@ -13,13 +13,17 @@
  * Only createElement / textContent (set names are free text); keys in URLs encoded. */
 
 const DECK_MIN_CARDS = 2; // a deck keeps at least two cards of its set
-// B-144: the method page of the example set "Animals" (placeholder until Andreas gives the article's URL)
-const ANIMALS_METHOD_URL = 'https://komplexitaeter.de/tools';
-const EXAMPLE_SET_NAME = 'Animals (Example)'; // api/lib_custom.php EXAMPLE_SET_NAME
-
-/* B-144: the team's example set (dao custom_sets[].example from the server; else, before it, by its name) */
-function isExampleSet(set) {
-    return !!set && (set.example === true || set.name === EXAMPLE_SET_NAME);
+/* B-144: a catalog set that explains itself on a page (card_catalog.json group "howto": {url, label}) - a calm link
+ * below its cards; only https pages, the label as text */
+function dmHowto(howto) {
+    if (!howto || typeof howto.url !== 'string' || !/^https:\/\//.test(howto.url) || typeof howto.label !== 'string'
+        || howto.label.trim() === '') return null;
+    const link = dmEl('a', 'dm-howto', howto.label);
+    link.id = 'deck_howto';
+    link.href = howto.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
 }
 
 const gDeckMenu = {
@@ -203,6 +207,8 @@ function deckMainView(deck, group, variant) {
     });
     toggles.appendChild(grid);
     parts.push(toggles);
+    const howto = dmHowto(group.howto); // B-144: e.g. "How the Animals set works" below the cards
+    if (howto !== null) parts.push(howto);
 
     parts.push(dmControlsField(deck));
     return parts;
@@ -249,15 +255,6 @@ function deckCustomMainView(deck, set) {
     change.setAttribute('aria-label', 'Card set: ' + name + '. Change');
     change.addEventListener('click', () => showDeckView('pick'));
     parts.push(change);
-    // B-144: the example set "Animals" is a method of its own - a calm link to the page that explains it
-    if (isExampleSet(set)) {
-        const howto = dmEl('a', 'dm-howto', 'How the Animals set works (komplexitaeter.de) \u2192');
-        howto.id = 'deck_howto';
-        howto.href = ANIMALS_METHOD_URL;
-        howto.target = '_blank';
-        howto.rel = 'noopener';
-        parts.push(howto);
-    }
 
     // B-98 (R3, Andreas): the cards of the set as switches, like a built-in set; "Edit set" changes the cards themselves
     const cards = dmEl('div', 'f');

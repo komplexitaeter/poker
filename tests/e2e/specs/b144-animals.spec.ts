@@ -86,9 +86,9 @@ test('the catalog animals: values, texts, the highest animal is the proposal; MC
   expect(rpc.status(), await rpc.text()).toBe(200);
   const result = (await rpc.json()).result;
   const animals = result.structuredContent.sets.find((s: { id: string }) => s.id === 'animals');
-  expect(animals.howto).toEqual({ url: 'https://komplexitaeter.de/tools', label: 'How the Animals set works (komplexitaeter.de) →' });
+  expect(animals.howto).toEqual({ url: 'https://www.komplexitaeter.de/methode/animal-estimation/', label: 'How the Animals set works (komplexitaeter.de) →' });
   expect(result.content[0].text).toContain('animals: Animals - ');
-  expect(result.content[0].text).toContain('how it works: https://komplexitaeter.de/tools');
+  expect(result.content[0].text).toContain('how it works: https://www.komplexitaeter.de/methode/animal-estimation/');
   expect(result.structuredContent.sets.find((s: { id: string }) => s.id === 'fib-classic').howto).toBeNull();
 });
 

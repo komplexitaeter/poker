@@ -5307,8 +5307,8 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-setbtn:hover { border-color: var(--accent); }
 
 .dm-setbtn:hover .cm { color: var(--accent); }
-/* B-144: the example set "Animals": a calm link to its method page, below the card set (script_deck.js) */
-.dm-howto { align-self: flex-start; margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-s); color: var(--muted); }
+/* B-144: a catalog set with a page that explains it (card_catalog.json howto): a calm line below its cards (script_deck.js) */
+.dm-howto { display: block; align-self: flex-start; margin-top: var(--space-2); text-align: left; font-size: var(--fs-s); color: var(--muted); }
 .dm-howto:hover, .dm-howto:focus-visible { color: var(--accent); }
 
 .dm-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
