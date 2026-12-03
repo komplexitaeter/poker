@@ -32,7 +32,8 @@ const CARD_SYMBOLS = new Set([
  *   text     the value as mono text (digits, ½, ∞, 100, XXS–XXL)
  *   drawing  a mini symbol from the sprite (faces, traffic lights, stars, coffee, ?, !, hand, shrug, status symbols;
  *            F7, Andreas: ? and ! as drawings too)
- * Never a system emoji. A card without a library symbol (a custom text value) is always text. */
+ * Never a system emoji in place of a library symbol. A card without a library symbol (a custom text value, B-144 the
+ * catalog's Animals: emoji as their value, no symbol in card_catalog.json) is always its text. */
 const CARD_SMALL_TEXT = new Set([
     's-0', 's-1', 's-2', 's-3', 's-4', 's-5', 's-6', 's-7', 's-8', 's-9', 's-10', 's-13', 's-20', 's-21', 's-34',
     's-40', 's-55', 's-60', 's-89', 's-100', 's-half', 's-inf',

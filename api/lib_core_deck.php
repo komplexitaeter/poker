@@ -23,6 +23,8 @@ const DECK_GROUP_HINTS = [
         . '5 need to talk, 6 veto).',
     'delegation' => 'Delegation Poker (Management 3.0): which of the 7 delegation levels (Tell, Sell, Consult, Agree, '
         . 'Advise, Inquire, Delegate) fits a decision.',
+    'animals' => 'Animals (B-144): each animal says what to do next with an item - ant 0 just do it, mouse ½, dog 1 our '
+        . 'standard size, horse 3 too big but kept, elephant and whale too big for a sprint (split it / a spike first).',
 ];
 
 /*
@@ -370,6 +372,10 @@ function core_deck_list(mysqli $link, array $actor): array
                 'id' => $variant['id'],
                 'name' => ($variant_name === '' || $variant_name === $name) ? $name : $name . ' (' . $variant_name . ')',
                 'explanation' => DECK_GROUP_HINTS[$group['id']] ?? '',
+                // B-144: a page that explains the set (catalog "howto"), shown with a link
+                'howto' => isset($group['howto']['url'], $group['howto']['label']) && is_string($group['howto']['url'])
+                    && is_string($group['howto']['label'])
+                    ? ['url' => $group['howto']['url'], 'label' => $group['howto']['label']] : null,
                 'cards' => array_values(array_map(fn($key) => $card($by_key[$key]), array_filter($variant['cards'],
                     fn($key) => isset($by_key[$key])))),
             ];

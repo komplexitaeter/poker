@@ -5307,8 +5307,8 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-setbtn:hover { border-color: var(--accent); }
 
 .dm-setbtn:hover .cm { color: var(--accent); }
-/* B-144: the example set "Animals": a calm link to its method page, below the card set (script_deck.js) */
-.dm-howto { align-self: flex-start; margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-s); color: var(--muted); }
+/* B-144: a catalog set with a page that explains it (card_catalog.json howto): a calm line below its cards (script_deck.js) */
+.dm-howto { display: block; align-self: flex-start; margin-top: var(--space-2); text-align: left; font-size: var(--fs-s); color: var(--muted); }
 .dm-howto:hover, .dm-howto:focus-visible { color: var(--accent); }
 
 .dm-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -5371,12 +5371,17 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-back:hover { color: var(--accent); }
 
 .dm-sub { margin: 0 0 6px; font-size: var(--fs-m); color: var(--text); }
+/* B-144 (9 built-in sets): "‹ Deck / Choose a card set" on one line, so the list of sets still fits on a desktop */
+.dm-back + .dm-sub { display: flex; align-items: center; min-height: var(--tap); margin: 0 0 2px; }
+.dm-back + .dm-sub::before { content: "/" / ""; margin-right: 8px; color: var(--muted); font-weight: normal; }
+.dm-back:has(+ .dm-sub) { float: left; margin-right: 8px; }
+.dm-back + .dm-sub + * { clear: both; }
 
 .dm-sub:focus { outline: none; }
 
 .dm-plist { margin: 0; padding: 0; list-style: none; }
 
-.dm-prow { border-bottom: 1px solid var(--line); }
+.dm-prow { border-bottom: 0; }
 
 .dm-prow-b {
     display: grid;
@@ -5385,6 +5390,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
     gap: 10px;
     width: 100%;
     min-height: var(--tap); /* Andreas (compact list): all built-in and own sets fit on a desktop screen */
+    box-shadow: inset 0 -1px 0 var(--line); /* the line between the rows inside the row: no extra pixel per set */
     padding: 1px 8px 1px 4px; /* R3 review: room on the right, the tick / arrow is never cut off */
     border: 0;
     background: none;
@@ -5410,7 +5416,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 
 /* deck menu: "Your sets (n / max)", a row per set with its pen, "+ New set" */
 .cs-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 2px; }
-.cs-sec2 { margin-top: 6px; }
+.cs-sec2 { margin-top: 2px; }
 /* Andreas: "+ New set" as its own dashed row below the own sets, in the accent colour, one line high (--tap) like
  * the rows above it, so the compact list still fits on a desktop screen */
 .cs-new {
@@ -5419,7 +5425,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
     gap: 6px;
     width: 100%;
     min-height: var(--tap);
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     padding: 0 10px 0 4px;
     box-sizing: border-box;
     border: 1px dashed var(--accent);
