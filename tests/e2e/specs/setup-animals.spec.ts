@@ -55,16 +55,18 @@ test('deck menu: a catalog set with a page that explains it ("howto") links to i
   await expect(alice.locator('#deck_change')).toContainText('Animals');
   const howto = alice.locator('#deck_howto');
   await expect(howto).toBeVisible();
-  await expect(howto).toHaveText('How the Animals set works (komplexitaeter.de) →');
+  await expect(howto).toHaveText('How the Animals set works');
   await expect(howto).toHaveAttribute('target', '_blank');
   await expect(howto).toHaveAttribute('href', /^https:\/\//);
-  // its own line below the cards, above the control cards
-  const below = await alice.evaluate(() => {
+  await expect(howto).toHaveAttribute('title', 'Opens komplexitaeter.de');
+  // the last thing in the Deck tab: below the special cards, with a gap
+  const gap = await alice.evaluate(() => {
     const link = document.getElementById('deck_howto')!.getBoundingClientRect();
-    const cards = document.getElementById('deck_cards')!.getBoundingClientRect();
-    return link.top >= cards.bottom - 1;
+    const controls = document.getElementById('deck_controls')!.getBoundingClientRect();
+    return link.top - controls.bottom;
   });
-  expect(below).toBe(true);
+  expect(gap).toBeGreaterThanOrEqual(12);
+  await expect(alice.locator('#deck_menu > :last-child')).toHaveId('deck_howto');
 });
 
 test('a board created with ?setup=animals plays the catalog set "Animals" from the start; its emoji cards render', async ({ browser }) => {

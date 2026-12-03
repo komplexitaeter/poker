@@ -431,12 +431,12 @@ textarea.field {
 /* ---------- Start page ---------- */
 
 #teaminput {
-    margin-top: var(--space-4);
+    margin-top: var(--space-3);
     width: 250px;
 }
 
 #teambtn {
-    margin-top: var(--space-4);
+    margin-top: var(--space-3);
     display: initial;
 }
 
@@ -447,7 +447,7 @@ textarea.field {
         display: flex;
         flex-direction: column;
         align-items: center;
-        margin-top: var(--space-4);
+        margin-top: var(--space-3);
     }
 
     #teaminput,
@@ -4905,7 +4905,7 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
     line-height: 1.25;
 }
 /* depends on the markup order in board.html: h1#join_title, then the (empty) label, then #nameinput */
-.join-title:not(.display_none) + label + #nameinput { margin-top: var(--space-4); }
+.join-title:not(.display_none) + label + #nameinput { margin-top: var(--space-3); }
 
 .privacy_link {
     display: flex;
@@ -5308,8 +5308,14 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 
 .dm-setbtn:hover .cm { color: var(--accent); }
 /* B-144: a catalog set with a page that explains it (card_catalog.json howto): a calm line below its cards (script_deck.js) */
-.dm-howto { display: block; align-self: flex-start; margin-top: var(--space-2); text-align: left; font-size: var(--fs-s); color: var(--muted); }
-.dm-howto:hover, .dm-howto:focus-visible { color: var(--accent); }
+/* the last thing in the Deck tab, with a clear gap above: a book icon, the label in the normal text colour, the
+ * "opens another site" arrow; underlined on hover and focus */
+.dm-howto { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin-top: var(--space-3);
+    font-size: var(--fs-s); color: var(--text); text-decoration: none; }
+.dm-howto .i { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.dm-howto .dm-ext { width: 13px; height: 13px; color: var(--muted); }
+.dm-howto:hover span, .dm-howto:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.dm-howto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
 
 .dm-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
@@ -6814,7 +6820,7 @@ body.api-doc {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-3);
-    margin-top: var(--space-4);
+    margin-top: var(--space-3);
 }
 
 .api-doc-box,
@@ -7065,7 +7071,7 @@ body.api-doc {
 .api-op-errors a code { display: inline-block; border: 1px solid var(--line); color: var(--muted); }
 .api-op-errors a:hover code { border-color: var(--accent); color: var(--accent); }
 
-.api-doc-errors { margin-top: var(--space-4); }
+.api-doc-errors { margin-top: var(--space-3); }
 .api-doc-errors pre.api-code { margin-bottom: var(--space-3); }
 .api-errors tr { scroll-margin-top: var(--space-3); }
 .api-errors tr:target td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -7377,9 +7383,9 @@ body.api-doc {
 
 .wn-lead { margin: var(--space-3) 0 0; font-size: var(--fs-s); color: var(--muted); }
 
-.wn-list[aria-busy="true"]::before { content: "Loading \2026"; display: block; margin-top: var(--space-4); color: var(--muted); font-size: var(--fs-s); }
+.wn-list[aria-busy="true"]::before { content: "Loading \2026"; display: block; margin-top: var(--space-3); color: var(--muted); font-size: var(--fs-s); }
 
-.wn-rel { margin-top: var(--space-4); }
+.wn-rel { margin-top: var(--space-3); }
 .wn-rel-h {
     margin: 0;
     padding-bottom: 6px;
