@@ -108,6 +108,37 @@ function notesAskedBadge() {
     return chip;
 }
 
+/* B-164: optional links of an item (release_notes.json "links": [{label, url}]) below its text: https only, else left
+ * out; a new tab, the label as text, the external icon (#i-external) when the page's sprite has it */
+function notesLinks(links) {
+    const valid = (Array.isArray(links) ? links : []).filter(link => link !== null && typeof link === 'object'
+        && typeof link.url === 'string' && /^https:\/\/[^\s]+$/.test(link.url)
+        && typeof link.label === 'string' && link.label.trim() !== '');
+    if (valid.length === 0) return null;
+    const ul = notesEl('ul', 'wn-links');
+    const icon = document.getElementById('i-external') !== null;
+    valid.forEach(link => {
+        const a = notesEl('a', 'wn-link');
+        a.href = link.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.appendChild(notesEl('span', '', link.label.trim()));
+        if (icon) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'i');
+            svg.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', '#i-external');
+            svg.appendChild(use);
+            a.appendChild(svg);
+        }
+        const li = notesEl('li');
+        li.appendChild(a);
+        ul.appendChild(li);
+    });
+    return ul;
+}
+
 function renderNotes(data) {
     const list = document.getElementById('wn_list');
     list.textContent = '';
@@ -127,6 +158,8 @@ function renderNotes(data) {
             if (item.asked === true) head.appendChild(notesAskedBadge());
             li.appendChild(head);
             li.appendChild(notesEl('p', 'wn-item-x', String(item.text ?? '')));
+            const links = notesLinks(item.links);
+            if (links !== null) li.appendChild(links);
             if (item.where) {
                 const where = notesEl('p', 'wn-where');
                 where.appendChild(notesEl('span', 'wn-where-l', 'Find it in: '));
