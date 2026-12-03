@@ -607,14 +607,72 @@ function migrate_mixed_deck($link, string $t, array $mixed, array $catalog): ?ar
  */
 const EXAMPLE_SET_NAME = 'Animals (Example)';
 const EXAMPLE_SET_STYLE = 'banner';
+/* B-144 (Andreas, 2026-11-18): the animals say what to do next. Elephant and whale are practically infinite: any sum or
+   average with them is useless ("does not fit into a sprint"); the agreement takes the highest value as its proposal.
+   The same cards in the update of unchanged existing sets: block "B-144 animals values" in db_schema_pok_inc.sql. */
 const EXAMPLE_SET_CARDS = array(
-    array('text' => "\u{1F41C}", 'heading' => 'Ant', 'numeric' => 1, 'color' => 'brown'),
-    array('text' => "\u{1F401}", 'heading' => 'Mouse', 'numeric' => 2, 'color' => 'red'),
-    array('text' => "\u{1F415}", 'heading' => 'Dog', 'numeric' => 3, 'color' => 'amber'),
-    array('text' => "\u{1F40E}", 'heading' => 'Horse', 'numeric' => 5, 'color' => 'green'),
-    array('text' => "\u{1F418}", 'heading' => 'Elephant', 'numeric' => 8, 'color' => 'grey'),
-    array('text' => "\u{1F40B}", 'heading' => 'Whale', 'numeric' => 13, 'color' => 'cyan'),
+    array('text' => "\u{1F41C}", 'heading' => 'Ant', 'numeric' => '0.00', 'color' => 'brown',
+          'description' => "Just do it \u{2013} we don't count it."),
+    array('text' => "\u{1F401}", 'heading' => 'Mouse', 'numeric' => '0.50', 'color' => 'red',
+          'description' => "Small \u{2013} half of our usual size."),
+    array('text' => "\u{1F415}", 'heading' => 'Dog', 'numeric' => '1.00', 'color' => 'amber',
+          'description' => "Our standard size \u{2013} this is what we aim for."),
+    array('text' => "\u{1F40E}", 'heading' => 'Horse', 'numeric' => '3.00', 'color' => 'green',
+          'description' => "Too big really, but we keep it \u{2013} no clear way to cut it yet."),
+    array('text' => "\u{1F418}", 'heading' => 'Elephant', 'numeric' => '999998.00', 'color' => 'grey',
+          'description' => "Too big for a sprint \u{2013} we have an idea how to split it."),
+    array('text' => "\u{1F40B}", 'heading' => 'Whale', 'numeric' => '999999.00', 'color' => 'cyan',
+          'description' => "Far too big \u{2013} we need a spike or mockup first to find a smaller start."),
 );
+
+/* the example set's cards as insert_custom_set() takes them */
+function example_set_cards(): array
+{
+    $cards = array();
+    foreach (EXAMPLE_SET_CARDS as $card)
+        $cards[] = array('key' => null, 'symbol' => null, 'text' => $card['text'], 'heading' => $card['heading'],
+                         'description' => $card['description'], 'numeric' => $card['numeric'], 'color' => $card['color']);
+    return $cards;
+}
+
+/*
+ * B-144 step 3: setups of a new team, by name - the one place for them. animals: the example set at once (not lazily
+ * in getDao()) and active as the team's deck. Used by api/addteam.php (setup=<name>) and the old tool link
+ * index.php?tool=...&preset=Animals. Unknown names: null (a normal team).
+ */
+const TEAM_SETUPS = array('animals' => array('example_set' => true, 'activate' => true));
+
+function team_setup_name(?string $name): ?string
+{
+    $name = strtolower(trim((string)$name));
+    return isset(TEAM_SETUPS[$name]) ? $name : null;
+}
+
+/* applies setup $setup (team_setup_name()) to the new team $t in its own transaction under the team row lock */
+function apply_team_setup($link, string $t, string $setup, array $catalog): void
+{
+    $conf = TEAM_SETUPS[$setup] ?? null;
+    if ($conf === null || $catalog['default_deck'] === null) return;
+    db_transaction($link, function () use ($link, $t, $conf, $catalog): void {
+        $team = lock_team_deck($link, $t, $catalog);
+        if ($team === null) return;
+        if (!empty($conf['example_set'])) {
+            $sql = $link->prepare("select example_set_given from pok_teams_tbl where id = ?");
+            $sql->bind_param('s', $t);
+            $sql->execute();
+            if ((int)$sql->get_result()->fetch_row()[0] !== 0) return;
+            $set_id = insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
+            $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
+            $sql->bind_param('s', $t);
+            $sql->execute();
+            if (!empty($conf['activate'])) {
+                $deck = resolve_deck(custom_deck_id($set_id), null, implode(',', $team['deck']['controls']),
+                                     (int)$team['deck_rev'], $catalog, load_custom_sets($link, $t, $catalog));
+                store_team_deck($link, $t, $deck, $catalog, true);
+            }
+        }
+    });
+}
 
 /*
  * B-116: gives the team the example set once, lazily from getDao() (also new teams, on their first load). Runs in its
@@ -637,13 +695,8 @@ function give_example_set($link, string $t, array $catalog): ?array
         if (is_array($row) && (int)$row['example_set_given'] === 0) {
             if ($row['deck_id'] === null)
                 $migrated = migrate_team_deck_locked($link, $t, $row['cardset_flags'], $catalog, true);
-            if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max()) {
-                $cards = array();
-                foreach (EXAMPLE_SET_CARDS as $card)
-                    $cards[] = array('key' => null, 'symbol' => null, 'text' => $card['text'], 'heading' => $card['heading'],
-                                     'description' => null, 'numeric' => (string)$card['numeric'], 'color' => $card['color']);
-                insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, $cards);
-            }
+            if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max())
+                insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();

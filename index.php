@@ -20,7 +20,9 @@ if (validate_team($t, $link)) {
 }
 else {
     if (strlen($tool) > 0) {
-        $t = add_team($link, $team, $text, $preset);
+        // B-144 step 3: preset=Animals (any case) is the setup "animals" (TEAM_SETUPS); other presets as before
+        $setup = team_setup_name($preset);
+        $t = $setup !== null ? add_team($link, $team, $text, null, null, $setup) : add_team($link, $team, $text, $preset);
         $t = urlencode($t);
         $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
         $host  = $_SERVER['HTTP_HOST'];
