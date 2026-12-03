@@ -1530,11 +1530,11 @@ create temporary table b144_expected (
 ) engine=memory;
 insert into b144_expected values
   (0, convert(unhex('F09F909C') using utf8mb4), 'Ant',      'brown', 1,  0,      'Just do it – we don''t count it.'),
-  (1, convert(unhex('F09F9081') using utf8mb4), 'Mouse',    'red',   2,  0.5,    'Small – half of our usual size.'),
+  (1, convert(unhex('F09F9081') using utf8mb4), 'Mouse',    'red',   2,  0.5,    'Small – half of our standard size.'),
   (2, convert(unhex('F09F9095') using utf8mb4), 'Dog',      'amber', 3,  1,      'Our standard size – this is what we aim for.'),
-  (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we keep it – no clear way to cut it yet.'),
+  (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we leave it – we don''t know yet how to make it smaller.'),
   (4, convert(unhex('F09F9098') using utf8mb4), 'Elephant', 'grey',  8,  999998, 'Too big for a sprint – we have an idea how to split it.'),
-  (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – we need a spike or mockup first to find a smaller start.');
+  (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
 
 /* (0) the marker of the example set */
 select column_name, column_type from information_schema.columns

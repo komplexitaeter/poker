@@ -622,15 +622,15 @@ const EXAMPLE_SET_CARDS = array(
     array('text' => "\u{1F41C}", 'heading' => 'Ant', 'numeric' => '0.00', 'color' => 'brown',
           'description' => "Just do it \u{2013} we don't count it."),
     array('text' => "\u{1F401}", 'heading' => 'Mouse', 'numeric' => '0.50', 'color' => 'red',
-          'description' => "Small \u{2013} half of our usual size."),
+          'description' => "Small \u{2013} half of our standard size."),
     array('text' => "\u{1F415}", 'heading' => 'Dog', 'numeric' => '1.00', 'color' => 'amber',
           'description' => "Our standard size \u{2013} this is what we aim for."),
     array('text' => "\u{1F40E}", 'heading' => 'Horse', 'numeric' => '3.00', 'color' => 'green',
-          'description' => "Too big really, but we keep it \u{2013} no clear way to cut it yet."),
+          'description' => "Too big really, but we leave it \u{2013} we don't know yet how to make it smaller."),
     array('text' => "\u{1F418}", 'heading' => 'Elephant', 'numeric' => '999998.00', 'color' => 'grey',
           'description' => "Too big for a sprint \u{2013} we have an idea how to split it."),
     array('text' => "\u{1F40B}", 'heading' => 'Whale', 'numeric' => '999999.00', 'color' => 'cyan',
-          'description' => "Far too big \u{2013} we need a spike or mockup first to find a smaller start."),
+          'description' => "Far too big \u{2013} first we need work (spike, mockup, prototype) to find a smaller start."),
 );
 
 /* B-144: marks set $set_id of team $t as the example set (pok_custom_sets_tbl.example); missing column: nothing (name fallback) */
