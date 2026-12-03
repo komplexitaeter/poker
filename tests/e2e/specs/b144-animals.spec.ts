@@ -89,7 +89,7 @@ test('the catalog animals: values, texts, the highest animal is the proposal; MC
   expect(animals.howto).toEqual({ url: 'https://www.komplexitaeter.de/methode/animal-estimation/', label: 'How the Animals set works' });
   expect(result.content[0].text).toContain('animals: Animals - ');
   expect(result.content[0].text).toContain('how it works: https://www.komplexitaeter.de/methode/animal-estimation/');
-  expect(result.structuredContent.sets.find((s: { id: string }) => s.id === 'fib-classic').howto).toBeNull();
+  expect(result.structuredContent.sets.find((s: { id: string }) => s.id === 'tshirt').howto).toBeNull(); // no article (yet)
 });
 
 test('update block: unchanged old example sets get the new values (keys stay), changed sets are never touched', async ({ request }) => {

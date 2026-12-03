@@ -20,6 +20,7 @@
       "id": "fib",
       "name": "Fibonacci",
       "style": "plain",
+      "howto": {"url": "https://www.komplexitaeter.de/methode/refinement-mit-estimation-poker/", "label": "How estimation poker works"},
       "cards": [
         {"card_key": "zero001", "value": "0", "symbol": "s-0", "color": "v0", "numeric_value": 0, "sort_order": 100, "legacy_index": 0},
         {"card_key": "1pnt501", "value": "½", "symbol": "s-half", "color": "vh", "numeric_value": 0.5, "sort_order": 200, "legacy_index": 1},
@@ -141,6 +142,7 @@
       "id": "judge",
       "name": "Consent decision",
       "style": "inverted",
+      "howto": {"url": "https://www.komplexitaeter.de/methode/konsent-entscheidung-mit-judge/", "label": "How the Consent decision set works"},
       "cards": [
         {"card_key": "jdg0", "value": "0", "symbol": "s-0", "color": "j0", "numeric_value": 0, "sort_order": 100, "heading": "step aside", "description": "The others know this better. I'll go with their decision.", "legacy_index": 0},
         {"card_key": "jdg1", "value": "1", "symbol": "s-1", "color": "j1", "numeric_value": 1, "sort_order": 300, "heading": "full support", "description": "I love it. Works perfectly for me!", "legacy_index": 2},
@@ -158,6 +160,7 @@
       "id": "delegation",
       "name": "Delegation Poker",
       "style": "banner",
+      "howto": {"url": "https://www.komplexitaeter.de/methode/delegation-poker/", "label": "How the Delegation Poker set works"},
       "cards": [
         {"card_key": "dlg1", "value": "1", "symbol": "s-1", "color": "g1", "numeric_value": 1, "sort_order": 300, "heading": "Tell", "description": "I will tell them.", "legacy_index": 2},
         {"card_key": "dlg2", "value": "2", "symbol": "s-2", "color": "g2", "numeric_value": 2, "sort_order": 400, "heading": "Sell", "description": "I will try and sell it to them.", "legacy_index": 3},
