@@ -467,6 +467,7 @@ textarea.field {
 
     /* R3 review V10: the message for an empty name right below the field, above the button */
     #team_err { order: 1; margin: 0 0 var(--space-4); }
+    #setup_note { order: 1; margin: calc(-1 * var(--space-2)) 0 var(--space-4); } /* B-144: below the field */
     #teaminput[aria-invalid="true"] { margin-bottom: var(--space-2); }
 }
 
@@ -515,6 +516,15 @@ textarea.field {
     font-size: var(--fs-s);
 }
 .team-err[hidden] { display: none; }
+
+/* B-144: a start link with ?setup=… - a calm line below the form what the new board brings (script_team.js) */
+.setup-note {
+    margin: var(--space-2) auto 0;
+    padding: 0 var(--space-3);
+    color: var(--muted);
+    font-size: var(--fs-s);
+}
+.setup-note[hidden] { display: none; }
 
 /* R3 start page: how it works - three equal steps in a row: a picture in the card style (pencil and chain link from
  * init.html's sprite, one real deck card for the vote), all in the same box and of about the same weight, a word
@@ -5297,6 +5307,9 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-setbtn:hover { border-color: var(--accent); }
 
 .dm-setbtn:hover .cm { color: var(--accent); }
+/* B-144: the example set "Animals": a calm link to its method page, below the card set (script_deck.js) */
+.dm-howto { align-self: flex-start; margin-top: calc(-1 * var(--space-1)); font-size: var(--fs-s); color: var(--muted); }
+.dm-howto:hover, .dm-howto:focus-visible { color: var(--accent); }
 
 .dm-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 

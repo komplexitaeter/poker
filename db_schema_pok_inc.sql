@@ -1508,3 +1508,110 @@ deallocate prepare b169m_stmt;
 select column_name, column_type from information_schema.columns
  where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'estimated_by';
 /* end B-169 magic marker */
+
+/* B-144 animals values (step 4): the example set "Animals (Example)" (B-116) as shipped before B-144 gets the new values
+   and descriptions of api/lib_custom.php EXAMPLE_SET_CARDS (ant 0, mouse 0.5, dog 1, horse 3, elephant 999998, whale
+   999999). ONLY sets that are still exactly as shipped: name, not deleted, exactly these 6 card rows (no replaced or
+   removed versions), per position the same emoji, heading, colour, value 1/2/3/5/8/13, no symbol, no description.
+   A changed set is never touched. Values and descriptions change in place, the card keys stay (the animal is the card):
+   cards on the table, running rounds, results at the items and the round history keep their cards; a revealed round
+   just computes its average with the new values. Teams with the set as deck get deck_rev + 1, the set rev + 1, so
+   boards take the new values with their next load. Idempotent: an updated set no longer has the old values.
+   Part (0) adds pok_custom_sets_tbl.example (B-144 step 2: the board marks the example set, also when renamed; additive,
+   instant) and marks the existing example sets: by name, or a renamed set whose six cards are still the six animals in
+   their order. Without the column the code knows the example set by its name only.
+   Part (a) only reads (analysis, run it before and after); part (b) writes. Low traffic preferred (evening).
+   Run only this block: sed -n '/^\/\* B-144 animals values/,/^\/\* end B-144 animals values/p' db_schema_pok_inc.sql */
+set names utf8mb4;
+drop temporary table if exists b144_expected;
+create temporary table b144_expected (
+  pos tinyint unsigned primary key, txt varchar(48) character set utf8mb4 collate utf8mb4_bin, heading varchar(16),
+  color varchar(16), old_num decimal(10,2), new_num decimal(10,2), descr varchar(160)
+) engine=memory;
+insert into b144_expected values
+  (0, convert(unhex('F09F909C') using utf8mb4), 'Ant',      'brown', 1,  0,      'Just do it – we don''t count it.'),
+  (1, convert(unhex('F09F9081') using utf8mb4), 'Mouse',    'red',   2,  0.5,    'Small – half of our standard size.'),
+  (2, convert(unhex('F09F9095') using utf8mb4), 'Dog',      'amber', 3,  1,      'Our standard size – this is what we aim for.'),
+  (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we leave it – we don''t know yet how to make it smaller.'),
+  (4, convert(unhex('F09F9098') using utf8mb4), 'Elephant', 'grey',  8,  999998, 'Too big for a sprint – we have an idea how to split it.'),
+  (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
+
+/* (0) the marker of the example set */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example';
+set session lock_wait_timeout = 5;
+set @b144_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example') = 0,
+  'alter table pok_custom_sets_tbl
+     add column example tinyint not null default 0 comment ''B-144: 1 = the example set Animals (B-116)'',
+     algorithm = instant',
+  'select ''already done'' as b144_example');
+prepare b144_stmt from @b144_sql;
+execute b144_stmt;
+deallocate prepare b144_stmt;
+update pok_custom_sets_tbl s
+   set s.example = 1
+ where s.example = 0 and s.deleted = 0
+   and (s.name = 'Animals (Example)'
+        or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+             where c.set_id = s.id and c.active = 1 and binary c.value_text = binary e.txt) = 6);
+select count(1) as b144_example_sets from pok_custom_sets_tbl where example = 1;
+
+/* the example sets still exactly as shipped (old values) */
+drop temporary table if exists b144_unchanged;
+create temporary table b144_unchanged (set_id int unsigned primary key) engine=memory;
+insert into b144_unchanged (set_id)
+select s.id
+  from pok_custom_sets_tbl s
+ where s.name = 'Animals (Example)' and s.deleted = 0
+   and (select count(1) from pok_custom_cards_tbl c where c.set_id = s.id) = 6
+   and (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+         where c.set_id = s.id and c.active = 1 and c.symbol_id is null and c.description is null
+           and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+           and c.numeric_value = e.old_num) = 6;
+
+/* (a) analysis: example sets by state, and how many teams use them as their deck */
+select case when s.deleted = 1 then 'deleted'
+            when u.set_id is not null then 'unchanged (old values)'
+            when (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+                   where c.set_id = s.id and c.active = 1 and c.numeric_value = e.new_num
+                     and binary c.heading = binary e.heading) = 6 then 'new values'
+            else 'changed' end as state,
+       count(1) as sets,
+       sum(t.id is not null) as active_as_deck
+  from pok_custom_sets_tbl s
+  left join b144_unchanged u on u.set_id = s.id
+  left join pok_teams_tbl t on t.deck_id = concat('c-', s.id)
+ where s.name = 'Animals (Example)'
+ group by state order by state;
+
+/* (b) the update of the unchanged sets */
+set session lock_wait_timeout = 5;
+start transaction;
+/* Sina: like the editor, first the rows of the owning teams (team row first, then sets and cards), then the selection
+   once more under these locks: a set edited since the selection above drops out and is not touched at all */
+select count(1) as b144_teams_locked from (
+  select t.id from pok_teams_tbl t join pok_custom_sets_tbl s on s.team_id = t.id join b144_unchanged u on u.set_id = s.id
+     for update) x;
+delete u from b144_unchanged u
+ where (select count(1) from pok_custom_cards_tbl c where c.set_id = u.set_id) <> 6
+    or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+         where c.set_id = u.set_id and c.active = 1 and c.symbol_id is null and c.description is null
+           and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+           and c.numeric_value = e.old_num) <> 6
+    or (select count(1) from pok_custom_sets_tbl s
+         where s.id = u.set_id and s.deleted = 0 and s.name = 'Animals (Example)') <> 1;
+update pok_teams_tbl t join b144_unchanged u on t.deck_id = concat('c-', u.set_id)
+   set t.deck_rev = t.deck_rev + 1;
+update pok_custom_sets_tbl s join b144_unchanged u on u.set_id = s.id
+   set s.rev = s.rev + 1;
+/* Sina: and the conditions of "unchanged" once more in the update itself */
+update pok_custom_cards_tbl c join b144_unchanged u on u.set_id = c.set_id join b144_expected e on e.pos = c.position
+   set c.numeric_value = e.new_num, c.description = e.descr
+ where c.active = 1 and c.symbol_id is null and c.description is null and c.numeric_value = e.old_num
+   and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color;
+select count(1) as b144_sets_updated from b144_unchanged;
+commit;
+drop temporary table if exists b144_unchanged;
+drop temporary table if exists b144_expected;
+/* end B-144 animals values */

@@ -1878,7 +1878,7 @@ function get_roadmap_items($link, string $user_id, ?int $item_id = null): array 
  * B-151, from $variant_id (a variant id of card_catalog.json, e.g. 'tshirt', checked by the caller; MCP create_team), else
  * the default deck; the control cards are the catalog defaults in every case. Returns the team id ('' on failure).
  */
-function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null): string
+function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null): string
 {
     $id_val = '';
     $preset_index = 0;
@@ -1955,6 +1955,9 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
 
     if ($sql->execute()) {
         $id_val = $id;
+        // B-144 step 3: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: example set active at once
+        $setup = team_setup_name($setup);
+        if ($setup !== null) apply_team_setup($link, $id, $setup, $catalog);
     }
 
     return $id_val;
