@@ -251,7 +251,7 @@ function deckCustomMainView(deck, set) {
     parts.push(change);
     // B-144: the example set "Animals" is a method of its own - a calm link to the page that explains it
     if (isExampleSet(set)) {
-        const howto = dmEl('a', 'dm-howto', 'How it works \u2192');
+        const howto = dmEl('a', 'dm-howto', 'How the Animals set works (komplexitaeter.de) \u2192');
         howto.id = 'deck_howto';
         howto.href = ANIMALS_METHOD_URL;
         howto.target = '_blank';

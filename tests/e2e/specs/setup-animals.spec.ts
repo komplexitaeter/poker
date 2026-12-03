@@ -19,7 +19,7 @@ test('start page: a known setup shows its line and goes to "Create board"; none 
 
   await page.goto('/?setup=animals');
   await expect(page.locator('#setup_note')).toBeVisible();
-  await expect(page.locator('#setup_note')).toHaveText('Board with the Animals card set');
+  await expect(page.locator('#setup_note')).toHaveText('Your new board will use the Animals card set.');
   await page.locator('#teaminput').fill('Zoo');
   const created = page.waitForRequest(r => r.url().includes('/api/addteam.php'));
   await page.locator('#teambtn').click();
@@ -55,7 +55,7 @@ test('deck menu: the example set "Animals" in use links to its method page; othe
   await expect(alice.locator('#deck_change')).toContainText('Animals (Example)');
   const howto = alice.locator('#deck_howto');
   await expect(howto).toBeVisible();
-  await expect(howto).toHaveText('How it works →');
+  await expect(howto).toHaveText('How the Animals set works (komplexitaeter.de) →');
   await expect(howto).toHaveAttribute('target', '_blank');
   await expect(howto).toHaveAttribute('href', /^https:\/\//);
 });

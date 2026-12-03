@@ -12,7 +12,7 @@ function showTeamError(show) {
  * setup=…). Only known setups: a line under the field says what the board brings; an unknown one is ignored. Read
  * from the URL each time, never stored: later boards start plain. */
 const TEAM_SETUPS = {
-    animals: 'Board with the Animals card set',
+    animals: 'Your new board will use the Animals card set.',
 };
 
 function teamSetup() {
