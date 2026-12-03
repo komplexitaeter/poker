@@ -232,12 +232,12 @@ test('"+ New set" from a built-in set: the choice, Esc cancels, Fibonacci fills 
   // the choice in the overlay: from scratch or a built-in set (a row per group); Esc cancels, nothing is stored
   await alice.locator('#deck_new_set').click();
   await expect(editor(alice)).toBeVisible();
-  await expect(alice.locator('#cs_from [data-group]')).toHaveCount(8);
+  await expect(alice.locator('#cs_from [data-group]')).toHaveCount(9); // B-144: with Animals
   await expect(alice.locator('#cs_from [data-group="fib"]')).toContainText('Fibonacci');
   // Andreas (compact list): one line per row, no line below the names, "Start from scratch" first
   await expect(alice.locator('#cs_body small')).toHaveCount(0);
   await expect(alice.locator('#cs_body .dm-prow-b').first()).toHaveAttribute('id', 'cs_scratch');
-  await expect(alice.locator('#cs_from [data-group] .dm-fan')).toHaveCount(8);
+  await expect(alice.locator('#cs_from [data-group] .dm-fan')).toHaveCount(9);
   await expect(alice.locator('#cs_save')).toHaveCount(0);
   await alice.keyboard.press('Escape');
   await expect(editor(alice)).toBeHidden();
@@ -913,15 +913,16 @@ test('own set in play: single cards are switched off and on, at least two stay',
   await expect(tableCard(alice, 'Bob')).toHaveAttribute('data-card', 'prgrss1');
 });
 
-/* B-116: a new team finds the example set under "Your sets", not in use */
-test('a new team has the example set "Animals (Example)" in its sets, Fibonacci stays in use', async ({ browser }) => {
+/* B-144: a new team has no example set any more (B-116 only for teams created before); the animals are the built-in
+   set "Animals", Fibonacci stays in use */
+test('a new team has no example set; "Animals" is a built-in set, Fibonacci stays in use', async ({ browser }) => {
   const { alice } = await teamWithTwoPlayers(browser, 'Own Sets Example');
   await alice.locator('#cset_btn').click();
   await expect(alice.locator('#deck_change')).toContainText('Fibonacci');
   await alice.locator('#deck_change').click();
-  await expect(alice.locator('#deck_own_title')).toHaveText('Your sets 1 / 5');
-  await expect(alice.locator('#deck_own_sets li')).toHaveCount(1);
-  await expect(alice.locator('#deck_own_sets li')).toContainText('Animals (Example)');
+  await expect(alice.locator('#deck_own_sets li')).toHaveCount(0);
+  await expect(alice.locator('#deck_menu')).toContainText('Animals');
+  await expect(alice.locator('#deck_menu')).not.toContainText('Animals (Example)');
 });
 
 /* R3 fix: a description added to a card of the set in play (same card key, new model) shows in the carousel's hint

@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { asUser } from './helpers';
 
 /**
- * B-144: the animals (example set "Animals (Example)") with the values of the method, the setup "animals" for new
- * teams (api/addteam.php setup=animals, index.php?tool=...&preset=Animals) and the update of unchanged existing sets
- * (block "B-144 animals values" in db_schema_pok_inc.sql).
+ * B-144: the animals as the catalog set "Animals" (card_catalog.json) with the values of the method, the setup
+ * "animals" for new teams (api/addteam.php setup=animals, index.php?tool=...&preset=Animals: the catalog deck), no
+ * example set for new teams, and the update of unchanged existing example sets (block "B-144 animals values").
  */
 
 const REPO = join(__dirname, '..', '..', '..');
@@ -16,8 +16,6 @@ function sql(statement: string): string {
   return execFileSync('mysql', [...DB_ARGS, '--default-character-set=utf8mb4', '-N', '-B', '-r', '-e', statement],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
-
-const NEW_VALUES = [0, 0.5, 1, 3, 999998, 999999];
 
 async function newMember(request: APIRequestContext, t: string, name: string) {
   const uid = (await (await request.post('/api/uid.php')).json()).id as string;
@@ -29,31 +27,22 @@ async function dao(request: APIRequestContext, t: string, uid: string) {
   return (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
 }
 
-test('addteam.php setup=animals: the example set at once, active as the deck; unknown setups make a normal team', async ({ request }) => {
+test('addteam.php setup=animals: the catalog set "Animals" is the deck; no example set; unknown setups: normal team', async ({ request }) => {
   const created = await request.post('/api/addteam.php?t=Zoo&setup=Animals');
   const t = (await created.json()).id as string;
   expect(t).toMatch(/^[a-z0-9-]+$/);
-  // before any load: the set exists already and is the deck
-  expect(sql(`select concat(example_set_given, ':', deck_id = concat('c-', (select id from pok_custom_sets_tbl
-                where team_id = '${t}' and name = 'Animals (Example)'))) from pok_teams_tbl where id = '${t}'`)).toBe('1:1');
+  expect(sql(`select concat(deck_id, ':', example_set_given, ':', needs_setup) from pok_teams_tbl where id = '${t}'`))
+    .toBe('animals:1:0');
   const uid = await newMember(request, t, 'Anna');
   const d = await dao(request, t, uid);
-  expect(d.custom_sets).toHaveLength(1); // not a second one lazily
-  expect(d.custom_sets[0].example).toBe(true);
-  expect(d.deck.id).toBe(d.custom_sets[0].deck_id);
-  expect(d.needs_setup).toBeFalsy();
-  expect(d.custom_sets[0].cards.map((c: { numeric_value: number }) => c.numeric_value)).toEqual(NEW_VALUES);
-  expect(d.deck.cards).toEqual(d.custom_sets[0].cards.map((c: { card_key: string }) => c.card_key));
+  expect(d.custom_sets).toEqual([]);
+  expect(d.deck).toMatchObject({ id: 'animals', cards: ['ant0001', 'mouse01', 'dog0001', 'horse01', 'eleph01', 'whale01'] });
 
   const plain = (await (await request.post('/api/addteam.php?t=Zoo&setup=unicorns')).json()).id as string;
   const other = await newMember(request, plain, 'Ben');
   const pd = await dao(request, plain, other);
   expect(pd.deck.id).toBe('fib-classic');
-  expect(pd.custom_sets).toHaveLength(1); // the example set lazily, as before, not in use
-  expect(pd.custom_sets[0].example).toBe(true);
-  // renamed it stays the example set; a copy or an own set is none
-  sql(`update pok_custom_sets_tbl set name = 'Our animals' where team_id = '${plain}'`);
-  expect((await dao(request, plain, other)).custom_sets[0]).toMatchObject({ name: 'Our animals', example: true });
+  expect(pd.custom_sets).toEqual([]); // B-144: new teams get no example set
 });
 
 test('old tool link: index.php?tool=...&preset=Animals makes the same setup; other presets as before', async ({ request }) => {
@@ -64,7 +53,7 @@ test('old tool link: index.php?tool=...&preset=Animals makes the same setup; oth
     const t = new URL(res.headers()['location']).searchParams.get('t') as string;
     const uid = await newMember(request, t, 'Cleo');
     const d = await dao(request, t, uid);
-    expect(d.deck.id).toBe(d.custom_sets[0].deck_id);
+    expect(d.deck.id).toBe('animals');
     expect(d.topic).toBe('Note');
   }
   const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'poker', team: 'Plain', preset: 'xyz' })}`,
@@ -73,24 +62,44 @@ test('old tool link: index.php?tool=...&preset=Animals makes the same setup; oth
   expect(sql(`select deck_id from pok_teams_tbl where id = '${t}'`)).toBe('fib-classic');
 });
 
-test('the highest animal is the proposal: dog and elephant suggest the elephant', async ({ request }) => {
+test('the catalog animals: values, texts, the highest animal is the proposal; MCP card_sets shows the how-to link', async ({ request }) => {
   const t = (await (await request.post('/api/addteam.php?t=Herd&setup=animals')).json()).id as string;
   const a = await newMember(request, t, 'Anna');
   const b = await newMember(request, t, 'Ben');
-  const cards = (await dao(request, t, a)).custom_sets[0].cards as { card_key: string; heading: string }[];
-  const key = (name: string) => cards.find(c => c.heading === name)!.card_key;
-  expect((await request.post(`/api/setc.php?t=${t}&cardkey=${key('Dog')}`, asUser(a))).ok()).toBeTruthy();
-  expect((await request.post(`/api/setc.php?t=${t}&cardkey=${key('Elephant')}`, asUser(b))).ok()).toBeTruthy();
-  const board = await (await request.get('/api/v1/board', { headers: { 'X-Poker-User': a, 'X-Poker-Team': t } })).json();
+  const headers = { 'X-Poker-User': a, 'X-Poker-Team': t };
+  let board = await (await request.get('/api/v1/board', { headers })).json();
+  expect(board.deck.name).toBe('Animals');
+  expect(board.deck.cards.map((c: { value: string; heading: string; numeric_value: number; symbol: string | null }) =>
+    [c.value, c.heading, c.numeric_value, c.symbol])).toEqual([
+    ['🐜', 'Ant', 0, null], ['🐁', 'Mouse', 0.5, null], ['🐕', 'Dog', 1, null], ['🐎', 'Horse', 3, null],
+    ['🐘', 'Elephant', 999998, null], ['🐋', 'Whale', 999999, null]]);
+  expect(board.deck.cards[5].description).toBe('Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
+  expect((await request.post(`/api/setc.php?t=${t}&cardkey=dog0001`, asUser(a))).ok()).toBeTruthy();
+  expect((await request.post(`/api/setc.php?t=${t}&cardkey=eleph01`, asUser(b))).ok()).toBeTruthy();
+  board = await (await request.get('/api/v1/board', { headers })).json();
   expect(board.round.state).toBe('revealed');
   expect(board.round.result.suggestion).toBe('🐘');
+
+  const rpc = await request.post('/mcp', { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/call',
+            params: { name: 'card_sets', arguments: { action: 'list', team_id: t, uid: a } } } });
+  expect(rpc.status(), await rpc.text()).toBe(200);
+  const result = (await rpc.json()).result;
+  const animals = result.structuredContent.sets.find((s: { id: string }) => s.id === 'animals');
+  expect(animals.howto).toEqual({ url: 'https://komplexitaeter.de/tools', label: 'How the Animals set works (komplexitaeter.de) →' });
+  expect(result.content[0].text).toContain('animals: Animals - ');
+  expect(result.content[0].text).toContain('how it works: https://komplexitaeter.de/tools');
+  expect(result.structuredContent.sets.find((s: { id: string }) => s.id === 'fib-classic').howto).toBeNull();
 });
 
 test('update block: unchanged old example sets get the new values (keys stay), changed sets are never touched', async ({ request }) => {
-  const old = (await (await request.post('/api/addteam.php?t=Old&setup=animals')).json()).id as string;
-  const changed = (await (await request.post('/api/addteam.php?t=Changed&setup=animals')).json()).id as string;
+  // example sets of teams created before B-144's catalog set (example_set_given 0: the set on the first load)
+  const old = (await (await request.post('/api/addteam.php?t=Old')).json()).id as string;
+  const changed = (await (await request.post('/api/addteam.php?t=Changed')).json()).id as string;
   for (const t of [old, changed]) {
     expect(t).toMatch(/^[a-z0-9-]+$/); // safe for the SQL below
+    sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
+    expect((await dao(request, t, await newMember(request, t, 'Dora'))).custom_sets).toHaveLength(1);
     // as shipped before B-144: values 1, 2, 3, 5, 8, 13, no descriptions
     sql(`update pok_custom_cards_tbl c join pok_custom_sets_tbl s on s.id = c.set_id
             set c.numeric_value = elt(c.position + 1, 1, 2, 3, 5, 8, 13), c.description = null
@@ -98,6 +107,9 @@ test('update block: unchanged old example sets get the new values (keys stay), c
   }
   sql(`update pok_custom_cards_tbl c join pok_custom_sets_tbl s on s.id = c.set_id
           set c.heading = 'Doggy' where s.team_id = '${changed}' and c.position = 2`);
+  // the old one is the team's deck: it gets deck_rev + 1 with the update
+  sql(`update pok_teams_tbl t join pok_custom_sets_tbl s on s.team_id = t.id
+          set t.deck_id = concat('c-', s.id), t.deck_cards = null where t.id = '${old}'`);
   const keys = (t: string) => sql(`select group_concat(c.card_key order by c.position) from pok_custom_cards_tbl c
                                      join pok_custom_sets_tbl s on s.id = c.set_id where s.team_id = '${t}'`);
   const values = (t: string) => sql(`select group_concat(c.numeric_value order by c.position) from pok_custom_cards_tbl c

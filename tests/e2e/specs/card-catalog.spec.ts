@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 type Card = {
-  card_key: string; value: string; symbol: string; color: string; numeric_value: number | null;
+  card_key: string; value: string; symbol?: string; color: string; numeric_value: number | null;
   sort_order: number; heading?: string; description?: string; legacy_index?: number;
 };
 type Group = { id: string; name: string; style: string; cards: Card[]; variants: { id: string; cards: string[] }[] };
@@ -42,8 +42,11 @@ test('every card has a unique short key, a known symbol and colour and valid tex
     expect(keys.has(card.card_key), `${where} is unique`).toBe(false);
     keys.add(card.card_key);
     expect(typeof card.value === 'string' && card.value !== '', where).toBe(true);
-    expect(spriteIds.has(card.symbol), `${where}: symbol ${card.symbol} in src/cards.svg`).toBe(true);
-    expect(symbols.has(card.symbol), `${where}: symbol ${card.symbol} in CARD_SYMBOLS`).toBe(true);
+    // B-144: a card without symbol (Animals) is drawn as its value text (cards.js cardLook(): no symbol for an emoji)
+    if (card.symbol !== undefined) {
+      expect(spriteIds.has(card.symbol), `${where}: symbol ${card.symbol} in src/cards.svg`).toBe(true);
+      expect(symbols.has(card.symbol), `${where}: symbol ${card.symbol} in CARD_SYMBOLS`).toBe(true);
+    }
     expect(colorTokens.has(card.color), `${where}: colour ${card.color} in style/cards.css`).toBe(true);
     expect(colors.has(card.color), `${where}: colour ${card.color} in CARD_COLORS`).toBe(true);
     expect(card.numeric_value === null || typeof card.numeric_value === 'number', where).toBe(true);
@@ -76,7 +79,7 @@ test('groups have a style, variants use their own cards, one symbol at most once
     expect(catalog.styles).toContain(group.style);
     expect(styles.has(group.style), `${group.id}: style in CARD_STYLES`).toBe(true);
     const own = new Set(group.cards.map(c => c.card_key));
-    const groupSymbols = group.cards.map(c => c.symbol);
+    const groupSymbols = group.cards.map(c => c.symbol).filter(s => s !== undefined);
     expect(new Set(groupSymbols).size, `${group.id}: symbols unique`).toBe(groupSymbols.length);
     expect(group.variants.length).toBeGreaterThan(0);
     for (const variant of group.variants) {
@@ -143,4 +146,16 @@ test('Emotions: variants Short (the six known faces) and Full (all twelve) (B-10
   expect(orders).toEqual([...orders].sort((a, b) => a - b));
   const stars = catalog.groups.find(g => g.id === 'stars') as Group;
   expect(Math.max(...orders)).toBeLessThan(Math.min(...stars.cards.map(c => c.sort_order)));
+});
+
+test('Animals (B-144): emoji as text faces with headings, descriptions and the values of the method, a how-to link', () => {
+  const group = catalog.groups.find(g => g.id === 'animals') as Group & { howto?: { url: string; label: string } };
+  expect(group).toMatchObject({ name: 'Animals', style: 'banner' });
+  expect(group.howto).toEqual({ url: expect.stringMatching(/^https:\/\//), label: 'How the Animals set works (komplexitaeter.de) →' });
+  expect(group.cards.map(c => [c.value, c.heading, c.numeric_value, c.color, c.symbol])).toEqual([
+    ['🐜', 'Ant', 0, 'brown', undefined], ['🐁', 'Mouse', 0.5, 'red', undefined], ['🐕', 'Dog', 1, 'amber', undefined],
+    ['🐎', 'Horse', 3, 'green', undefined], ['🐘', 'Elephant', 999998, 'grey', undefined],
+    ['🐋', 'Whale', 999999, 'cyan', undefined]]);
+  for (const card of group.cards) expect(card.description, card.card_key).toBeTruthy();
+  expect(group.variants.map(v => v.id)).toEqual(['animals']);
 });

@@ -694,7 +694,12 @@ test('B-116: the example set once per team (parallel loads, deleted stays delete
     sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
   };
 
+  // B-144: a new team gets no example set any more; one created before (example_set_given 0) gets it on a load
   let dao = await a.dao(anna);
+  expect(dao.custom_sets).toHaveLength(0);
+  expect(given()).toBe('1');
+  sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
+  dao = await a.dao(anna);
   expect(dao.custom_sets).toHaveLength(1);
   const example = dao.custom_sets[0];
   expect(example).toMatchObject({ name: 'Animals (Example)', style: 'banner' });

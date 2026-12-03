@@ -1880,6 +1880,9 @@ function get_roadmap_items($link, string $user_id, ?int $item_id = null): array 
  */
 function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null): string
 {
+    // B-144: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: its catalog variant is the deck
+    $setup = team_setup_name($setup);
+    if ($setup !== null) $variant_id = TEAM_SETUPS[$setup]['variant'];
     $id_val = '';
     $preset_index = 0;
     $needs_setup = 0;
@@ -1948,16 +1951,14 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
         }
     }
 
+    // B-144: new teams get no example set any more (example_set_given = 1); the animals are a catalog set
     $sql = $link->prepare("INSERT INTO pok_teams_tbl(id, cardset_flags, name, results_order, topic, needs_setup
-                                                    ,deck_id, deck_cards, deck_controls)
-                                VALUES(?,?,?,'SEQUENCE',?,?,?,?,?)");
+                                                    ,deck_id, deck_cards, deck_controls, example_set_given)
+                                VALUES(?,?,?,'SEQUENCE',?,?,?,?,?,1)");
     $sql->bind_param('ssssisss', $id, $cardset_flags, $t, $topic, $needs_setup, $deck_id, $deck_cards, $deck_controls);
 
     if ($sql->execute()) {
         $id_val = $id;
-        // B-144 step 3: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: example set active at once
-        $setup = team_setup_name($setup);
-        if ($setup !== null) apply_team_setup($link, $id, $setup, $catalog);
     }
 
     return $id_val;

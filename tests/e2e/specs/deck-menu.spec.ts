@@ -29,7 +29,7 @@ test('choose a card set: Consent decision and Delegation Poker with headings, fo
   // the list: every set group with a fan of its cards, the current one marked
   await alice.locator('#deck_change').click();
   const rows = alice.locator('#deck_menu .dm-prow-b');
-  await expect(rows).toHaveCount(8);
+  await expect(rows).toHaveCount(9); // B-144: with Animals
   await expect(rows.filter({ hasText: 'Fibonacci' })).toHaveAttribute('aria-current', 'true');
   // Andreas (compact list): one line per set, its name only, no line below it and no tooltip
   await expect(rows.locator('.dm-t small')).toHaveCount(0);
@@ -353,11 +353,11 @@ test('the deck menu does not jump: no message in the menu, done or error (R3 rev
 });
 
 /* Andreas (compact list): 1280×800, the 8 built-in sets and 5 own sets, the last one visible without scrolling
- * (B-116: the example set "Animals (Example)" is the first of them) */
+ * (B-144: 9 built-in sets with "Animals"; new teams have no example set any more, so five own sets are created) */
 test('the list of card sets fits on a desktop screen: the last set visible without scrolling', async ({ browser }) => {
   const { alice, url } = await teamWithTwoPlayers(browser, 'Deck Menu Compact');
   const t = new URL(url).searchParams.get('t') as string;
-  for (let i = 2; i <= 5; i++) {
+  for (let i = 1; i <= 5; i++) {
     const res = await alice.request.post(`/api/custom_set_create.php?t=${encodeURIComponent(t)}`, {
       data: JSON.stringify({ name: `Set ${i}`, style: 'plain', cards: [{ symbol: 's-1', color: 'blue' }, { symbol: 's-2', color: 'blue' }] }),
       headers: { 'Content-Type': 'application/json' } });
@@ -367,13 +367,13 @@ test('the list of card sets fits on a desktop screen: the last set visible witho
   await alice.locator('#cset_btn').click();
   await alice.locator('#deck_change').click();
   const rows = alice.locator('#deck_menu .dm-prow-b');
-  await expect(rows).toHaveCount(13);
+  await expect(rows).toHaveCount(14);
   // every row is a full tap target (--tap) with its fan
   const tap = await alice.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tap')));
   for (const height of await rows.evaluateAll(els => els.map(e => e.getBoundingClientRect().height))) {
     expect(height).toBeGreaterThanOrEqual(tap);
   }
-  await expect(rows.locator('.dm-fan')).toHaveCount(13);
+  await expect(rows.locator('.dm-fan')).toHaveCount(14);
   const last = rows.last();
   await expect(last).toContainText('Set 5');
   const scrolled = await alice.locator('#deck_menu').evaluate(el => {

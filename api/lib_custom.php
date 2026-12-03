@@ -656,11 +656,11 @@ function example_set_cards(): array
 }
 
 /*
- * B-144 step 3: setups of a new team, by name - the one place for them. animals: the example set at once (not lazily
- * in getDao()) and active as the team's deck. Used by api/addteam.php (setup=<name>) and the old tool link
- * index.php?tool=...&preset=Animals. Unknown names: null (a normal team).
+ * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
+ * group animals) as the team's deck. Used by api/addteam.php (setup=<name>) and the old tool link
+ * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
  */
-const TEAM_SETUPS = array('animals' => array('example_set' => true, 'activate' => true));
+const TEAM_SETUPS = array('animals' => array('variant' => 'animals'));
 
 function team_setup_name(?string $name): ?string
 {
@@ -668,35 +668,9 @@ function team_setup_name(?string $name): ?string
     return isset(TEAM_SETUPS[$name]) ? $name : null;
 }
 
-/* applies setup $setup (team_setup_name()) to the new team $t in its own transaction under the team row lock */
-function apply_team_setup($link, string $t, string $setup, array $catalog): void
-{
-    $conf = TEAM_SETUPS[$setup] ?? null;
-    if ($conf === null || $catalog['default_deck'] === null) return;
-    db_transaction($link, function () use ($link, $t, $conf, $catalog): void {
-        $team = lock_team_deck($link, $t, $catalog);
-        if ($team === null) return;
-        if (!empty($conf['example_set'])) {
-            $sql = $link->prepare("select example_set_given from pok_teams_tbl where id = ?");
-            $sql->bind_param('s', $t);
-            $sql->execute();
-            if ((int)$sql->get_result()->fetch_row()[0] !== 0) return;
-            $set_id = insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
-            mark_example_set($link, $t, $set_id);
-            $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
-            $sql->bind_param('s', $t);
-            $sql->execute();
-            if (!empty($conf['activate'])) {
-                $deck = resolve_deck(custom_deck_id($set_id), null, implode(',', $team['deck']['controls']),
-                                     (int)$team['deck_rev'], $catalog, load_custom_sets($link, $t, $catalog));
-                store_team_deck($link, $t, $deck, $catalog, true);
-            }
-        }
-    });
-}
-
 /*
- * B-116: gives the team the example set once, lazily from getDao() (also new teams, on their first load). Runs in its
+ * B-116: gives the team the example set once, lazily from getDao(). B-144: no longer for new teams - add_team() stores
+ * example_set_given = 1 (the animals are the catalog set "Animals"); teams created before keep getting it on a load. Runs in its
  * own transaction under the lock of the team row, so parallel loads create one set only; pok_teams_tbl.example_set_given
  * = 1 afterwards, also if the team has custom_sets_max() sets already (then no set) - a deleted example set never comes
  * back. The set is not activated, deck and round stay as they are. A team not migrated yet (deck_id null, not loaded
