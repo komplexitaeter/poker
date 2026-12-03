@@ -12,7 +12,7 @@
  * Texts come from our own file, but are still set via textContent only. */
 
 const NOTES_LATEST = '2026.15'; // the first release in release_notes.json (an E2E test checks they match)
-const NOTES_URL = './release_notes.json?v=55';
+const NOTES_URL = './release_notes.json?v=56';
 const NOTES_SEEN_KEY = 'NOTES_SEEN'; // literal in ensureUid() (script.js) too
 const NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -151,7 +151,12 @@ function renderNotes(data) {
         if (date !== '') h.appendChild(notesEl('span', 'wn-rel-d', ' · ' + date));
         sec.appendChild(h);
         const ul = notesEl('ul', 'wn-items');
-        (Array.isArray(rel.items) ? rel.items : []).forEach(item => {
+        // B-171: items in a language the reader does not read (e.g. German articles) are left out; a release never stays
+        // empty: then the line of releases without visible changes
+        const all = Array.isArray(rel.items) ? rel.items : [];
+        let items = all.filter(item => item && (typeof readerReads !== 'function' || readerReads(item.lang)));
+        if (items.length === 0 && all.length > 0) items = [{ title: 'Small fixes and improvements.', text: '' }];
+        items.forEach(item => {
             const li = notesEl('li', 'wn-item');
             const head = notesEl('div', 'wn-item-h'); // title and chip on one line (style.css)
             head.appendChild(notesEl('h4', 'wn-item-t', String(item.title ?? '')));

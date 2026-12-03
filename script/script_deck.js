@@ -16,6 +16,21 @@ const DECK_MIN_CARDS = 2; // a deck keeps at least two cards of its set
 /* B-144: a catalog set that explains itself on a page (card_catalog.json group "howto": {url, label}) - a link at the
  * very bottom of the Deck tab: book icon, the label as text, "opens another site" icon; the site in the tooltip.
  * Only https pages. */
+/* B-171: does the reader read this language ("de")? By the browser's languages, prefix match (de-AT -> de); a page
+ * without lang is for everyone. Also used by whats_new.js (release note items with lang) */
+function readerReads(lang) {
+    if (typeof lang !== 'string' || lang === '') return true;
+    const want = lang.toLowerCase();
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0 ? navigator.languages : [navigator.language || ''];
+    return langs.some(l => String(l).toLowerCase().split('-')[0] === want);
+}
+
+/* B-171: the catalog's "howto" is one page or a list of them: the first one the reader reads, else none */
+function dmHowtoFor(howto) {
+    const list = Array.isArray(howto) ? howto : howto ? [howto] : [];
+    return list.find(h => h && typeof h === 'object' && readerReads(h.lang)) || null;
+}
+
 function dmHowto(howto) {
     if (!howto || typeof howto.url !== 'string' || !/^https:\/\//.test(howto.url) || typeof howto.label !== 'string'
         || howto.label.trim() === '') return null;
@@ -213,7 +228,7 @@ function deckMainView(deck, group, variant) {
     toggles.appendChild(grid);
     parts.push(toggles);
     parts.push(dmControlsField(deck));
-    const howto = dmHowto(group.howto); // B-144: e.g. "How the Animals set works", the last thing in the Deck tab
+    const howto = dmHowto(dmHowtoFor(group.howto)); // B-144: e.g. "How the Animals set works", the last thing in the Deck tab
     if (howto !== null) parts.push(howto);
     return parts;
 }

@@ -906,7 +906,8 @@ function mcp_card_sets_text(array $s): string
     foreach ($s['sets'] as $set) {
         $lines[] = '- ' . $set['id'] . ': ' . $set['name'] . ' - ' . $set['explanation'] . ' - ' . $cards($set['cards'])
             . (isset($set['more_cards']) ? ' (more cards of the group: ' . $cards($set['more_cards']) . ')' : '')
-            . (($set['howto'] ?? null) !== null ? ' - how it works: ' . $set['howto']['url'] : ''); // B-144
+            . (($set['howto'] ?? null) !== null ? ' - how it works' . (($set['howto']['lang'] ?? null) === 'de' ? ' (German)'
+                : (($set['howto']['lang'] ?? null) !== null ? ' (' . $set['howto']['lang'] . ')' : '')) . ': ' . $set['howto']['url'] : ''); // B-144, B-171
     }
     $lines[] = 'Custom sets of the team (' . count($s['custom_sets']) . ' of max ' . $s['custom']['max_sets'] . '):'
         . ($s['custom_sets'] === [] ? ' none' : '');

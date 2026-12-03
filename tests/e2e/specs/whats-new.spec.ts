@@ -220,3 +220,25 @@ test('item links: below the text, https only, a new tab with the external icon',
   const fits = await links.first().evaluate(a => a.getBoundingClientRect().right <= window.innerWidth);
   expect(fits).toBe(true);
 });
+
+/* B-171: items in another language (the German method articles) only for readers of it; a release never stays empty */
+test('items with lang: only for readers of that language; a release with none left says "Small fixes and improvements."', async ({ browser }) => {
+  for (const [locale, german] of [['en-US', false], ['de-DE', true]] as const) {
+    const page = await newPlayer(browser, { viewport: { width: 1280, height: 900 }, locale });
+    const url = await createTeam(page, 'Notes ' + locale);
+    await joinAsPlayer(page, url, 'Alice');
+    await page.route(/\/release_notes\.json/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+      releases: [
+        { number: '2099.2', date: '2099-02-01', items: [
+          { title: 'For everyone', text: 'A.' },
+          { title: 'Learn the methods', text: 'German articles.', lang: 'de' }] },
+        { number: '2099.1', date: '2099-01-01', items: [{ title: 'Only German', text: 'B.', lang: 'de' }] },
+      ] }) }));
+    await openFeedback(page);
+    await page.locator('#wn_open').click();
+    const rels = page.locator('#whats_new .wn-rel');
+    await expect(rels).toHaveCount(2);
+    await expect(rels.nth(0).locator('.wn-item-t')).toHaveText(german ? ['For everyone', 'Learn the methods'] : ['For everyone']);
+    await expect(rels.nth(1).locator('.wn-item-t')).toHaveText(german ? ['Only German'] : ['Small fixes and improvements.']);
+  }
+});
