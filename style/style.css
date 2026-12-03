@@ -7433,6 +7433,11 @@ body.api-doc {
 .wn-item:has(.wn-item-x:empty) .wn-item-t { margin: 0; font-size: var(--fs-s); font-weight: normal; color: var(--muted); }
 .wn-where { margin: 6px 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }
 .wn-where-l { color: var(--topic-color); }
+/* B-164: links of an item (whats_new.js), a calm list below its text */
+.wn-links { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-s); line-height: 1.5; }
+.wn-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); overflow-wrap: anywhere; }
+.wn-link:hover, .wn-link:focus-visible { color: var(--accent); }
+.wn-link .i { width: 13px; height: 13px; flex: none; }
 /* a screenshot, set apart from the real UI around it: a padded frame on the box colour, slightly tilted shadow */
 .wn-img {
     display: block;
