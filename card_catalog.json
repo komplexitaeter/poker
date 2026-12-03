@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "comment": "B-98 card catalog v2: predefined set groups with variants and the control cards. card_key is stored in the database and never changes its meaning; keys have at most 7 characters [a-z0-9] (no '-', that is reserved for custom cards). legacy_index = position in cardset_flags (cards.json v1), only for the migration; cards added later (e.g. 60, 89, the Mood faces, shruggie) have none and are never derived from or written to cardset_flags. B-99: symbol = id in src/cards.svg (tools/cards/README.md), color = colour token of style/cards.css without --c-; both win over values the client derives. Control cards are always drawn plain, each group has a style (plain | badge | banner | inverted). B-98 S4: custom_symbols and custom_colors are the only symbols and colour tokens a custom card may get (whitelist of the API, api/lib_custom.php); never remove an entry that is in use. custom_symbol_values: numeric value of a symbol in custom sets (editor default, migration of mixed decks; stars 0-5, T-shirt 1-7, traffic lights 1-3, faces and ∞ none), not the sort values of the predefined sets. B-113: range (group or card, boolean, default true) = the card may be an end of the range shown after the reveal (only cards with a numeric_value); false for traffic lights and faces (Andreas). B-144: a card without symbol (Animals) is drawn as its value text (emoji), like a custom text card; howto (group, optional) = {url, label} of a page that explains the set (deck menu, MCP card_sets).",
+  "comment": "B-98 card catalog v2: predefined set groups with variants and the control cards. card_key is stored in the database and never changes its meaning; keys have at most 7 characters [a-z0-9] (no '-', that is reserved for custom cards). legacy_index = position in cardset_flags (cards.json v1), only for the migration; cards added later (e.g. 60, 89, the Mood faces, shruggie) have none and are never derived from or written to cardset_flags. B-99: symbol = id in src/cards.svg (tools/cards/README.md), color = colour token of style/cards.css without --c-; both win over values the client derives. Control cards are always drawn plain, each group has a style (plain | badge | banner | inverted). B-98 S4: custom_symbols and custom_colors are the only symbols and colour tokens a custom card may get (whitelist of the API, api/lib_custom.php); never remove an entry that is in use. custom_symbol_values: numeric value of a symbol in custom sets (editor default, migration of mixed decks; stars 0-5, T-shirt 1-7, traffic lights 1-3, faces and ∞ none), not the sort values of the predefined sets. B-113: range (group or card, boolean, default true) = the card may be an end of the range shown after the reveal (only cards with a numeric_value); false for traffic lights and faces (Andreas). B-144: a card without symbol (Animals) is drawn as its value text (emoji), like a custom text card; howto (group, optional) = {url, label, lang} or a list of them: a page that explains the set (deck menu: the first whose lang the browser reads, none without; no lang = everyone; MCP card_sets).",
   "styles": ["plain", "badge", "banner", "inverted"],
   "default_deck": "fib-classic",
   "default_controls": ["break01", "qstmrk1"],
@@ -20,7 +20,7 @@
       "id": "fib",
       "name": "Fibonacci",
       "style": "plain",
-      "howto": {"url": "https://www.komplexitaeter.de/methode/refinement-mit-estimation-poker/", "label": "How estimation poker works"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/refinement-mit-estimation-poker/", "label": "How estimation poker works", "lang": "de"},
       "cards": [
         {"card_key": "zero001", "value": "0", "symbol": "s-0", "color": "v0", "numeric_value": 0, "sort_order": 100, "legacy_index": 0},
         {"card_key": "1pnt501", "value": "½", "symbol": "s-half", "color": "vh", "numeric_value": 0.5, "sort_order": 200, "legacy_index": 1},
@@ -142,7 +142,7 @@
       "id": "judge",
       "name": "Consent decision",
       "style": "inverted",
-      "howto": {"url": "https://www.komplexitaeter.de/methode/konsent-entscheidung-mit-judge/", "label": "How the Consent decision set works"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/konsent-entscheidung-mit-judge/", "label": "How the Consent decision set works", "lang": "de"},
       "cards": [
         {"card_key": "jdg0", "value": "0", "symbol": "s-0", "color": "j0", "numeric_value": 0, "sort_order": 100, "heading": "step aside", "description": "The others know this better. I'll go with their decision.", "legacy_index": 0},
         {"card_key": "jdg1", "value": "1", "symbol": "s-1", "color": "j1", "numeric_value": 1, "sort_order": 300, "heading": "full support", "description": "I love it. Works perfectly for me!", "legacy_index": 2},
@@ -160,7 +160,7 @@
       "id": "delegation",
       "name": "Delegation Poker",
       "style": "banner",
-      "howto": {"url": "https://www.komplexitaeter.de/methode/delegation-poker/", "label": "How the Delegation Poker set works"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/delegation-poker/", "label": "How the Delegation Poker set works", "lang": "de"},
       "cards": [
         {"card_key": "dlg1", "value": "1", "symbol": "s-1", "color": "g1", "numeric_value": 1, "sort_order": 300, "heading": "Tell", "description": "I will tell them.", "legacy_index": 2},
         {"card_key": "dlg2", "value": "2", "symbol": "s-2", "color": "g2", "numeric_value": 2, "sort_order": 400, "heading": "Sell", "description": "I will try and sell it to them.", "legacy_index": 3},
@@ -178,7 +178,7 @@
       "id": "animals",
       "name": "Animals",
       "style": "banner",
-      "howto": {"url": "https://www.komplexitaeter.de/methode/animal-estimation/", "label": "How the Animals set works"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/animal-estimation/", "label": "How the Animals set works", "lang": "de"},
       "cards": [
         {"card_key": "ant0001", "value": "🐜", "color": "brown", "numeric_value": 0, "sort_order": 4000, "heading": "Ant", "description": "Just do it – we don't count it."},
         {"card_key": "mouse01", "value": "🐁", "color": "red", "numeric_value": 0.5, "sort_order": 4100, "heading": "Mouse", "description": "Small – half of our standard size."},

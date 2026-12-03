@@ -5,6 +5,7 @@
      "where": "Board settings → Game",
      "image": {"name": "r15-magic", "w": 1400, "h": 671, "alt": "The Magic Estimation board in the columns view: five players and an observer at the top, two items not yet estimated, the other items sorted into columns from 0 to 13 – one with tally marks, one locked as \"needs a talk\" – and Ben moving another item live."}},
     {"title": "Learn the methods behind the card sets",
+     "lang": "de",
      "text": "Four card sets now link to an article that explains the method and how to use it with your team.",
      "where": "Board settings → Deck, below the cards of these sets",
      "links": [{"label": "Fibonacci", "url": "https://www.komplexitaeter.de/methode/refinement-mit-estimation-poker/"},

@@ -41,7 +41,7 @@ test('start page: a known setup shows its line and goes to "Create board"; none 
 });
 
 test('deck menu: a catalog set with a page that explains it ("howto") links to it below its cards; others do not', async ({ browser }) => {
-  const alice = await newPlayer(browser, { viewport: DESKTOP });
+  const alice = await newPlayer(browser, { viewport: DESKTOP, locale: 'de-DE' }); // the articles are German (B-171)
   await alice.goto('/');
   await alice.locator('#teaminput').fill('Zoo Menu');
   await alice.locator('#teambtn').click();
@@ -70,7 +70,7 @@ test('deck menu: a catalog set with a page that explains it ("howto") links to i
 });
 
 test('a board created with ?setup=animals plays the catalog set "Animals" from the start; its emoji cards render', async ({ browser }) => {
-  const page = await newPlayer(browser, { viewport: DESKTOP });
+  const page = await newPlayer(browser, { viewport: DESKTOP, locale: 'de-DE' }); // the articles are German (B-171)
   await page.goto('/?setup=animals');
   await page.locator('#teaminput').fill('Zoo Deck');
   await page.locator('#teambtn').click();
@@ -94,4 +94,20 @@ test('a board created with ?setup=animals plays the catalog set "Animals" from t
   await page.evaluate(() => (window as any).changeGameMode('magic'));
   await expect(page.locator('html')).toHaveClass(/pk-magic/);
   await expect(page.locator('#magic [data-mg-bucket="horse01"]')).toContainText('🐎');
+});
+
+/* B-171: the method articles are German - only readers of German get the link (browser languages, de-AT counts) */
+test('deck menu: the German article links only for German readers', async ({ browser }) => {
+  for (const [locale, shown] of [['en-US', false], ['de-AT', true]] as const) {
+    const page = await newPlayer(browser, { viewport: DESKTOP, locale });
+    await page.goto('/?setup=animals');
+    await page.locator('#teaminput').fill('Zoo ' + locale);
+    await page.locator('#teambtn').click();
+    await page.waitForURL(/\?t=/);
+    await joinAsPlayer(page, page.url(), 'Alice');
+    await page.locator('#cset_btn').click();
+    await expect(page.locator('#deck_change')).toContainText('Animals');
+    await expect(page.locator('#deck_cards')).toBeVisible();
+    await expect(page.locator('#deck_howto')).toHaveCount(shown ? 1 : 0);
+  }
 });
