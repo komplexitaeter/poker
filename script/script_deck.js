@@ -19,11 +19,13 @@ const DECK_MIN_CARDS = 2; // a deck keeps at least two cards of its set
 function dmHowto(howto) {
     if (!howto || typeof howto.url !== 'string' || !/^https:\/\//.test(howto.url) || typeof howto.label !== 'string'
         || howto.label.trim() === '') return null;
+    let host;
+    try { host = new URL(howto.url).hostname.replace(/^www\./, ''); } catch (e) { return null; } // a broken URL: no link, the menu still draws
     const link = dmEl('a', 'dm-howto');
     link.append(dmIcon('book'), dmEl('span', null, howto.label), dmIcon('external', 'dm-ext'));
     link.id = 'deck_howto';
     link.href = howto.url;
-    link.title = 'Opens ' + new URL(howto.url).hostname.replace(/^www\./, '');
+    link.title = 'Opens ' + host;
     link.target = '_blank';
     link.rel = 'noopener';
     return link;
