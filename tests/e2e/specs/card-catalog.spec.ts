@@ -151,7 +151,7 @@ test('Emotions: variants Short (the six known faces) and Full (all twelve) (B-10
 test('Animals (B-144): emoji as text faces with headings, descriptions and the values of the method, a how-to link', () => {
   const group = catalog.groups.find(g => g.id === 'animals') as Group & { howto?: { url: string; label: string } };
   expect(group).toMatchObject({ name: 'Animals', style: 'banner' });
-  expect(group.howto).toEqual({ url: expect.stringMatching(/^https:\/\//), label: 'How the Animals set works (komplexitaeter.de) →' });
+  expect(group.howto).toEqual({ url: expect.stringMatching(/^https:\/\//), label: 'How the Animals set works' });
   expect(group.cards.map(c => [c.value, c.heading, c.numeric_value, c.color, c.symbol])).toEqual([
     ['🐜', 'Ant', 0, 'brown', undefined], ['🐁', 'Mouse', 0.5, 'red', undefined], ['🐕', 'Dog', 1, 'amber', undefined],
     ['🐎', 'Horse', 3, 'green', undefined], ['🐘', 'Elephant', 999998, 'grey', undefined],
