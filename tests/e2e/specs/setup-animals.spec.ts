@@ -49,7 +49,7 @@ test('deck menu: a catalog set with a page that explains it ("howto") links to i
   await joinAsPlayer(alice, alice.url(), 'Alice');
   await alice.locator('#cset_btn').click();
   await expect(alice.locator('#deck_change')).toContainText('Fibonacci');
-  await expect(alice.locator('#deck_howto')).toHaveCount(0);
+  await expect(alice.locator('#deck_howto')).toHaveText('How estimation poker works'); // the Fibonacci group has its article too
   await alice.locator('#deck_change').click();
   await alice.locator('#deck_menu .dm-prow-b').filter({ hasText: /^Animals/ }).click();
   await expect(alice.locator('#deck_change')).toContainText('Animals');
