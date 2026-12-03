@@ -156,7 +156,7 @@ function custom_card_out(array $row, array $symbol_values): array
 
 /*
  * The custom sets of a team that are not deleted, by set id, in their order (sort_order, id). Each:
- * {set_id, deck_id, name, style, aim, rev, cards: [active cards in position order, see custom_card_out()]}.
+ * {set_id, deck_id, name, style, aim, rev, example, cards: [active cards in position order, see custom_card_out()]}.
  * aim (B-52 S1b): 'agree' | 'perspectives', the purpose of the set (deck_aim() in api/lib_topics.php).
  * $for_update locks the set rows (callers hold the team row lock first).
  */
@@ -168,10 +168,16 @@ function load_custom_sets($link, string $t, array $catalog, bool $for_update = f
             where s.team_id = ? and s.deleted = 0
             order by s.sort_order, s.id" . ($for_update ? " for update" : "");
     try {
-        $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev " . $from);
+        $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev, s.example " . $from);
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
-        $sql = $link->prepare("select s.id, s.name, s.style, 'agree' aim, s.rev " . $from);
+        // B-144: without the column example (block "B-144 animals values") the example set is known by its name
+        try {
+            $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev, s.name = '" . EXAMPLE_SET_NAME . "' example " . $from);
+        } catch (mysqli_sql_exception $e2) {
+            if (!is_missing_schema_error($e2)) throw $e2;
+            $sql = $link->prepare("select s.id, s.name, s.style, 'agree' aim, s.rev, 0 example " . $from);
+        }
     }
     $sql->bind_param('s', $t);
     $sql->execute();
@@ -180,7 +186,9 @@ function load_custom_sets($link, string $t, array $catalog, bool $for_update = f
     while ($row = $result->fetch_assoc()) {
         $sets[(int)$row['id']] = array('set_id' => (int)$row['id'], 'deck_id' => custom_deck_id((int)$row['id']),
             'name' => $row['name'], 'style' => $row['style'],
-            'aim' => $row['aim'] === 'perspectives' ? 'perspectives' : 'agree', 'rev' => (int)$row['rev'], 'cards' => array());
+            'aim' => $row['aim'] === 'perspectives' ? 'perspectives' : 'agree', 'rev' => (int)$row['rev'],
+            'example' => (int)$row['example'] === 1, // B-144: the example set "Animals", also when renamed
+            'cards' => array());
     }
     if (count($sets) === 0) return $sets;
 
@@ -625,6 +633,18 @@ const EXAMPLE_SET_CARDS = array(
           'description' => "Far too big \u{2013} we need a spike or mockup first to find a smaller start."),
 );
 
+/* B-144: marks set $set_id as the example set (pok_custom_sets_tbl.example); missing column: nothing (name fallback) */
+function mark_example_set($link, int $set_id): void
+{
+    try {
+        $sql = $link->prepare("update pok_custom_sets_tbl set example = 1 where id = ?");
+        $sql->bind_param('i', $set_id);
+        $sql->execute();
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
+}
+
 /* the example set's cards as insert_custom_set() takes them */
 function example_set_cards(): array
 {
@@ -662,6 +682,7 @@ function apply_team_setup($link, string $t, string $setup, array $catalog): void
             $sql->execute();
             if ((int)$sql->get_result()->fetch_row()[0] !== 0) return;
             $set_id = insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
+            mark_example_set($link, $set_id);
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();
@@ -696,7 +717,7 @@ function give_example_set($link, string $t, array $catalog): ?array
             if ($row['deck_id'] === null)
                 $migrated = migrate_team_deck_locked($link, $t, $row['cardset_flags'], $catalog, true);
             if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max())
-                insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards());
+                mark_example_set($link, insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards()));
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();

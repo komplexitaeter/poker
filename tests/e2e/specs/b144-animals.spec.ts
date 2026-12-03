@@ -39,6 +39,7 @@ test('addteam.php setup=animals: the example set at once, active as the deck; un
   const uid = await newMember(request, t, 'Anna');
   const d = await dao(request, t, uid);
   expect(d.custom_sets).toHaveLength(1); // not a second one lazily
+  expect(d.custom_sets[0].example).toBe(true);
   expect(d.deck.id).toBe(d.custom_sets[0].deck_id);
   expect(d.needs_setup).toBeFalsy();
   expect(d.custom_sets[0].cards.map((c: { numeric_value: number }) => c.numeric_value)).toEqual(NEW_VALUES);
@@ -49,6 +50,10 @@ test('addteam.php setup=animals: the example set at once, active as the deck; un
   const pd = await dao(request, plain, other);
   expect(pd.deck.id).toBe('fib-classic');
   expect(pd.custom_sets).toHaveLength(1); // the example set lazily, as before, not in use
+  expect(pd.custom_sets[0].example).toBe(true);
+  // renamed it stays the example set; a copy or an own set is none
+  sql(`update pok_custom_sets_tbl set name = 'Our animals' where team_id = '${plain}'`);
+  expect((await dao(request, plain, other)).custom_sets[0]).toMatchObject({ name: 'Our animals', example: true });
 });
 
 test('old tool link: index.php?tool=...&preset=Animals makes the same setup; other presets as before', async ({ request }) => {
@@ -119,4 +124,8 @@ test('update block: unchanged old example sets get the new values (keys stay), c
   expect(values(old)).toBe('0.00,0.50,1.00,3.00,999998.00,999999.00');
   expect(Number(sql(`select deck_rev from pok_teams_tbl where id = '${old}'`))).toBe(revBefore + 1);
   expect(values(changed)).toBe('1.00,2.00,3.00,5.00,8.00,13.00');
+  // the marker: an old example set (marker 0 like before the column) renamed, with its animals, is marked by the block
+  sql(`update pok_custom_sets_tbl set example = 0, name = 'Zoo' where team_id = '${changed}'`);
+  run();
+  expect(sql(`select example from pok_custom_sets_tbl where team_id = '${changed}'`)).toBe('1');
 });

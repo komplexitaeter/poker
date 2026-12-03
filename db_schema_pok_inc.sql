@@ -1517,6 +1517,9 @@ select column_name, column_type from information_schema.columns
    cards on the table, running rounds, results at the items and the round history keep their cards; a revealed round
    just computes its average with the new values. Teams with the set as deck get deck_rev + 1, the set rev + 1, so
    boards take the new values with their next load. Idempotent: an updated set no longer has the old values.
+   Part (0) adds pok_custom_sets_tbl.example (B-144 step 2: the board marks the example set, also when renamed; additive,
+   instant) and marks the existing example sets: by name, or a renamed set whose six cards are still the six animals in
+   their order. Without the column the code knows the example set by its name only.
    Part (a) only reads (analysis, run it before and after); part (b) writes. Low traffic preferred (evening).
    Run only this block: sed -n '/^\/\* B-144 animals values/,/^\/\* end B-144 animals values/p' db_schema_pok_inc.sql */
 set names utf8mb4;
@@ -1532,6 +1535,27 @@ insert into b144_expected values
   (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we keep it – no clear way to cut it yet.'),
   (4, convert(unhex('F09F9098') using utf8mb4), 'Elephant', 'grey',  8,  999998, 'Too big for a sprint – we have an idea how to split it.'),
   (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – we need a spike or mockup first to find a smaller start.');
+
+/* (0) the marker of the example set */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example';
+set session lock_wait_timeout = 5;
+set @b144_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example') = 0,
+  'alter table pok_custom_sets_tbl
+     add column example tinyint not null default 0 comment ''B-144: 1 = the example set Animals (B-116)'',
+     algorithm = instant',
+  'select ''already done'' as b144_example');
+prepare b144_stmt from @b144_sql;
+execute b144_stmt;
+deallocate prepare b144_stmt;
+update pok_custom_sets_tbl s
+   set s.example = 1
+ where s.example = 0
+   and (s.name = 'Animals (Example)'
+        or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+             where c.set_id = s.id and c.active = 1 and binary c.value_text = binary e.txt) = 6);
+select count(1) as b144_example_sets from pok_custom_sets_tbl where example = 1;
 
 /* the example sets still exactly as shipped (old values) */
 drop temporary table if exists b144_unchanged;
