@@ -113,7 +113,7 @@ test('update block: unchanged old example sets get the new values (keys stay), c
   expect(values(old)).toBe('0.00,0.50,1.00,3.00,999998.00,999999.00');
   expect(keys(old)).toBe(keysBefore);
   expect(sql(`select c.description from pok_custom_cards_tbl c join pok_custom_sets_tbl s on s.id = c.set_id
-               where s.team_id = '${old}' and c.position = 5`)).toBe('Far too big – we need a spike or mockup first to find a smaller start.');
+               where s.team_id = '${old}' and c.position = 5`)).toBe('Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
   expect(Number(sql(`select deck_rev from pok_teams_tbl where id = '${old}'`))).toBe(revBefore + 1);
   expect(values(changed)).toBe('1.00,2.00,3.00,5.00,8.00,13.00');
   expect(sql(`select count(1) from pok_custom_cards_tbl c join pok_custom_sets_tbl s on s.id = c.set_id
