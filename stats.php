@@ -59,7 +59,6 @@ const MILESTONES = array(
     '2026-11-28' => 'AI connector (MCP); trends and API/MCP usage in the stats; release notes, new feedback menu',
     '2026-11-30' => 'Presenter mode',
     '2026-12-03' => 'Magic Estimation (beta), Animals',
-    '2026-12-04' => 'Hotfix: quick drag in Magic Estimation',
 );
 /* milestone lines on/off per viewer (localStorage, stats.php only) */
 const MS_STORAGE_KEY = 'stats_milestones';
