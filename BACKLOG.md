@@ -38,6 +38,10 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R15 (2026-12-03/04) – Magic Estimation (beta), Animals, Methoden-Artikel** (#379, poker-msg #20; Release Notes 2026.15):
+  B-169 (Magic Estimation, Live-Bewegung, Statistik `MAGIC_ROUND`), B-144 (Animals als Standard-Set, `?setup=animals`,
+  kein Beispielset mehr für neue Teams; Live-SQL: 952 Beispielsets umgestellt, 938 ungenutzte gelöscht, 15 behalten),
+  B-171 erster Schnitt (Artikel-Links im Deck-Tab nur für deutschsprachige Browser).
 - **R1 (2026-10-28) – neuer Look, gleicher Ablauf** (#56; danach #57–#66): B-46 bis B-51 (Console Style, Seitengerüst,
   Menüs als Side Panel/Bottom-Sheet, fluide Karten), B-54, B-57; direkt danach B-63, B-64.
 - **R2 (2026-11-01):** B-66, B-67 (Basic Controls, Timer), B-68, B-69, B-70, B-73, B-74, B-75, B-77, B-78, B-79,
@@ -322,7 +326,8 @@ kann **jedes Wurf-Emoji 1× pro Tag** werfen – „man muss sich überlegen, wo
 Offen: Tagesgrenze für Board und poker-msg gleich festlegen (Vorschlag: 00:00 UTC, damit beide übereinstimmen).
 
 ### B-144 Tier-Schätzung als Methode (Beispielset „Animals“, Methodenseite, eigener Einstieg)
-Status: refined (Andreas, 2026-11-17/18). Anlass: Retro eines Scrum-Teams nach dem Kanban-Workshop – Story Points als
+Status: live R15 (2026-12-04) – Animals als Standard-Set (statt Beispielset), Werte/Texte wie unten, Artikel
+https://www.komplexitaeter.de/methode/animal-estimation/, Einstieg `?setup=animals`. Ursprünglich refined (Andreas, 2026-11-17/18). Anlass: Retro eines Scrum-Teams nach dem Kanban-Workshop – Story Points als
 „Komplexität“ korrelieren schwach mit der Dauer; Schätzen ist das Instrument für den Austausch, geplant wird eher über
 die Anzahl von Items, die „klein genug“ sind. Die Tiere sagen, was als Nächstes zu tun ist:
 - 🐜 Ant – Wert 0 – „Just do it – we don't count it.“
@@ -712,7 +717,9 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
-Status: Idee (Andreas, 2026-12-02), nicht priorisiert; nach dem Livegang von Magic Estimation (B-169) zuschneiden.
+Status: teilweise live R15 (2026-12-04): Katalog-Feld `howto` (Link je Set, mit Sprache), Artikel für Fibonacci, Consent,
+Delegation Poker, Animals (deutsch, nur für deutschsprachige Browser); Release Notes können Links tragen. Offen: Gesamtschau
+der Tool-Einstiege/Deeplinks, englische Artikel, weitere Methoden. Idee ursprünglich Andreas, 2026-12-02.
 Viele Teams kennen Magic Estimation (und die übrigen Sets: Delegation Poker, Consent, Tiere …) nicht; ohne Erklärung
 wirkt das Board beliebig. Wie bei der Tier-Schätzung (B-144: Methodenseite + Tool-Seite mit direktem Einstieg) je
 Methode ein Blog-Artikel auf komplexitaeter.de (WordPress, nicht in diesem Repo): was ist es, wann passt es besser
@@ -732,7 +739,7 @@ Männchen auf Wert-Buckets ziehen können soll – das wäre eher Poker mit offe
 (Tab „Game“?), Zusammenspiel mit „Anonymous“ und Statistik.
 
 ### B-169 Magic Estimation (Silent Estimation)
-Status: refined (Andreas, 2026-12-01), Umsetzung nach Plan unten. Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
+Status: live R15 (2026-12-04) als Beta. Offen: MCP Stufe 2 (Items per Tool legen), Statistik-Auswertung per SQL (Abfragen unten). Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
 Skala von **Buckets** auf dem Tisch, alle ungeschätzten Items am Rand. Alle ziehen Items gleichzeitig vom Rand in einen
 Bucket oder von Bucket zu Bucket. Spieler werden zu kleinen Männchen (Name, Verbindungs-/Abwesenheitsstatus, Emotionen
 bleiben); beim Ziehen hängt das Männchen der ziehenden Person sichtbar an der Karte, die Bewegung ist live zu sehen.
