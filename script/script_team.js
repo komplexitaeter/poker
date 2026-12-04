@@ -13,6 +13,7 @@ function showTeamError(show) {
  * from the URL each time, never stored: later boards start plain. */
 const TEAM_SETUPS = {
     animals: 'Your new board will use the Animals card set.',
+    magic: 'Your new board will play Magic Estimation.', // B-171
 };
 
 function teamSetup() {

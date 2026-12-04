@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { newPlayer, joinAsPlayer, deckCard, tableCard } from './helpers';
+import { newPlayer, joinAsPlayer, deckCard, tableCard, getSid, asUser } from './helpers';
 
-/* B-144: a start link with ?setup=animals (e.g. from the method page) creates a board set up with the example set
+/* B-144 / B-171: a start link with ?setup=animals or ?setup=magic (e.g. from the method page) creates a board set up with the example set
  * "Animals"; in the deck menu that set links to its method page ("How it works"). */
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -110,4 +110,38 @@ test('deck menu: the German article links only for German readers', async ({ bro
     await expect(page.locator('#deck_cards')).toBeVisible();
     await expect(page.locator('#deck_howto')).toHaveCount(shown ? 1 : 0);
   }
+});
+
+/* B-171: ?setup=magic creates a board that plays Magic Estimation from the start, with the default deck */
+test('a board created with ?setup=magic plays Magic Estimation from the start (Fibonacci)', async ({ browser }) => {
+  const page = await newPlayer(browser, { viewport: DESKTOP });
+  await page.goto('/?setup=magic');
+  await expect(page.locator('#setup_note')).toHaveText('Your new board will play Magic Estimation.');
+  await page.locator('#teaminput').fill('Magic Start');
+  await page.locator('#teambtn').click();
+  await page.waitForURL(/\?t=/);
+  await joinAsPlayer(page, page.url(), 'Alice');
+  await expect(page.locator('html')).toHaveClass(/(^|\s)pk-magic(\s|$)/);
+  const t = new URL(page.url()).searchParams.get('t') as string;
+  const dao = await (await page.request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(await getSid(page)))).json();
+  expect([dao.game_mode, dao.deck.id, dao.magic_stroke_limit]).toEqual(['magic', 'fib-classic', null]);
+});
+
+test('API and old tool link: setup=magic / preset=Magic start in Magic Estimation, other setups unchanged', async ({ request }) => {
+  const mode = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Mia', type: 'player' })}`, asUser(uid));
+    return (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
+  };
+  const t1 = (await (await request.post('/api/addteam.php?t=M1&setup=magic')).json()).id as string;
+  expect([(await mode(t1)).game_mode, (await mode(t1)).deck.id]).toEqual(['magic', 'fib-classic']);
+  for (const preset of ['Magic', 'magic']) {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'poker', team: 'M2', preset })}`, { maxRedirects: 0 });
+    const t = new URL(res.headers()['location']).searchParams.get('t') as string;
+    expect((await mode(t)).game_mode).toBe('magic');
+  }
+  const t3 = (await (await request.post('/api/addteam.php?t=M3&setup=animals')).json()).id as string;
+  expect([(await mode(t3)).game_mode, (await mode(t3)).deck.id]).toEqual(['poker', 'animals']);
+  const t4 = (await (await request.post('/api/addteam.php?t=M4')).json()).id as string;
+  expect((await mode(t4)).game_mode).toBe('poker');
 });
