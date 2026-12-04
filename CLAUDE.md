@@ -140,6 +140,9 @@ April 2026 eingestellt – nicht mehr verwenden.
   ihn im Review mit. Kai sammelt die Entwürfe beim Rollout nur ein. Regeln für die Texte: was ist neu, wofür ist es
   gut, wo finde ich es – keine Anleitung, keine Warnungen, keine Bugfix-Details; Begriffe wie in der Oberfläche;
   agile Fachbegriffe (Timebox, Item …) sind erwünscht, interner Jargon nicht.
+- **Hotfixes** (Andreas, 2026-12-04): ein dringender Fix nach `master` ohne neue Funktion ist **kein eigener Rollout** –
+  keine neue Versionshinweis-Nummer (kein roter Punkt), kein Meilenstein in `stats.php`; im Backlog nur eine Zeile beim
+  letzten Rollout („Hotfix JJJJ-MM-TT: …“). Der PR `release` → `master` heißt „Hotfix: …“.
 - Admin-Zugriff DB: `sudo mysql --defaults-file=/etc/mysql/debian.cnf`.
 - `poker-msg` (supervisor, `/etc/supervisor/conf.d/poker-msg.conf`): explizit `/usr/bin/php8.4`, `ulimit -n 20000`,
   Info-Log `stdout_logfile_maxbytes = 50MB`, `stdout_logfile_backups = 5`. Braucht die Erweiterung `ev` (sonst

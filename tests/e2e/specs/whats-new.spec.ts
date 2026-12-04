@@ -62,7 +62,8 @@ test('returning people see the dot until they open the notes; Escape closes, the
   await expect(dialog).toBeVisible();
   await expect(bob.locator('#wn_close')).toBeFocused();
   await expect(dialog.locator('.wn-rel-h').first()).toContainText(latest);
-  await expect(dialog.locator('.wn-rel').first().locator('.wn-item').first()).toContainText('Find it in:');
+  // an item with "Find it in" somewhere in the list (the newest release may be just "Small fixes and improvements.")
+  await expect(dialog.locator('.wn-item').filter({ hasText: 'Find it in:' }).first()).toBeVisible();
   await expect(bob.locator('body')).not.toHaveClass(/\bfb-new\b/);
   await expect(entry).not.toHaveClass(/\bis-new\b/);
   expect(await bob.evaluate(k => localStorage.getItem(k), NOTES_KEY)).toBe(latest);

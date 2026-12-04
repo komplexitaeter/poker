@@ -141,3 +141,60 @@ test('update block: unchanged old example sets get the new values (keys stay), c
   run();
   expect(sql(`select example from pok_custom_sets_tbl where team_id = '${changed}'`)).toBe('1');
 });
+
+test('cleanup block: unchanged example sets not in use are deleted; the deck, used and changed ones stay', async ({ request }) => {
+  // teams created before the catalog set: the example set on their first load
+  const team = async (name: string) => {
+    const t = (await (await request.post(`/api/addteam.php?t=${name}`)).json()).id as string;
+    expect(t).toMatch(/^[a-z0-9-]+$/); // safe for the SQL below
+    sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
+    const uid = await newMember(request, t, 'Ida');
+    const d = await dao(request, t, uid);
+    expect(d.custom_sets).toHaveLength(1);
+    return { t, uid, set: d.custom_sets[0] as { set_id: number; deck_id: string; cards: { card_key: string }[] } };
+  };
+  const unused = await team('CleanA');
+  const oldValues = await team('CleanB');
+  const deck = await team('CleanC');
+  const changed = await team('CleanD');
+  const used = await team('CleanE');
+  sql(`update pok_custom_cards_tbl set numeric_value = elt(position + 1, 1, 2, 3, 5, 8, 13), description = null
+        where set_id = ${oldValues.set.set_id}`);
+  sql(`update pok_teams_tbl set deck_id = '${deck.set.deck_id}', deck_cards = null where id = '${deck.t}'`);
+  sql(`update pok_custom_cards_tbl set heading = 'Doggy' where set_id = ${changed.set.set_id} and position = 2`);
+  // used: an item closed with the dog of the set (history)
+  const added = await request.post(`/api/topic_item_add.php?t=${used.t}`, asUser(used.uid, { form: { heading: 'Old', ext_id: 'H-1' } }));
+  const item = (await added.json()).item_id as number;
+  sql(`update pok_topic_items_tbl set status = 'done', position = 0, result_card_key = '${used.set.cards[2].card_key}',
+          result_auto = 0, done_date = now() where id = ${item}`);
+
+  const run = () => execFileSync('bash', ['-c',
+    `sed -n '/^\\/\\* B-144 example cleanup/,/^\\/\\* end B-144 example cleanup/p' "${REPO}/db_schema_pok_inc.sql"`
+    + ` | mysql ${DB_ARGS.join(' ')} --default-character-set=utf8mb4`], { encoding: 'utf8' });
+  const deleted = (s: { set_id: number }) => sql(`select concat(deleted, ':', rev) from pok_custom_sets_tbl where id = ${s.set_id}`);
+  const revs = [unused, oldValues, deck, changed, used].map(x => Number(sql(`select rev from pok_custom_sets_tbl where id = ${x.set.set_id}`)));
+  const out = run();
+  expect(out).toContain('unchanged, the deck (kept)');
+  expect(out).toContain('unchanged, used in the history (kept)');
+  expect(out).toContain('changed (kept)');
+  // deleted: rev + 1 at least - the update test of this file runs its block in parallel (fullyParallel) and may give
+  // the set with the old values another rev + 1 first; the kept sets are never touched by either block
+  const rev = (s: { set_id: number }) => Number(sql(`select rev from pok_custom_sets_tbl where id = ${s.set_id}`));
+  const flag = (s: { set_id: number }) => sql(`select deleted from pok_custom_sets_tbl where id = ${s.set_id}`);
+  expect(flag(unused.set)).toBe('1');
+  expect(rev(unused.set)).toBeGreaterThanOrEqual(revs[0] + 1);
+  expect(flag(oldValues.set)).toBe('1');
+  expect(rev(oldValues.set)).toBeGreaterThanOrEqual(revs[1] + 1);
+  expect(deleted(deck.set)).toBe(`0:${revs[2]}`);
+  expect(deleted(changed.set)).toBe(`0:${revs[3]}`);
+  expect(deleted(used.set)).toBe(`0:${revs[4]}`);
+  // the board: the set is gone from the menu, its cards stay in the database; a free slot again
+  expect((await dao(request, unused.t, unused.uid)).custom_sets).toEqual([]);
+  expect(sql(`select count(1) from pok_custom_cards_tbl where set_id = ${unused.set.set_id}`)).toBe('6');
+  expect((await dao(request, deck.t, deck.uid)).deck.id).toBe(deck.set.deck_id);
+  // a second run changes nothing
+  const again = run();
+  expect(again).toMatch(/b144c_sets_deleted\s+0/);
+  expect(deleted(deck.set)).toBe(`0:${revs[2]}`);
+  expect(deleted(used.set)).toBe(`0:${revs[4]}`);
+});
