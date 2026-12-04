@@ -1,4 +1,7 @@
 {"releases": [
+  {"number": "2026.16", "date": "2026-12-04", "items": [
+    {"title": "Small fixes and improvements.", "text": ""}
+  ]},
   {"number": "2026.15", "date": "2026-12-03", "items": [
     {"title": "Magic Estimation (beta)",
      "text": "Estimate many items in one go: everyone moves the items onto the card values at the same time – and you see the others move them live.",

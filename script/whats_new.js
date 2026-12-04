@@ -11,8 +11,8 @@
  * from before this feature but no NOTES_SEEN yet is a returning person and gets the dot once.
  * Texts come from our own file, but are still set via textContent only. */
 
-const NOTES_LATEST = '2026.15'; // the first release in release_notes.json (an E2E test checks they match)
-const NOTES_URL = './release_notes.json?v=56';
+const NOTES_LATEST = '2026.16'; // the first release in release_notes.json (an E2E test checks they match)
+const NOTES_URL = './release_notes.json?v=57';
 const NOTES_SEEN_KEY = 'NOTES_SEEN'; // literal in ensureUid() (script.js) too
 const NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
