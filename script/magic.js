@@ -1357,13 +1357,35 @@ function magicOnPointerUp(event) {
     if (drag === null || event.pointerId !== drag.pointerId) return;
     gMagic.drag = null;
     magicStopAutoScroll();
-    if (!drag.on) { // a click: pick it (or put it back down); a tap on the grip: the click event does that
+    if (!drag.on) {
+        // a quick flick (B-169 hotfix, Andreas): released far from where it was pressed, but no pointermove crossed
+        // MAGIC_DRAG_PX before (Chrome coalesces moves; a fast drag can end before the first one is handled). It is a
+        // drop at the release point, not a click - else the item was picked and seemed to fall back
+        if (event.type === 'pointerup' && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= MAGIC_DRAG_PX) {
+            magicFlickDrop(drag, magicBucketAt(event.clientX, event.clientY));
+            return;
+        }
+        // a click: pick it (or put it back down); a tap on the grip: the click event does that
         if (!drag.touch) magicTogglePick(drag.id);
         return;
     }
     const key = event.type === 'pointercancel' ? undefined : magicBucketAt(event.clientX, event.clientY);
     magicCleanDrag(drag);
     magicDrop(drag.id, drag.grab, key);
+    magicBlurItem();
+    renderMagic();
+}
+
+/* a drag that was over before it started (magicOnPointerUp): grab and drop in one go, as a drag would */
+function magicFlickDrop(drag, key) {
+    if (key === undefined || key === magicWhere(drag.id)) return; // beside the buckets or the same one: nothing moves
+    const why = magicWhyNot(drag.id);
+    if (why !== '') {
+        showToast(why, 3200);
+        return;
+    }
+    if (gMagic.pick !== null) magicPickToDrag(drag.id);
+    magicDrop(drag.id, magicGrab(drag.id), key);
     magicBlurItem();
     renderMagic();
 }
