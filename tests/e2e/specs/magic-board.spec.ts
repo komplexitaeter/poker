@@ -1369,3 +1369,47 @@ test('a quick drag lands where it is released: 10 flicks, a slow grab, a release
   await expect(bucket(alice, 'eight01').locator('.mg-item').filter({ hasText: 'TIX-2' })).toHaveCount(1);
   await expect(bucket(alice, 'two0001').locator('.mg-item').filter({ hasText: 'TIX-1' })).toHaveCount(1);
 });
+
+/* hotfix (Andreas, live, Chrome): the target lit up, but the item went back - Chrome can end a drag with pointercancel or
+ * a lost pointer capture (e.g. it starts its own drag and drop). Then the item goes into the bucket it was over; a
+ * native drag never starts on the table */
+test('a drag that the browser cancels lands in the bucket it was over; no native drag on the table', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Cancel', 'columns');
+  magicMode(t);
+  await alice.reload();
+  await pageReady(alice);
+  for (const [i, end] of (['pointercancel', 'lostpointercapture'] as const).entries()) {
+    const key = i === 0 ? 'TIX-1' : 'TIX-2';
+    const to = i === 0 ? 'five001' : 'eight01';
+    let from = null as { x: number; y: number } | null;
+    let b = null as { x: number; y: number; width: number; height: number } | null;
+    await expect(async () => {
+      await bucket(alice, to).scrollIntoViewIfNeeded({ timeout: 2000 });
+      from = await item(alice, key).boundingBox();
+      b = await bucket(alice, to).boundingBox();
+      expect(from !== null && b !== null).toBe(true);
+    }).toPass({ timeout: 10_000 });
+    const dropped = alice.waitForResponse(r => r.url().includes('magic_drop.php') && r.url().includes('bucket=' + to));
+    const prevented = await alice.evaluate(([fx, fy, tx, ty, kind]) => {
+      const o = (x: number, y: number) => ({ bubbles: true, cancelable: true, pointerId: 11, pointerType: 'mouse', button: 0, clientX: x, clientY: y, isPrimary: true });
+      const el = document.elementFromPoint(fx, fy)!;
+      el.dispatchEvent(new PointerEvent('pointerdown', o(fx, fy)));
+      document.dispatchEvent(new PointerEvent('pointermove', o(fx + 20, fy + 10))); // the drag starts
+      document.dispatchEvent(new PointerEvent('pointermove', o(tx, ty)));           // over the target: it lights up
+      const lit = document.querySelector('#magic [data-mg-bucket].target') as HTMLElement | null;
+      const drag = new DragEvent('dragstart', { bubbles: true, cancelable: true });
+      el.dispatchEvent(drag);
+      if (kind === 'pointercancel') document.dispatchEvent(new PointerEvent('pointercancel', o(tx, ty)));
+      else document.getElementById('magic')!.dispatchEvent(new PointerEvent('lostpointercapture', o(tx, ty)));
+      return { lit: lit?.dataset.mgBucket, dragPrevented: drag.defaultPrevented };
+    }, [from!.x + 20, from!.y + 10, b!.x + b!.width / 2, b!.y + 60, end] as const);
+    expect(prevented).toEqual({ lit: to, dragPrevented: true });
+    await expect(bucket(alice, to).locator('.mg-item').filter({ hasText: key })).toHaveCount(1);
+    expect((await dropped).status()).toBe(200);
+    await expect(alice.locator('body > .mg-flyer')).toHaveCount(0);
+  }
+  await alice.reload(); // the server has them
+  await pageReady(alice);
+  await expect(bucket(alice, 'five001').locator('.mg-item').filter({ hasText: 'TIX-1' })).toHaveCount(1);
+  await expect(bucket(alice, 'eight01').locator('.mg-item').filter({ hasText: 'TIX-2' })).toHaveCount(1);
+});
