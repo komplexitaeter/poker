@@ -43,6 +43,8 @@ Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe 
   kein Beispielset mehr für neue Teams; Live-SQL: 952 Beispielsets umgestellt, 938 ungenutzte gelöscht, 15 behalten),
   B-171 erster Schnitt (Artikel-Links im Deck-Tab nur für deutschsprachige Browser).
   Hotfix 2026-12-04 (#382, #383): schnelles Ziehen in Magic Estimation landete im alten Bucket (Chrome bündelt Mausbewegungen).
+  Hotfix 2026-12-04 (#384): Chrome brach das Ziehen ab (pointercancel/lost capture) → Item zurück; jetzt Ablage am
+  leuchtenden Ziel, kein natives Drag; Debug-Schalter `localStorage.MAGIC_DEBUG = '1'`.
 - **R1 (2026-10-28) – neuer Look, gleicher Ablauf** (#56; danach #57–#66): B-46 bis B-51 (Console Style, Seitengerüst,
   Menüs als Side Panel/Bottom-Sheet, fluide Karten), B-54, B-57; direkt danach B-63, B-64.
 - **R2 (2026-11-01):** B-66, B-67 (Basic Controls, Timer), B-68, B-69, B-70, B-73, B-74, B-75, B-77, B-78, B-79,

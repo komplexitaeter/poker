@@ -1075,8 +1075,17 @@ function magicPickActive() {
 }
 
 /* put the item into a bucket (MAGIC_EDGE: back to the edge) once the hold is there; shown at once */
+/* B-169 hotfix: localStorage MAGIC_DEBUG = '1' logs the end of every move and the answers to the console (Andreas can
+ * look in the browser's developer tools); off by default */
+let gMagicDebug = false;
+try { gMagicDebug = localStorage.getItem('MAGIC_DEBUG') === '1'; } catch (e) { /* no storage: off */ }
+function magicDebug(...parts) {
+    if (gMagicDebug) console.log('[magic]', ...parts);
+}
+
 function magicDrop(id, grab, bucket) {
     magicStopRenew();
+    magicDebug('drop', 'item', id, 'to', bucket, 'lies in', magicWhere(id));
     if (bucket === undefined || bucket === magicWhere(id)) { // no move: let it go
         magicRelease(id, grab);
         return;
@@ -1087,12 +1096,14 @@ function magicDrop(id, grab, bucket) {
     magicAnnounce((item !== null ? magicKeyOf(item) : 'The item') + ' put on ' + magicBucketLabel(bucket) + '.');
     renderMagic();
     grab.then(ok => {
+        magicDebug('grab', 'item', id, ok ? 'ok' : 'refused');
         if (!ok) {
             if (gMagic.pending.get(id) === entry) gMagic.pending.delete(id);
             renderMagic();
             return;
         }
         apiWrite(magicUrl('magic_drop.php', id, '&bucket=' + encodeURIComponent(bucket))).then(response => {
+            magicDebug('drop answer', 'item', id, 'to', bucket, response === null ? 'no answer' : response.status);
             if (gMagic.pending.get(id) !== entry) return;
             if (response !== null && response.ok) {
                 entry.seq = ++gMagic.pendingSeq; // stays until a state asked for after this answer
@@ -1369,7 +1380,12 @@ function magicOnPointerUp(event) {
         if (!drag.touch) magicTogglePick(drag.id);
         return;
     }
-    const key = event.type === 'pointercancel' ? undefined : magicBucketAt(event.clientX, event.clientY);
+    // pointercancel (Chrome: e.g. the browser took the gesture over) after a real move with a mouse: the bucket the
+    // item was over and that lit up is where it goes (Andreas, live: the target lit up, the item went back) - a finger
+    // that the browser takes over for scrolling still cancels
+    const key = event.type !== 'pointercancel' ? magicBucketAt(event.clientX, event.clientY)
+        : drag.touch ? undefined : drag.target;
+    magicDebug('end', event.type, 'item', drag.id, 'to', key, 'over', drag.target);
     magicCleanDrag(drag);
     magicDrop(drag.id, drag.grab, key);
     magicBlurItem();
@@ -1395,6 +1411,16 @@ function magicOnLostCapture(event) {
     const drag = gMagic.drag;
     if (event.target !== event.currentTarget) return; // the implicit capture of a touch moving over to the table
     if (drag === null || event.pointerId !== drag.pointerId || !drag.on) return;
+    magicDebug('lost capture', 'item', drag.id, 'over', drag.target);
+    if (!drag.touch && drag.target !== undefined) { // a mouse: like pointercancel, into the bucket it was over
+        gMagic.drag = null;
+        magicStopAutoScroll();
+        magicCleanDrag(drag);
+        magicDrop(drag.id, drag.grab, drag.target);
+        magicBlurItem();
+        renderMagic();
+        return;
+    }
     magicCancelAll();
 }
 
@@ -1796,6 +1822,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
         root.addEventListener('lostpointercapture', magicOnLostCapture);
+        // no native drag and drop of anything on the table (text, the tally, an image): Chrome would end our drag
+        // with pointercancel (B-169 hotfix)
+        root.addEventListener('dragstart', event => {
+            magicDebug('dragstart prevented');
+            event.preventDefault();
+        });
         root.addEventListener('wheel', magicStopSwipeBack, { passive: false });
         root.addEventListener('wheel', magicWheelSideways, { passive: false });
         root.addEventListener('keydown', magicOnKeyDown);
