@@ -177,8 +177,14 @@ test('cleanup block: unchanged example sets not in use are deleted; the deck, us
   expect(out).toContain('unchanged, the deck (kept)');
   expect(out).toContain('unchanged, used in the history (kept)');
   expect(out).toContain('changed (kept)');
-  expect(deleted(unused.set)).toBe(`1:${revs[0] + 1}`);
-  expect(deleted(oldValues.set)).toBe(`1:${revs[1] + 1}`);
+  // deleted: rev + 1 at least - the update test of this file runs its block in parallel (fullyParallel) and may give
+  // the set with the old values another rev + 1 first; the kept sets are never touched by either block
+  const rev = (s: { set_id: number }) => Number(sql(`select rev from pok_custom_sets_tbl where id = ${s.set_id}`));
+  const flag = (s: { set_id: number }) => sql(`select deleted from pok_custom_sets_tbl where id = ${s.set_id}`);
+  expect(flag(unused.set)).toBe('1');
+  expect(rev(unused.set)).toBeGreaterThanOrEqual(revs[0] + 1);
+  expect(flag(oldValues.set)).toBe('1');
+  expect(rev(oldValues.set)).toBeGreaterThanOrEqual(revs[1] + 1);
   expect(deleted(deck.set)).toBe(`0:${revs[2]}`);
   expect(deleted(changed.set)).toBe(`0:${revs[3]}`);
   expect(deleted(used.set)).toBe(`0:${revs[4]}`);
