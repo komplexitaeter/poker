@@ -657,10 +657,14 @@ function example_set_cards(): array
 
 /*
  * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
- * group animals) as the team's deck. Used by api/addteam.php (setup=<name>) and the old tool link
+ * group animals) as the team's deck. B-171 magic: the default deck, game mode Magic Estimation from the start. Used by api/addteam.php (setup=<name>) and the old tool link
  * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
  */
-const TEAM_SETUPS = array('animals' => array('variant' => 'animals'));
+const TEAM_SETUPS = array(
+    'animals' => array('variant' => 'animals'),
+    // B-171: the default deck, the board plays Magic Estimation from the start (stroke limit: none)
+    'magic' => array('game_mode' => 'magic'),
+);
 
 function team_setup_name(?string $name): ?string
 {

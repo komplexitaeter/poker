@@ -20,7 +20,7 @@ if (validate_team($t, $link)) {
 }
 else {
     if (strlen($tool) > 0) {
-        // B-144 step 3: preset=Animals (any case) is the setup "animals" (TEAM_SETUPS); other presets as before
+        // B-144 step 3: preset=Animals / B-171 preset=Magic (any case) are setups (TEAM_SETUPS); other presets as before
         $setup = team_setup_name($preset);
         $t = $setup !== null ? add_team($link, $team, $text, null, null, $setup) : add_team($link, $team, $text, $preset);
         $t = urlencode($t);

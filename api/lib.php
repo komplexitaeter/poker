@@ -1882,7 +1882,7 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
 {
     // B-144: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: its catalog variant is the deck
     $setup = team_setup_name($setup);
-    if ($setup !== null) $variant_id = TEAM_SETUPS[$setup]['variant'];
+    if ($setup !== null && isset(TEAM_SETUPS[$setup]['variant'])) $variant_id = TEAM_SETUPS[$setup]['variant'];
     $id_val = '';
     $preset_index = 0;
     $needs_setup = 0;
@@ -1959,6 +1959,18 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
 
     if ($sql->execute()) {
         $id_val = $id;
+        // B-171: a setup that starts in another game (magic): set right after the insert - a new team has no
+        // players, cards or items yet, so nothing to clear; a missing column (DDL B-169 magic) leaves it Poker
+        if ($setup !== null && isset(TEAM_SETUPS[$setup]['game_mode'])) {
+            try {
+                $mode = TEAM_SETUPS[$setup]['game_mode'];
+                $sql = $link->prepare("update pok_teams_tbl set game_mode = ? where id = ?");
+                $sql->bind_param('ss', $mode, $id);
+                $sql->execute();
+            } catch (mysqli_sql_exception $e) {
+                if (!is_missing_schema_error($e)) throw $e;
+            }
+        }
     }
 
     return $id_val;
