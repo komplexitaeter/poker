@@ -1309,3 +1309,63 @@ test('columns: only a mouse wheel scrolls sideways, a trackpad swipe keeps its d
   await alice.waitForTimeout(500);
   await expect(hs).not.toHaveClass(/auto-[lr]|wheeling/);
 });
+
+/* hotfix (Andreas, live): a quick drag must land where it is released - also when it ends before the first pointermove
+ * was handled (Chrome coalesces moves: then it looked like a click, the item was picked and seemed to fall back), and
+ * when the grab answers only after the drop */
+test('a quick drag lands where it is released: 10 flicks, a slow grab, a release without any move before', async ({ browser }) => {
+  const { alice, t } = await setup(browser, 'Magic Flick', 'columns');
+  magicMode(t);
+  await alice.route(/magic_grab\.php/, async route => { await new Promise(r => setTimeout(r, 400)); await route.continue(); });
+  await alice.reload();
+  await pageReady(alice);
+  const targets = ['three01', 'eight01', 'five001', 'thrtn01', 'two0001'];
+  for (let i = 0; i < 10; i++) {
+    const to = targets[i % targets.length];
+    await expect(item(alice, 'TIX-1')).toBeVisible();
+    let from = null as { x: number; y: number } | null;
+    let b = null as { x: number; y: number; width: number; height: number } | null;
+    await expect(async () => { // the table may be drawn again after the last drop: measure until both stand
+      await bucket(alice, to).scrollIntoViewIfNeeded({ timeout: 2000 });
+      from = await item(alice, 'TIX-1').boundingBox();
+      b = await bucket(alice, to).boundingBox();
+      expect(from !== null && b !== null).toBe(true);
+    }).toPass({ timeout: 10_000 });
+    await alice.mouse.move(from!.x + 20, from!.y + 10);
+    await alice.mouse.down();
+    const dropped = alice.waitForResponse(r => r.url().includes('magic_drop.php') && r.url().includes('bucket=' + to));
+    await alice.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2, { steps: 1 });
+    await alice.mouse.up();
+    await expect(bucket(alice, to).locator('.mg-item')).toHaveText(/TIX-1/);
+    expect((await dropped).status()).toBe(200); // after the slow grab, the server took it
+  }
+  await alice.unroute(/magic_grab\.php/);
+  // pressed on the item and released over 8 without a pointermove in between (a flick Chrome reports so)
+  await expect(item(alice, 'TIX-2')).toBeVisible();
+  let from = null as { x: number; y: number } | null;
+  let b = null as { x: number; y: number; width: number; height: number } | null;
+  await expect(async () => { // both ends in view (elementFromPoint), measured after the last redraw
+    await bucket(alice, 'eight01').scrollIntoViewIfNeeded({ timeout: 2000 });
+    await item(alice, 'TIX-2').scrollIntoViewIfNeeded({ timeout: 2000 });
+    from = await item(alice, 'TIX-2').boundingBox();
+    b = await bucket(alice, 'eight01').boundingBox();
+    expect(from !== null && b !== null).toBe(true);
+    const ok = await alice.evaluate(([fx, fy, tx, ty]) => !!document.elementFromPoint(fx, fy)?.closest('#magic .mg-item')
+      && (document.elementFromPoint(tx, ty)?.closest('#magic [data-mg-bucket]') as HTMLElement | null)?.dataset.mgBucket === 'eight01',
+      [from!.x + 20, from!.y + 10, b!.x + b!.width / 2, b!.y + b!.height / 2]);
+    expect(ok).toBe(true);
+  }).toPass({ timeout: 10_000 });
+  const flickDropped = alice.waitForResponse(r => r.url().includes('magic_drop.php') && r.url().includes('bucket=eight01'));
+  await alice.evaluate(([fx, fy, tx, ty]) => {
+    const el = document.elementFromPoint(fx, fy)!;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, clientX: fx, clientY: fy, isPrimary: true }));
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, clientX: tx, clientY: ty, isPrimary: true }));
+  }, [from!.x + 20, from!.y + 10, b!.x + b!.width / 2, b!.y + b!.height / 2]);
+  await expect(bucket(alice, 'eight01').locator('.mg-item').filter({ hasText: 'TIX-2' })).toHaveCount(1);
+  await expect(alice.locator('#magic .mg-item.picked')).toHaveCount(0);
+  expect((await flickDropped).status()).toBe(200);
+  await alice.reload(); // the server has them too
+  await pageReady(alice);
+  await expect(bucket(alice, 'eight01').locator('.mg-item').filter({ hasText: 'TIX-2' })).toHaveCount(1);
+  await expect(bucket(alice, 'two0001').locator('.mg-item').filter({ hasText: 'TIX-1' })).toHaveCount(1);
+});
