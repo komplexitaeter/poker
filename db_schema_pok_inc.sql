@@ -1615,3 +1615,102 @@ commit;
 drop temporary table if exists b144_unchanged;
 drop temporary table if exists b144_expected;
 /* end B-144 animals values */
+
+/* B-144 example cleanup (Andreas, 2026-12-04): since the animals are the catalog set "Animals", teams see them twice.
+   This block soft-deletes (deleted = 1, rev + 1, exactly like "Delete" in the set editor for a set that is not in use;
+   the card rows stay) every example set "Animals (Example)" that is
+   - unchanged: name, exactly its 6 card rows, emoji, headings, colours, no symbol, and either the values/descriptions of
+     the update "B-144 animals values" or (a team skipped there) the old values 1/2/3/5/8/13 without descriptions,
+   - not the team's deck (deck_id <> 'c-<set id>'),
+   - and never used: none of its card keys on the table (players), in the round history (roundstat details, also the
+     card before a change) or at an item (result, distribution). The board draws a card of a deleted set it no longer
+     knows as its key (done list, spread of a done item), so used sets stay - also changed ones and the deck, always.
+   Like the update: owning team rows locked first, the selection checked again under the lock. Idempotent: a deleted
+   set is never selected again. No notify: open boards drop the set from their menu with their next load.
+   Output: the sets by state before and after. Low traffic preferred (evening).
+   Run only this block: sed -n '/^\/\* B-144 example cleanup/,/^\/\* end B-144 example cleanup/p' db_schema_pok_inc.sql */
+set names utf8mb4;
+drop temporary table if exists b144c_expected;
+create temporary table b144c_expected (
+  pos tinyint unsigned primary key, txt varchar(48) character set utf8mb4 collate utf8mb4_bin, heading varchar(16),
+  color varchar(16), old_num decimal(10,2), new_num decimal(10,2), descr varchar(160)
+) engine=memory;
+insert into b144c_expected values
+  (0, convert(unhex('F09F909C') using utf8mb4), 'Ant',      'brown', 1,  0,      'Just do it – we don''t count it.'),
+  (1, convert(unhex('F09F9081') using utf8mb4), 'Mouse',    'red',   2,  0.5,    'Small – half of our standard size.'),
+  (2, convert(unhex('F09F9095') using utf8mb4), 'Dog',      'amber', 3,  1,      'Our standard size – this is what we aim for.'),
+  (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we leave it – we don''t know yet how to make it smaller.'),
+  (4, convert(unhex('F09F9098') using utf8mb4), 'Elephant', 'grey',  8,  999998, 'Too big for a sprint – we have an idea how to split it.'),
+  (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
+
+/* MySQL cannot open a temporary table twice in one statement: a second copy for the old values */
+drop temporary table if exists b144c_expected_old;
+create temporary table b144c_expected_old engine=memory select * from b144c_expected;
+
+/* the state of every example set that is not deleted: unchanged (new or old values) or changed, deck or not, used or not */
+drop temporary table if exists b144c_state;
+create temporary table b144c_state (
+  set_id int unsigned primary key, team_id varchar(80), unchanged tinyint, is_deck tinyint, used tinyint
+) engine=memory;
+drop procedure if exists b144c_fill;
+delimiter //
+create procedure b144c_fill()
+begin
+  delete from b144c_state;
+  insert into b144c_state (set_id, team_id, unchanged, is_deck, used)
+  select s.id, s.team_id,
+         s.name = 'Animals (Example)'
+           and (select count(1) from pok_custom_cards_tbl c where c.set_id = s.id) = 6
+           and ((select count(1) from pok_custom_cards_tbl c join b144c_expected e on e.pos = c.position
+                  where c.set_id = s.id and c.active = 1 and c.symbol_id is null
+                    and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+                    and c.numeric_value = e.new_num and binary c.description = binary e.descr) = 6
+             or (select count(1) from pok_custom_cards_tbl c join b144c_expected_old e on e.pos = c.position
+                  where c.set_id = s.id and c.active = 1 and c.symbol_id is null
+                    and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+                    and c.numeric_value = e.old_num and c.description is null) = 6),
+         exists (select 1 from pok_teams_tbl t where t.id = s.team_id and t.deck_id = concat('c-', s.id)),
+         exists (select 1 from pok_custom_cards_tbl c join pok_players_tbl p on p.team_id = s.team_id
+                  where c.set_id = s.id and (p.card_key = c.card_key or p.original_card_key = c.card_key))
+         or exists (select 1 from pok_custom_cards_tbl c join pok_roundstat_details_tbl d on d.team_id = s.team_id
+                  where c.set_id = s.id and (d.card_key = c.card_key or d.original_card_key = c.card_key))
+         or exists (select 1 from pok_custom_cards_tbl c join pok_topic_items_tbl i on i.team_id = s.team_id
+                  where c.set_id = s.id and (i.result_card_key = c.card_key
+                                             or i.distribution like concat('%"', c.card_key, '"%')))
+    from pok_custom_sets_tbl s
+   where s.deleted = 0 and (s.example = 1 or s.name = 'Animals (Example)');
+end//
+delimiter ;
+
+call b144c_fill();
+select case when unchanged and not is_deck and not used then 'unchanged, not in use (to delete)'
+            when unchanged and is_deck then 'unchanged, the deck (kept)'
+            when unchanged then 'unchanged, used in the history (kept)'
+            else 'changed (kept)' end as before_state, count(1) as sets
+  from b144c_state group by before_state order by before_state;
+
+set session lock_wait_timeout = 5;
+start transaction;
+/* the owning team rows first (like the set editor), then the selection again under the lock */
+select count(1) as b144c_teams_locked from (
+  select t.id from pok_teams_tbl t join b144c_state s on s.team_id = t.id
+   where s.unchanged and not s.is_deck and not s.used
+     for update) x;
+call b144c_fill();
+update pok_custom_sets_tbl s join b144c_state b on b.set_id = s.id
+   set s.deleted = 1, s.rev = s.rev + 1
+ where b.unchanged and not b.is_deck and not b.used and s.deleted = 0;
+select row_count() as b144c_sets_deleted;
+commit;
+
+call b144c_fill();
+select case when unchanged and not is_deck and not used then 'unchanged, not in use (to delete)'
+            when unchanged and is_deck then 'unchanged, the deck (kept)'
+            when unchanged then 'unchanged, used in the history (kept)'
+            else 'changed (kept)' end as after_state, count(1) as sets
+  from b144c_state group by after_state order by after_state;
+drop procedure if exists b144c_fill;
+drop temporary table if exists b144c_state;
+drop temporary table if exists b144c_expected_old;
+drop temporary table if exists b144c_expected;
+/* end B-144 example cleanup */
