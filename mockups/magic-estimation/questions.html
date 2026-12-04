@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agile Poker – magic estimation: decisions and open questions (B-169)</title>
+<style>
+    body { font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; padding: 2rem; background: #0c0e12; color: #d9dee8; }
+    main { max-width: 62rem; }
+    h1 { font-size: 20px; margin: 0 0 .3rem; } h1::before { content: "$ "; color: #5af78e; }
+    h2 { font-size: 15px; margin: 1.8rem 0 .4rem; color: #8b94a5; } h2::before { content: "## "; color: #586174; }
+    p, li { color: #b9c0cc; } li { margin: .45rem 0; } b { color: #d9dee8; }
+    .ok::marker { color: #5af78e; }
+    a { color: #84cbff; }
+    small { color: #8b94a5; }
+</style>
+</head>
+<body>
+<main>
+<h1>Magic estimation – decisions and open questions (B-169), V5</h1>
+<p><a href="./?state=live">← back to the mockup</a> · <a href="../">all mockups</a></p>
+
+<h2>Decided (Andreas, 2026-12-01) – and where to see it</h2>
+<ul>
+    <li class="ok"><b>Strokes:</b> a stroke whenever the bucket changes – also back to the edge. The first move from the edge onto the scale is free.
+        Back at the edge an item goes to its backlog place.</li>
+    <li class="ok"><b>Limit (optional, Board settings → Game):</b> at the limit the item stays where it is <b>until the round ends</b> (amber, lock,
+        “needs a talk”) – no unlock during the round. At the end it gets the value of its bucket and keeps the mark (results: lock icon).
+        “New round” starts with no strokes. <small><a href="./?state=live&amp;max=3&amp;sim=off">live, limit 3</a> · <a href="./?state=done">done</a></small></li>
+    <li class="ok"><b>Start / finish:</b> like a round on the board today (“New round”, “Finish round”); anyone may finish.</li>
+    <li class="ok"><b>Observers</b> don’t move items (calm hint, a click shows “You are observing – only players move items.”).
+        <small><a href="./?state=live&amp;role=observer">observer</a></small></li>
+    <li class="ok"><b>Edge:</b> backlog order; the next ones lie open, the rest is a stack – only its top item can be taken. Items still at the edge
+        at the end get no estimate and stay open. <small><a href="./?state=many">many (32 items)</a></small></li>
+    <li class="ok"><b>? and ☕</b> stay as buckets (own section); items there keep no value.</li>
+    <li class="ok"><b>Settings not twice (V3):</b> Board settings as on the board, tabs <b>Deck | Game | Team</b> (“Results” becomes “Game”).
+        Deck as today – the card set is for both games. Game: on top “Planning Poker | Magic Estimation”, below only the options of that game:
+        Planning Poker the four of today (unchanged); Magic Estimation “Names at the meeples” (the same stored anonymous setting) and “Strokes per item”.
+        <small><a href="./?state=settings&amp;game=magic">Game: Magic Estimation</a> · <a href="./?state=settings&amp;game=poker">Game: Planning Poker</a> ·
+        <a href="./?state=settings&amp;tab=deck">Deck</a></small></li>
+    <li class="ok"><b>Rich cards (V3):</b> with card sets that have titles and descriptions (Delegation Poker, Consent decision) every bucket shows the
+        title and, as far as there is room, the description (2–3 lines); the full text is in the info line under the scale (pointer / focus, like the
+        deck’s info line) and in the tooltip. Phones: title and description on top of the bucket row. Results read “→ 3 serious concerns”.
+        <small><a href="./?state=live&amp;deck=delegation">Delegation Poker</a> · <a href="./?state=live&amp;deck=consent">Consent decision</a></small></li>
+    <li class="ok"><b>Phones:</b> drag at the grip ⠿, the page scrolls along; fallback tap an item, then a bucket or a “put on” card.</li>
+    <li class="ok"><b>Anonymous</b> (grey meeples, “someone” at the card, reactions from the group) and <b>presenter</b> (clean view, exit bottom left)
+        as in V2. <small><a href="./?state=anon">anonymous</a> · <a href="./?state=presenter">presenter</a></small></li>
+</ul>
+
+<h2>V4 (2026-12-01): the scale in one row – for comparison</h2>
+<ul>
+    <li><b>One row, left to right</b> (<code>layout=row</code>): the buckets get narrower down to about 116 px (“Comfortable”), then the scale
+        scrolls sideways. Soft edges and arrows with the number of buckets beyond show that there is more; dragging at the left/right end
+        scrolls along (mock panel “Demo: drag to the far right”). When someone else moves a card to a bucket out of view, the arrow on that
+        side lights up in their colour (“Ben → 89”); my view never scrolls by itself.
+        <small><a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=comfy">Comfortable</a> · <a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=comfy&amp;demo=edge">with the demo</a></small></li>
+    <li><b>Zoom “Fit all” ↔ “Comfortable”</b> above the scale: Fit all keeps every bucket in view; narrow buckets show the item’s key
+        only (very narrow: just the number), the title in the tooltip. <small><a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;zoom=fit">Fit all</a></small></li>
+    <li><b>Height:</b> every bucket uses the full height, items one below the other; compact (one line) only when it is really full.</li>
+    <li><b>Control cards:</b> one row too (scrolls sideways when needed); narrow: card and count only, the label in the tooltip.</li>
+    <li><b>Rich cards</b> in narrow buckets: heading always, the description smaller (very narrow: only in the info line under the scale).
+        <small><a href="./?state=live&amp;deck=consent&amp;ctrl=5&amp;zoom=fit">Consent, Fit all</a> · <a href="./?state=live&amp;deck=delegation&amp;ctrl=5&amp;zoom=fit">Delegation, Fit all</a></small></li>
+    <li><b>Phones</b> stay a vertical list. The old layout with several rows for comparison: <a href="./?state=many&amp;deck=full&amp;ctrl=5&amp;layout=wrap">layout=wrap</a>.</li>
+</ul>
+
+<h2>V5 (2026-12-02): lanes – for comparison with V4</h2>
+<ul>
+    <li><b>One lane per value</b>, smallest on top (<code>layout=lanes</code>, default in V5): on the left the card (count as a badge), with rich cards
+        heading and description beside it (cut, full text as tooltip and in the info line); on the right the items side by side, as high as the card.
+        A lane grows only when its items need a second line – or, with <code>lanefill=scroll</code>, it scrolls sideways.</li>
+    <li>The edge stays a column on the left (stack at its foot); the control cards are lanes below the scale, set apart.</li>
+    <li>Many values: the lanes scroll up and down, chips “▾ 6 below / ▴ 3 above”; dragging at the top/bottom scrolls along; when someone moves
+        a card to a lane out of view, the chip lights up in their colour (“▾ Ben → 89”).</li>
+</ul>
+
+<h2>Still open</h2>
+<ol>
+    <li><b>Anonymous and the seat:</b> in the mockup the seat of the moving person shows nothing. Fine?</li>
+    <li><b>Presenter and moving:</b> may the presenter still drag items on the shared screen (mockup: yes, like everyone)?</li>
+    <li><b>Which card sets:</b> all sets (also T-shirt sizes, traffic lights, emotions, stars), or only some? Do 0, ½ and ∞ stay buckets?</li>
+    <li><b>Many items:</b> an upper limit per round, or just a hint?</li>
+    <li><b>Rich cards, own cards:</b> custom cards with a heading – same as the catalogue (heading in the bucket)? And the card style (banner,
+        inverted): the mockup shows the plain mini card plus the heading – enough, or should the bucket head take the set’s style?</li>
+    <li><b>Switching the game in a running round:</b> what happens to a magic round that is not finished (keep the positions, or start over)?</li>
+</ol>
+
+<h2>Technical note (for cutting with Ben and Fred)</h2>
+<ul>
+    <li>Live positions while dragging (poker-msg messages, a few per second per person, like the emoji throws) and a lock per item on the server;
+        positions and strokes in the database, the values go to the items when the round ends. Game and limit as team settings next to the anonymous flag.</li>
+    <li>The column fit and “compact when full” need a little measuring in JS (<code>fitScale()</code> in the mockup); the rest is CSS.
+        Headings and descriptions come from the card model (deck.js) like on the cards.</li>
+</ul>
+</main>
+</body>
+</html>

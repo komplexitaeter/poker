@@ -1,4 +1,5 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { asUser } from './helpers';
 
 /**
@@ -26,6 +27,10 @@ async function setNames(request: APIRequestContext, t: string): Promise<string[]
 
 test('parallel first loads and new sets of many new teams do not deadlock', async ({ request }) => {
   const teams = await Promise.all(Array.from({ length: TEAMS }, (_, i) => addTeam(request, `Parallel ${i}`)));
+  // B-144: new teams get no example set any more; as teams created before, they get it on their first load
+  for (const t of teams) expect(t).toMatch(/^[a-z0-9-]+$/); // safe for the SQL below
+  execFileSync('mysql', ['-h127.0.0.1', '-upok_e2e', '-ppok_e2e', 'pok_e2e', '-e',
+    `update pok_teams_tbl set example_set_given = 0 where id in (${teams.map(t => `'${t}'`).join(',')})`]);
   const results = await Promise.all(teams.flatMap(t => [
     // first load: gives the example set
     request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(UID)).then(res => res.status()),

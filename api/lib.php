@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/lib_custom.php'; // B-98 S4: custom sets
 require_once __DIR__ . '/lib_topics.php'; // B-52 S1: topic items
+require_once __DIR__ . '/lib_magic.php'; // B-169: magic estimation
 
 /*
  * B-150: error of a core function (api/lib_core_*.php) or of the v1 router: HTTP status, stable error code (part of
@@ -820,6 +821,7 @@ function store_team_deck($link, string $t, array $deck, array $catalog, bool $se
     $done = $setup_done ? 1 : 0;
     $sql->bind_param('ssssis', $deck['id'], $deck_cards, $deck_controls, $flags, $done, $t);
     $sql->execute();
+    magic_sweep_deck_locked($link, $t, $deck); // B-169: items in buckets that are gone go back to the edge
 }
 
 /*
@@ -985,9 +987,10 @@ function is_missing_schema_error(mysqli_sql_exception $e): bool
  * callers that change the deck call this BEFORE storing the new deck) and pok_roundstat_details_tbl, then all cards
  * up. type_code NEW_ROUND if every player had a card down, else CANCEL_ROUND. B-104: the snapshot keeps
  * original_card_key (card at the reveal of a player who changed it afterwards), then it is cleared. B-115: the new
- * round takes over show_card_changes as round_show_card_changes. Does not notify.
+ * round takes over show_card_changes as round_show_card_changes. Does not notify. B-169: $keep_chosen (switch to
+ * Magic Estimation) keeps a chosen result of the active item (record_round_on_active_item()).
  */
-function start_new_round($link, string $t): void
+function start_new_round($link, string $t, bool $keep_chosen = false): void
 {
     $round_before = current_round_id($link, $t); // B-163: the snapshot below starts the next round id
     $sql = $link->prepare( "delete from pok_players_tbl
@@ -1057,7 +1060,7 @@ function start_new_round($link, string $t): void
        A missing table (code deployed before the schema) must not break "New round": the failed statement does not
        end the transaction, the round goes on without it. Anything else (e.g. a deadlock) is rethrown (B-52 S1b review). */
     try {
-        record_round_on_active_item($link, $t, $round_before);
+        record_round_on_active_item($link, $t, $round_before, $keep_chosen);
         set_round_item($link, $t, null); // S1d: the next round belongs to the item that is active at its first card
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
@@ -1668,6 +1671,9 @@ function getDao($t, $id, bool $keep_ended = false) {
         error_log('poker dao: topic items not loaded: ' . $e->getMessage());
     }
 
+    // B-169: game mode (poker | magic); the magic state itself comes from magic_state.php when magic_rev changed
+    $magic = magic_settings($link, $t);
+
     /* Read-only: a missing user row gives the defaults above. getDao() must never create pok_user_tbl rows: a
        dao.php still in flight with a UID that "Delete my data" has just removed would bring the row back. The row is
        created where the user stores something: name.php (join) and update_user.php (settings). */
@@ -1781,6 +1787,9 @@ function getDao($t, $id, bool $keep_ended = false) {
         "show_avg"=>$show_avg,
         "anonymous_mode"=>$anonymous_mode,
         "anonymous_request_toggle"=>$anonymous_request_toggle,
+        "game_mode"=>$magic['game_mode'], // B-169: poker | magic (magic estimation)
+        "magic_rev"=>$magic['magic_rev'], // B-169: +1 with every change of the magic state (api/magic_state.php)
+        "magic_stroke_limit"=>$magic['stroke_limit'], // B-169: strokes per item at which it stops, null = no limit
         "show_tips"=>$show_tips, // B-96: 1 = show the tips in #round_tip, 0 = hidden for the whole team
         "show_card_changes"=>$show_card_changes, // B-115: team setting "See changed cards", 1 = on (default)
         "round_show_card_changes"=>$round_show_card_changes, // B-115: the setting of the running round, 0 = no stacks
@@ -1869,8 +1878,11 @@ function get_roadmap_items($link, string $user_id, ?int $item_id = null): array 
  * B-151, from $variant_id (a variant id of card_catalog.json, e.g. 'tshirt', checked by the caller; MCP create_team), else
  * the default deck; the control cards are the catalog defaults in every case. Returns the team id ('' on failure).
  */
-function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null): string
+function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null): string
 {
+    // B-144: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: its catalog variant is the deck
+    $setup = team_setup_name($setup);
+    if ($setup !== null) $variant_id = TEAM_SETUPS[$setup]['variant'];
     $id_val = '';
     $preset_index = 0;
     $needs_setup = 0;
@@ -1939,9 +1951,10 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
         }
     }
 
+    // B-144: new teams get no example set any more (example_set_given = 1); the animals are a catalog set
     $sql = $link->prepare("INSERT INTO pok_teams_tbl(id, cardset_flags, name, results_order, topic, needs_setup
-                                                    ,deck_id, deck_cards, deck_controls)
-                                VALUES(?,?,?,'SEQUENCE',?,?,?,?,?)");
+                                                    ,deck_id, deck_cards, deck_controls, example_set_given)
+                                VALUES(?,?,?,'SEQUENCE',?,?,?,?,?,1)");
     $sql->bind_param('ssssisss', $id, $cardset_flags, $t, $topic, $needs_setup, $deck_id, $deck_cards, $deck_controls);
 
     if ($sql->execute()) {

@@ -142,8 +142,46 @@ function core_board_get(mysqli $link, array $actor, bool $include_items = false,
             'show_card_changes' => (int)$dao['show_card_changes'] === 1,
         ],
     ];
+    $board['game'] = board_game($link, $t, (string)$actor['uid'], $text);
     if ($include_items) $board['items'] = core_item_list($link, $actor, 'open', 100, 0)['items'];
     return $board;
+}
+
+/*
+ * B-169: the game of the board: {mode: 'poker' | 'magic', stroke_limit (magic: strokes at which an item needs a talk,
+ * null = none), items (magic only, else null): the open items in backlog order (at most 100) with where they lie -
+ * {key, heading, value (text of the item's value, null = none), card_key, bucket (text of the bucket, null = the
+ * backlog/edge), bucket_key, strokes, needs_talk}}. Like the board: the value is the item's chosen result, the bucket
+ * follows from it (magic_bucket_of()); who moves an item is never part of it.
+ */
+function board_game(mysqli $link, string $t, string $uid, callable $text): array
+{
+    $settings = magic_settings($link, $t);
+    $game = ['mode' => $settings['game_mode'], 'stroke_limit' => $settings['stroke_limit'], 'items' => null];
+    if ($settings['game_mode'] !== GAME_MODE_MAGIC) return $game;
+    try {
+        $places = [];
+        foreach (magic_places($link, $t, $uid, magic_team_deck($link, $t), $settings) as $place) $places[$place['item_id']] = $place;
+        $sql = $link->prepare("select id, ext_id, heading, needs_talk from pok_topic_items_tbl
+                                where team_id = ? and status = 'open' order by position, id limit 100");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $rows = $sql->get_result()->fetch_all(MYSQLI_ASSOC);
+        $sql->close();
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+        return $game;
+    }
+    $game['items'] = array_map(function (array $row) use ($places, $text, $settings): array {
+        $place = $places[(int)$row['id']] ?? null;
+        $value = $place['value'] ?? null;
+        $bucket = $place['bucket'] ?? null;
+        $strokes = (int)($place['strokes'] ?? 0);
+        return ['key' => $row['ext_id'], 'heading' => $row['heading'], 'value' => $text($value), 'card_key' => $value,
+                'bucket' => $text($bucket), 'bucket_key' => $bucket, 'strokes' => $strokes,
+                'needs_talk' => (int)$row['needs_talk'] === 1 || magic_is_locked($strokes, $settings['stroke_limit'])];
+    }, $rows);
+    return $game;
 }
 
 /*

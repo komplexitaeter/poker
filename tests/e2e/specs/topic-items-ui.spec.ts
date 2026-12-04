@@ -1189,3 +1189,25 @@ test('"Done" loads its list while the item form is open on "Items" (live bug aft
   await showTab(alice, 'open');
   await expect(alice.locator('#ti_form')).toBeVisible();
 });
+
+test('done list: an item estimated with Magic Estimation says "magic estimation" instead of "no round" (B-169)', async ({ browser }) => {
+  const { alice, t, ids } = await setup(browser, 'Topic UI Magic');
+  const ann = ids[0];
+  const post = (script: string, params: Record<string, string>, form?: Record<string, string>) =>
+    alice.request.post(`/api/${script}?${new URLSearchParams({ t, ...params })}`, asUser(ann, form ? { form } : {}));
+  const added = await post('topic_item_add.php', {}, { heading: 'Estimated by magic', ext_id: 'MG-1' });
+  const item = String((await added.json()).item_id);
+  await post('topic_item_add.php', {}, { heading: 'Poker item', ext_id: 'MG-2' });
+  expect((await post('update_team.php', { game_mode: 'magic' })).ok()).toBeTruthy();
+  const card = (await (await alice.request.get(`/api/dao.php?t=${t}`, asUser(ann))).json()).deck.cards[2] as string;
+  expect((await post('magic_drop.php', { item, bucket: card })).ok()).toBeTruthy();
+  expect((await post('magic_new_round.php', { close: '1' })).ok()).toBeTruthy();
+  expect((await post('update_team.php', { game_mode: 'poker' })).ok()).toBeTruthy();
+
+  await alice.reload();
+  await openTopics(alice);
+  await showTab(alice, 'done');
+  const done = alice.locator('#ti_done > li').first();
+  await expect(done.locator('.ti-h')).toContainText('Estimated by magic');
+  await expect(done.locator('.ti-rounds')).toHaveText('magic estimation');
+});

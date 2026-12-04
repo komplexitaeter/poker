@@ -467,6 +467,7 @@ textarea.field {
 
     /* R3 review V10: the message for an empty name right below the field, above the button */
     #team_err { order: 1; margin: 0 0 var(--space-4); }
+    #setup_note { order: 1; margin: calc(-1 * var(--space-2)) 0 var(--space-4); } /* B-144: below the field */
     #teaminput[aria-invalid="true"] { margin-bottom: var(--space-2); }
 }
 
@@ -515,6 +516,15 @@ textarea.field {
     font-size: var(--fs-s);
 }
 .team-err[hidden] { display: none; }
+
+/* B-144: a start link with ?setup=… - a calm line below the form what the new board brings (script_team.js) */
+.setup-note {
+    margin: var(--space-2) auto 0;
+    padding: 0 var(--space-3);
+    color: var(--muted);
+    font-size: var(--fs-s);
+}
+.setup-note[hidden] { display: none; }
 
 /* R3 start page: how it works - three equal steps in a row: a picture in the card style (pencil and chain link from
  * init.html's sprite, one real deck card for the vote), all in the same box and of about the same weight, a word
@@ -5297,6 +5307,15 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-setbtn:hover { border-color: var(--accent); }
 
 .dm-setbtn:hover .cm { color: var(--accent); }
+/* B-144: a catalog set with a page that explains it (card_catalog.json howto): a calm line below its cards (script_deck.js) */
+/* the last thing in the Deck tab, with a clear gap above: a book icon, the label in the normal text colour, the
+ * "opens another site" arrow; underlined on hover and focus */
+.dm-howto { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin-top: var(--space-3);
+    font-size: var(--fs-s); color: var(--text); text-decoration: none; }
+.dm-howto .i { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.dm-howto .dm-ext { width: 13px; height: 13px; color: var(--muted); }
+.dm-howto:hover span, .dm-howto:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.dm-howto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
 
 .dm-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
@@ -5358,12 +5377,17 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .dm-back:hover { color: var(--accent); }
 
 .dm-sub { margin: 0 0 6px; font-size: var(--fs-m); color: var(--text); }
+/* B-144 (9 built-in sets): "‹ Deck / Choose a card set" on one line, so the list of sets still fits on a desktop */
+.dm-back + .dm-sub { display: flex; align-items: center; min-height: var(--tap); margin: 0 0 2px; }
+.dm-back + .dm-sub::before { content: "/" / ""; margin-right: 8px; color: var(--muted); font-weight: normal; }
+.dm-back:has(+ .dm-sub) { float: left; margin-right: 8px; }
+.dm-back + .dm-sub + * { clear: both; }
 
 .dm-sub:focus { outline: none; }
 
 .dm-plist { margin: 0; padding: 0; list-style: none; }
 
-.dm-prow { border-bottom: 1px solid var(--line); }
+.dm-prow { border-bottom: 0; }
 
 .dm-prow-b {
     display: grid;
@@ -5372,6 +5396,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
     gap: 10px;
     width: 100%;
     min-height: var(--tap); /* Andreas (compact list): all built-in and own sets fit on a desktop screen */
+    box-shadow: inset 0 -1px 0 var(--line); /* the line between the rows inside the row: no extra pixel per set */
     padding: 1px 8px 1px 4px; /* R3 review: room on the right, the tick / arrow is never cut off */
     border: 0;
     background: none;
@@ -5397,7 +5422,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 
 /* deck menu: "Your sets (n / max)", a row per set with its pen, "+ New set" */
 .cs-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 2px; }
-.cs-sec2 { margin-top: 6px; }
+.cs-sec2 { margin-top: 2px; }
 /* Andreas: "+ New set" as its own dashed row below the own sets, in the accent colour, one line high (--tap) like
  * the rows above it, so the compact list still fits on a desktop screen */
 .cs-new {
@@ -5406,7 +5431,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
     gap: 6px;
     width: 100%;
     min-height: var(--tap);
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     padding: 0 10px 0 4px;
     box-sizing: border-box;
     border: 1px dashed var(--accent);
@@ -7408,6 +7433,11 @@ body.api-doc {
 .wn-item:has(.wn-item-x:empty) .wn-item-t { margin: 0; font-size: var(--fs-s); font-weight: normal; color: var(--muted); }
 .wn-where { margin: 6px 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--muted); }
 .wn-where-l { color: var(--topic-color); }
+/* B-164: links of an item (whats_new.js), a calm list below its text */
+.wn-links { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-s); line-height: 1.5; }
+.wn-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); overflow-wrap: anywhere; }
+.wn-link:hover, .wn-link:focus-visible { color: var(--accent); }
+.wn-link .i { width: 13px; height: 13px; flex: none; }
 /* a screenshot, set apart from the real UI around it: a padded frame on the box colour, slightly tilted shadow */
 .wn-img {
     display: block;
@@ -7483,7 +7513,7 @@ html.pk-presenter:not(.pk-remote) .presenter-bar {
     display: flex;
     gap: var(--space-2);
 }
-html.pk-solo .presenter-reopen { display: none; }
+html.pk-solo .presenter-reopen, html.pk-magic .presenter-reopen { display: none; } /* B-169: no remote in Magic Estimation */
 
 .presenter-bar > button {
     min-height: var(--tap);
@@ -7669,3 +7699,838 @@ html.pk-remote .remote-vote {
     overflow-wrap: anywhere;
 }
 html.pk-remote .remote-vote:not(:empty)::before { content: "> "; color: var(--muted); }
+
+/* ---------- Magic estimation (B-169) ----------
+ * html.pk-magic (magic.js, dao game_mode 'magic'): the table shows the edge with the open items (#magic .mg-rail, the
+ * next ones open, the rest a stack), the scale of buckets (the value cards of the deck, .mg-scale) and the control
+ * cards ("can't estimate yet", .mg-controls); the column shows progress, "needs a talk", Finish round and the results
+ * (#magic_side). The poker parts (cards on the table, deck, spread, round buttons) are hidden. Look: Delia's mockup
+ * mockups/magic-estimation/ (V3); class names with mg- (the board has its own .controls, .item ...). */
+html.pk-magic :is(#cbox, #table_summary, #observers, .down-container, aside.side, #round_status,
+    #newroundbtn, #nextitem_btn, .rail-vote, .rail-result, #rail_acts) { display: none !important; }
+.magic[hidden], .magic-side[hidden] { display: none; }
+
+.magic { --mg-rail-w: 220px; text-align: left; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 8px 14px; }
+@media (max-width: 1400px) and (min-width: 800px) { .magic { --mg-rail-w: 200px; } }
+@media (min-width: 1800px) { .magic { --mg-rail-w: 260px; } }
+.magic .mg-sl, .magic-side .mg-sl { color: var(--muted); margin: 0; font-size: var(--fs-s); font-weight: normal; }
+.magic .mg-sl::before, .magic-side .mg-sl::before { content: "// "; color: var(--line-strong); }
+.mg-banner { margin: 0; font-size: var(--fs-s); color: var(--muted); min-height: 22px; }
+.mg-banner b { color: var(--text); font-weight: normal; }
+.mg-banner .mg-tally { vertical-align: -1px; margin: 0 2px; }
+.mg-obs-note { display: inline-flex; align-items: center; gap: 5px; color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-m); padding: 0 7px; }
+.mg-obs-note .i { width: 14px; height: 14px; }
+
+.mg-field { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--mg-rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+.mg-drop { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.mg-rail { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.mg-rail .mg-drop { flex: 1; overflow: auto; padding: 2px; border-radius: 8px; }
+.mg-empty { color: var(--muted); font-size: var(--fs-xs); text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 8px; }
+.mg-scale-wrap { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+/* as many columns as fit (magicFitScale() sets --cols), several rows share the height */
+.mg-scale { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, var(--n, 7)), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+/* large screens: each row as high as its fullest bucket (empty rows stay low, at least the card plus one item); a full
+ * bucket stops growing at --mg-drop-max, gets compact (.crowded, magicFitScale()) and only then scrolls; if the rows
+ * still do not fit, the scale scrolls – the control cards below stay in view */
+@media (min-width: 800px) {
+    .mg-scale { flex: 0 1 auto; grid-auto-rows: minmax(118px, auto); align-content: start; overflow-y: auto; scrollbar-width: thin; }
+    .mg-bucket .mg-drop { max-height: var(--mg-drop-max, 34vh); }
+}
+.mg-controls { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-height: 0; }
+/* large screens: the control cards take at most ~40 % of the height, the rest scrolls; the scale keeps its room */
+@media (min-width: 800px) { .mg-controls { max-height: 40%; } }
+.mg-controls[hidden] { display: none; }
+/* the control cards: as many side by side as fit, each row as high as its content (no fixed height: with 5+ control
+ * cards the rows used to squeeze and the cards stuck out over the heading) */
+.mg-ctrl-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: minmax(64px, auto); gap: 8px; min-height: 0; overflow-y: auto; }
+
+.mg-bucket { min-height: 0; display: flex; flex-direction: column; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; transition: border-color .15s, background .15s; }
+.mg-bh { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; border-bottom: 1px dashed var(--line); }
+.mg-cnt { margin-left: auto; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: 0 5px; }
+.mg-cnt.zero { opacity: .5; }
+.mg-bucket .mg-drop { flex: 1; overflow: auto; padding: 6px; scrollbar-width: thin; }
+.mg-bucket.ctrl { flex-direction: row; min-width: 0; }
+/* the head of a control bucket: the card on the left, the label and the count beside it (fits the row's height) */
+.mg-bucket.ctrl .mg-bh { flex: none; width: 124px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto; align-content: center; align-items: center; gap: 2px 8px; border-bottom: 0;
+    border-right: 1px dashed var(--line); padding: 8px; }
+.mg-bucket.ctrl .mg-mc { grid-row: 1 / 3; width: 32px; height: 44px; }
+.mg-bucket.ctrl .mg-mc .mini { width: 24px; height: 29px; }
+.mg-bucket.ctrl .mg-lbl { font-size: var(--fs-xs); color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
+.mg-bucket.ctrl .mg-cnt { margin: 0; justify-self: start; align-self: start; }
+.mg-bucket.ctrl .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; min-width: 0; max-height: 92px; }
+.mg-bucket.ctrl .mg-drop .mg-item { width: 100%; padding: 3px 7px; }
+.mg-bucket.ctrl .mg-t { -webkit-line-clamp: 1; }
+/* rich cards: the heading and, as far as there is room, the description (full text in the info line) */
+.mg-bucket.rich .mg-bt { padding: 6px 8px 7px; border-bottom: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); line-height: 1.3; }
+/* the heads of one row end on one line (the dashed lines and the first items line up): room for two heading lines
+ * and for the description's lines is kept, also when a text is shorter */
+.mg-bucket.rich .mg-bt { --mg-desc-lines: 3; }
+@media (max-height: 820px) { .mg-bucket.rich .mg-bt { --mg-desc-lines: 2; } }
+.mg-bucket.rich .mg-bt b { font-size: var(--fs-s); line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.mg-bucket.rich .mg-bt span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: var(--mg-desc-lines); -webkit-box-orient: vertical; overflow: hidden; min-height: calc(var(--mg-desc-lines) * 1.3em); }
+.mg-info { margin: -4px 0 0; font-size: var(--fs-xs); color: var(--muted); min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-info[hidden] { display: none; }
+/* the target while moving (pointer: under it; keys / click: the chosen one) */
+.mg-bucket.target, .mg-rail.target { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--bg-2)); }
+.mg-bucket.target .mg-cnt { border-color: var(--accent); color: var(--accent); }
+html.mg-picking .mg-bucket, html.mg-picking .mg-rail { border-style: dashed; border-color: var(--line-strong); cursor: copy; }
+html.mg-picking .mg-bucket.target, html.mg-picking .mg-rail.target { border-style: solid; border-color: var(--accent); }
+
+/* the small card at the head of a bucket: frame, colour bar, the mini symbol (or the value as text) */
+.mg-mc { position: relative; width: 38px; height: 52px; flex: none; border-radius: var(--radius-l); border: 1px solid var(--line-strong);
+    background: var(--bg); overflow: hidden; color: var(--a, var(--line-strong)); display: flex; align-items: center; justify-content: center; padding-top: 4px; }
+.mg-mc::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--a, var(--line-strong)); }
+.mg-mc .mini { width: 28px; height: 34px; }
+.mg-mc .tv { color: var(--text); font-weight: bold; font-size: var(--fs-s); }
+
+/* an item */
+.mg-item { position: relative; background: var(--bg); border: 1px solid var(--line-strong); border-left: 3px solid var(--topic-color); border-radius: var(--radius-l);
+    padding: 5px 8px 6px; font-size: var(--fs-xs); line-height: 1.35; cursor: grab; user-select: none; -webkit-user-select: none; flex: none; }
+.mg-item:hover { border-color: var(--accent); border-left-color: var(--topic-color); }
+.mg-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mg-k { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); }
+.mg-key { white-space: nowrap; }
+.mg-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.mg-rail .mg-item { font-size: var(--fs-s); padding: 7px 10px 8px; }
+.mg-tally { height: 11px; width: auto; flex: none; stroke: var(--muted); stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.mg-tally.near { stroke: var(--warn); }
+.mg-item.maxed { cursor: not-allowed; border-color: var(--warn); border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); }
+.mg-item.maxed .mg-tally { stroke: var(--warn); }
+.mg-need { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; color: var(--warn); font-size: var(--fs-xs); margin-top: 3px; padding-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); }
+.mg-need .i { width: 12px; height: 12px; }
+/* someone else is moving it: a dashed placeholder with the name */
+.mg-item.ghosted { opacity: .4; border-style: dashed; border-left-style: dashed; cursor: not-allowed; }
+.mg-item.ghosted .mg-k::after { content: attr(data-by); margin-left: auto; color: var(--text); }
+/* picked (click / keys): lifted in place, waiting for a bucket; dragged: the place stays as a placeholder */
+.mg-item.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--tray-shadow); transform: translateY(-2px) rotate(-1deg); }
+.mg-item.lifted { opacity: .35; border-style: dashed; }
+.mg-bucket.crowded .mg-item { padding: 3px 7px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.mg-bucket.crowded .mg-k { flex: none; }
+.mg-bucket.crowded .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-bucket.crowded .mg-need { flex-basis: 100%; }
+.mg-bucket.crowded .mg-drop { gap: 4px; }
+.mg-bucket.scrolls .mg-drop {
+    -webkit-mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent);
+    mask: linear-gradient(transparent, #000 6px, #000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+/* "more below": the count gets the accent ring */
+.mg-bucket.scrolls .mg-cnt { border-color: var(--line-strong); color: var(--text); }
+.magic.mg-observer .mg-item { cursor: default; }
+/* the edge: the stack (backlog order, only the top item can be taken) */
+.mg-pile { position: relative; margin: 4px 0 14px; flex: none; }
+.mg-pile::before, .mg-pile::after { content: ""; position: absolute; left: 6px; right: -6px; height: 100%; top: 5px; z-index: 0;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-l); background: var(--bg-3); }
+.mg-pile.deep::after { left: 12px; right: -12px; top: 10px; z-index: -1; background: var(--bg-4); }
+.mg-pile > .mg-item { z-index: 1; background: var(--bg-2); }
+.mg-pile .mg-item.on-pile .mg-k::after { content: "top of the stack"; margin-left: auto; font-size: 10px; color: var(--muted); }
+.mg-pile-n { position: absolute; right: -6px; bottom: -14px; z-index: 2; font-size: var(--fs-xs); color: var(--muted); background: var(--bg-2); padding: 0 4px; }
+/* the item under the pointer while dragging */
+.mg-flyer { position: fixed; left: 0; top: 0; z-index: var(--z-toast); pointer-events: none; will-change: transform; }
+.mg-flyer .mg-item { box-shadow: var(--tray-shadow); border-color: var(--accent); background: var(--bg-2); cursor: grabbing; opacity: 1; border-style: solid; }
+
+/* the column */
+.magic-side { display: flex; flex-direction: column; gap: 16px; padding: var(--space-3) var(--space-3) var(--space-2); min-height: 0; overflow: auto; }
+.mg-sec { display: flex; flex-direction: column; gap: 6px; }
+.mg-mode-tag { align-self: flex-start; font-size: var(--fs-xs); border: 1px solid var(--line-strong); border-radius: var(--radius-m); padding: 2px 8px; color: var(--text); }
+.mg-side-p { margin: 0; font-size: var(--fs-s); color: var(--muted); }
+.mg-small { font-size: var(--fs-xs); }
+.mg-muted { color: var(--muted); }
+.mg-prog { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-s); }
+.mg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.mg-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.mg-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+.mg-list { list-style: none; margin: 0; padding: 0; font-size: var(--fs-s); display: flex; flex-direction: column; gap: 4px; }
+.mg-list li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.mg-list .mg-key { color: var(--muted); flex: none; }
+.mg-list .mg-h { flex: 1; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-list .mg-r { flex: none; font-weight: bold; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-list .mg-r.open { font-weight: normal; color: var(--muted); }
+.mg-list li.maxed .mg-h, .mg-talk { color: var(--warn); }
+.mg-talk .i { width: 13px; height: 13px; }
+.mg-dock { display: flex; flex-direction: column; gap: 8px; }
+.mg-dock small { color: var(--muted); font-size: var(--fs-xs); }
+.mg-finish-btn { width: 100%; max-width: none; min-height: var(--tap); font-size: var(--fs-m); }
+/* the main action like "New round" (#newroundbtn.primary): accent fill, the outline on hover */
+:is(.mg-finish-btn, .magic-finish .btn).primary:enabled { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: bold; }
+:is(.mg-finish-btn, .magic-finish .btn).primary:enabled:hover { background: transparent; color: var(--accent); }
+.mg-results-x .i { width: 16px; height: 16px; }
+
+/* "Finish round": the question */
+.magic-finish { max-width: min(460px, calc(100vw - 32px)); background: var(--bg-3); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-l); padding: var(--space-3); }
+.magic-finish::backdrop { background: var(--scrim-modal); }
+.magic-finish h2 { margin: 0 0 var(--space-2); font-size: var(--fs-l); }
+.magic-finish p { margin: 0 0 var(--space-3); font-size: var(--fs-s); color: var(--muted); }
+.magic-finish { text-align: left; }
+.magic-finish-acts { display: flex; flex-direction: column; gap: var(--space-2); }
+.magic-finish-acts .btn { width: 100%; min-height: var(--tap); font-size: var(--fs-m); }
+.magic-finish-acts .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* phones: one column, the page part scrolls */
+@media (max-width: 799.98px) {
+    .magic { flex: none; }
+    .mg-field { display: flex; flex-direction: column; gap: 12px; }
+    .mg-rail .mg-drop { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
+    .mg-rail .mg-item { width: 190px; }
+    .mg-pile { margin: 0 14px 6px 0; width: 190px; }
+    .mg-scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; }
+    .mg-bucket { flex-direction: row; min-height: 64px; }
+    /* the card at the top of the row (a full bucket is tall: the value stays in view) */
+    .mg-bh { flex-direction: column; border-bottom: 0; border-right: 1px dashed var(--line); padding: 6px 8px; justify-content: flex-start; }
+    /* rich cards: card and count on the left, heading and description on top of the row, the items below them */
+    .mg-bucket.rich { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh bt" "bh drop"; }
+    .mg-bucket.rich .mg-bh { grid-area: bh; }
+    .mg-bucket.rich .mg-bt { grid-area: bt; }
+    .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; min-height: 0; }
+    .mg-bucket.rich .mg-bt b { min-height: 0; }
+    .mg-bucket.rich .mg-drop { grid-area: drop; }
+    .mg-cnt { margin: 0; }
+    .mg-bucket .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; overflow: visible; }
+    .mg-bucket .mg-drop .mg-item, .mg-bucket.ctrl .mg-drop .mg-item { width: calc(50% - 3px); }
+    .mg-ctrl-row { grid-template-columns: 1fr; }
+    .mg-bucket.ctrl .mg-drop { max-height: none; }
+    .mg-info { display: none; }
+}
+/* large screens: the table reaches down to the bottom (no deck tray in magic mode; the dock stays in the column) */
+@media (min-width: 800px) { html.pk-magic .table { grid-row-end: -1; } }
+/* the column: in the place of the spread (large screens: row 3 of the column; phones: the strip above the dock) */
+.magic-side { grid-area: side; }
+@media (min-width: 800px) { .sidebar > .magic-side { grid-area: 3 / 1; } }
+@media (max-width: 799.98px) { .magic-side { max-height: 40vh; padding: var(--space-2); } .magic-side .mg-sec:first-child { display: none; } }
+
+/* ---------- Magic estimation step 4 (B-169, Mockup V4): one-row scale, zoom, touch grip, meeples, results ----------
+ * Large screens: the scale is ONE row left to right (buckets down to about 116 px, then it scrolls sideways; arrows
+ * with the number of buckets beyond, .can-l / .can-r and .auto-l / .auto-r set by magic.js); the control cards one row
+ * too. Zoom (#magic.mg-zoom-fit): every bucket in view, as narrow as it takes (narrow buckets: the key only, the title
+ * in the tooltip). Phones: the list as before. Fred, ported from the mockup; Delia polishes. */
+.mg-scale-bar { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+.mg-zoom { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-l); overflow: hidden; }
+.mg-zoom button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 10px; font: inherit; font-size: var(--fs-xs); cursor: pointer; color: var(--muted); }
+.mg-zoom button:last-child { border-right: 0; }
+.mg-zoom button[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.mg-zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mg-hs { position: relative; min-height: 0; }
+.mg-hs-arrow { display: none; }
+@media (min-width: 800px) {
+    .mg-scale-wrap > .mg-hs { flex: 1; display: flex; min-height: 0; }
+    .mg-scale-wrap > .mg-hs > .mg-scale { flex: 1; }
+    .magic .mg-scale { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity;
+        padding-bottom: 6px; grid-auto-rows: auto; align-content: stretch; }
+    .magic .mg-scale > .mg-bucket { flex: 1 0 170px; min-width: 170px; scroll-snap-align: start; } /* Comfortable: titles stay readable (Andreas) */
+    .magic.mg-zoom-fit .mg-scale > .mg-bucket { flex: 1 1 0; min-width: 0; }
+    .magic.mg-zoom-fit .mg-scale { scroll-snap-type: none; }
+    .magic .mg-scale > .mg-bucket .mg-drop { max-height: none; }
+    .magic .mg-ctrl-row { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 6px; height: 84px; }
+    .magic .mg-ctrl-row > .mg-bucket { flex: 1 0 200px; min-height: 0; }
+    .magic.mg-zoom-fit .mg-ctrl-row > .mg-bucket { flex: 1 1 0; min-width: 0; }
+    .magic .mg-bucket.ctrl .mg-drop { max-height: none; overflow: auto; }
+    .mg-hs::before, .mg-hs::after { content: ""; position: absolute; top: 0; bottom: 6px; width: 48px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    .mg-hs::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+    .mg-hs::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+    .mg-hs.can-l::before, .mg-hs.can-r::after { opacity: 1; }
+    .mg-hs-arrow { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); display: none; align-items: center; gap: 2px;
+        min-height: 56px; padding: 0 6px; border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); border-radius: 8px;
+        box-shadow: var(--tray-shadow); cursor: pointer; font: inherit; font-size: var(--fs-xs); }
+    .mg-hs-arrow .mg-ch { font-size: 22px; line-height: 1; }
+    .mg-hs-arrow .mg-hn { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mg-hs-arrow.left { left: 4px; }
+    .mg-hs-arrow.right { right: 4px; }
+    .mg-hs.can-l .mg-hs-arrow.left, .mg-hs.can-r .mg-hs-arrow.right { display: inline-flex; }
+    .mg-controls .mg-hs-arrow { min-height: 40px; }
+    .mg-hs-arrow:hover, .mg-hs-arrow:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+    .mg-hs.auto-l::before, .mg-hs.auto-r::after { opacity: 1; width: 64px; }
+    .mg-hs.auto-l::before { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    .mg-hs.auto-r::after { background: linear-gradient(270deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    /* narrow buckets (the bucket's own width decides) */
+    .magic .mg-bucket { container-type: inline-size; }
+}
+@container (max-width: 104px) {
+    .magic .mg-bucket .mg-bh { flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; }
+    .magic .mg-bucket .mg-cnt { margin: 0; }
+    .magic .mg-bucket .mg-mc { width: 32px; height: 44px; }
+    .magic .mg-bucket .mg-drop { padding: 4px; }
+    .magic .mg-bucket .mg-item { padding: 3px 5px; }
+    .magic .mg-bucket .mg-t { display: none; }  /* Fit all: the key only, the title in the tooltip */
+    .magic .mg-bucket .mg-k { flex-wrap: wrap; }
+    .magic .mg-bucket.rich .mg-bt { padding: 5px 5px 6px; }
+}
+@container (max-width: 84px) { .magic .mg-bucket.rich .mg-bt span { display: none; } }
+@container (max-width: 190px) {
+    .magic .mg-bucket.ctrl .mg-bh { width: 52px; grid-template-columns: auto; justify-items: center; padding: 6px 4px; }
+    .magic .mg-bucket.ctrl .mg-mc { grid-row: auto; }
+    .magic .mg-bucket.ctrl .mg-lbl { display: none; }
+    .magic .mg-bucket.ctrl .mg-cnt { justify-self: center; }
+}
+@media (max-width: 799.98px) { .mg-scale-bar { display: none; } }
+
+/* the part of #magic built on every render (magic.js): it takes the room below the people */
+.mg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+/* the edge: room around a picked (lifted, ringed) item, so it is not cut */
+.mg-rail .mg-drop { padding: 6px 5px; }
+
+/* touch: the grip where a finger starts a drag (the rest of the item scrolls the page, a tap picks it) */
+.mg-grip { display: none; }
+@media (pointer: coarse), (max-width: 799.98px) {
+    .mg-item { touch-action: manipulation; }
+    .mg-grip { display: inline-block; width: 16px; height: 16px; margin: -2px 0 -2px -3px; flex: none; touch-action: none; cursor: grab;
+        background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 5px; }
+}
+
+/* the people: meeples in the name tags (players), observers as on the poker board; reactions land on them */
+.magic .mg-people { flex: none; justify-content: flex-start; margin: 0; padding: 0 0 var(--obs-pad); }
+.mg-people .mg-obs-label { margin-left: var(--space-3); }
+.mg-people .mg-obs-label[hidden] { display: none; }
+.mg-who.mg-player .obs-name::before { display: none; }
+.mg-who .mg-mp { width: 16px; height: 16px; flex: none; fill: var(--muted); stroke: none; }
+.mg-who.is-me .mg-mp { fill: var(--on-accent); }
+.mg-who.mg-anon .obs-name { min-width: 32px; justify-content: center; }
+.mg-who.mg-away .obs-name { opacity: .5; }
+
+/* the results of the last round: above "Finish round", foldable */
+.mg-results summary { cursor: pointer; list-style-position: inside; }
+.mg-results summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mg-results[open] summary { margin-bottom: 6px; }
+/* auto-scroll while dragging: no snapping back between the small steps */
+.mg-hs.auto-l .mg-hs-sc, .mg-hs.auto-r .mg-hs-sc, .mg-hs.wheeling .mg-hs-sc { scroll-snap-type: none; } /* wheeling: the mouse wheel (no highlight) */
+
+/* ---------- Magic estimation step 4, polish (Delia): meeples as in the mockup, narrow keys, results ----------
+ * The players are meeples in their colour with the name below (you: the name on the accent), away: pale with the
+ * "no connection" sign, anonymous: grey without a name; observers keep the tag with the eye (as on the poker board).
+ * The circles (nudge, smiley) sit over the meeple's head on hover/tap; reactions land on the name, the nudge shakes
+ * meeple and name together (.obs-name). Colours: by place in the row (own first) – see the note to Fred in B-169. */
+.magic .mg-people { align-items: flex-end; gap: var(--space-1) var(--space-3); padding-top: 2px; }
+.magic .mg-who.mg-player { --mg-pc: var(--c-v5); padding-top: 0; min-width: 56px; }
+.magic .mg-players > .mg-who:nth-child(6n+2) { --mg-pc: var(--c-v5); }
+.magic .mg-players > .mg-who:nth-child(6n+3) { --mg-pc: var(--c-v3); }
+.magic .mg-players > .mg-who:nth-child(6n+4) { --mg-pc: var(--c-v1); }
+.magic .mg-players > .mg-who:nth-child(6n+5) { --mg-pc: var(--c-v21); }
+.magic .mg-players > .mg-who:nth-child(6n+6) { --mg-pc: var(--c-v89); }
+.magic .mg-players > .mg-who:nth-child(6n+1) { --mg-pc: var(--c-v13); }
+.magic .mg-who.mg-player.is-me { --mg-pc: var(--accent); }
+.magic .mg-who.mg-player.mg-anon { --mg-pc: var(--line-strong); }
+.magic .mg-who.mg-player .obs-name { flex-direction: column; gap: 2px; height: auto; max-width: 12ch; padding: 0; border: 0; background: none;
+    color: var(--text); font-weight: normal; overflow: visible; }
+.magic .mg-who.mg-player .mg-mp { width: 34px; height: 34px; fill: var(--mg-pc); stroke: #15171c; stroke-width: 1.1; stroke-linejoin: round; }
+.magic .mg-who.mg-player .mg-nm { display: block; max-width: 12ch; padding: 0 6px; border-radius: var(--radius-s); line-height: 18px;
+    font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.magic .mg-who.mg-player .mg-nm:empty { display: none; }
+.magic .mg-who.mg-player.is-me .mg-nm { background: var(--accent); color: var(--on-accent); font-weight: bold; }
+.magic .mg-who.mg-player:not(.is-me):hover .obs-name { border-color: transparent; }
+.magic .mg-who.mg-player:not(.is-me):hover .mg-mp { filter: drop-shadow(0 0 3px var(--bluish)); }
+.magic .mg-who.mg-player.mg-away .obs-name { opacity: 1; }
+.magic .mg-who.mg-player.mg-away .mg-mp { opacity: .35; filter: saturate(.3); }
+.magic .mg-who.mg-player.mg-away .mg-nm { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.magic .mg-who.mg-player :is(.mg-nm)::before { content: none; }
+.magic .mg-who.mg-player.mg-away .mg-nm::before,
+.magic .mg-who.mg-player.via-ai .mg-nm::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor;
+    -webkit-mask: var(--icon-away) center / contain no-repeat; mask: var(--icon-away) center / contain no-repeat; }
+.magic .mg-who.mg-player.via-ai .mg-nm { display: inline-flex; align-items: center; gap: 3px; }
+.magic .mg-who.mg-player.via-ai .mg-nm::before { -webkit-mask-image: var(--icon-bot); mask-image: var(--icon-bot); }
+.magic .mg-who.mg-player.via-ai.mg-away .mg-nm::before { width: 26px; -webkit-mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat;
+    mask: var(--icon-away) left center / 12px no-repeat, var(--icon-bot) right center / 12px no-repeat; }
+.magic .mg-who.mg-player.mg-anon .obs-name { min-width: 0; }
+/* the circles over the head, the frame around meeple and name */
+.magic .mg-who.mg-player :is(.react, .nudge) { top: -2px; }
+.magic .mg-who.mg-player:has(.react)::before { top: -6px; }
+/* a reaction lands on the name (bottom), not on the head */
+.magic .mg-who.mg-player .react-land { top: calc(100% - 9px); }
+
+/* narrow buckets (Fit all): the lock without its words, no strokes, just the number of the key */
+@container (max-width: 104px) {
+    .magic .mg-bucket .mg-k { min-width: 0; }
+    .magic .mg-bucket .mg-key { min-width: 0; overflow: hidden; white-space: nowrap; }
+    .magic .mg-bucket .mg-need { font-size: 0; justify-content: center; }
+    .magic .mg-bucket .mg-need .i { width: 13px; height: 13px; }
+}
+@container (max-width: 64px) {
+    .magic .mg-bucket .mg-item { padding: 2px 3px; }
+    .magic .mg-bucket .mg-tally { display: none; }
+    .magic .mg-bucket .mg-key { display: flex; justify-content: center; flex: 1 1 auto; } /* just the number, centred ("12") */
+    .magic .mg-bucket .mg-kp { display: none; } /* only the number of the key ("12") */
+    .magic .mg-bucket .mg-bh { padding: 5px 2px; }
+    .magic .mg-bucket .mg-mc { width: 26px; height: 36px; padding-top: 3px; }
+    .magic .mg-bucket .mg-mc .mini { width: 20px; height: 26px; }
+    .magic .mg-bucket .mg-drop { padding: 4px 3px; }
+}
+
+/* the results of the last round: a long list scrolls, "Finish round" below it stays in view */
+.mg-results .mg-list { max-height: 34vh; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+
+/* B-169: a two-finger swipe at the end of a scrolling scale must not become the browser's back/forward gesture */
+html.pk-magic, html.pk-magic body { overscroll-behavior-x: none; }
+
+/* B-169: the trash can at a meeple (magic.js; removing asks first like at a card). Three circles above the name tag
+ * (nudge, smiley, trash can), the own meeple only the trash can; shown like the other circles (hover, focus, tap).
+ * Fred, minimal - Delia polishes. */
+.mg-who .delete {
+    position: absolute; top: var(--obs-pad); left: calc(50% + var(--obs-circ) / 2 + var(--obs-circ-gap));
+    display: grid; place-items: center; width: var(--obs-circ); height: var(--obs-circ); box-sizing: border-box; margin: 0; padding: 0;
+    border: 1px solid var(--line-strong); border-radius: 100%; background: var(--cardc-face); color: var(--muted); cursor: pointer;
+    opacity: 0; pointer-events: none; --del-tint: color-mix(in srgb, currentColor 22%, var(--cardc-face));
+}
+.mg-who:has(> .delete) .nudge { left: calc(50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap)); }
+.mg-who:has(> .delete) .react { left: calc(50% - var(--obs-circ) / 2); }
+.mg-who:has(> .delete) { min-width: calc(3 * var(--obs-circ) + 2 * var(--obs-circ-gap)); }
+.mg-who.is-me:has(> .delete) { padding-top: calc(var(--obs-pad) + var(--obs-circ) + var(--obs-circ-gap)); min-width: var(--obs-circ); }
+.mg-who.is-me .delete { left: calc(50% - var(--obs-circ) / 2); }
+.mg-who .delete svg { display: block; width: 72%; height: 72%; overflow: visible; pointer-events: none; }
+.mg-who .delete .body { fill: var(--del-tint); }
+.mg-who .delete .hatch { stroke: currentColor; }
+.mg-who .delete .ink { stroke: var(--cardc-ink); }
+.mg-who .delete .lid { transform-origin: 19px 7px; transition: transform 0.15s ease-out; }
+:is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open) .delete { opacity: 1; pointer-events: auto; }
+.mg-who .delete:hover, .mg-who .delete:focus-visible { border-color: var(--danger); color: var(--danger); }
+.mg-who .delete:hover .lid, .mg-who .delete:focus-visible .lid { transform: rotate(14deg) translate(0, -1px); }
+.mg-who .delete:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: none), (pointer: coarse) {
+    :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open) .delete { opacity: 0; pointer-events: none; }
+}
+
+/* ---------- Magic estimation: symbol cards in the small card of a bucket (Delia) ----------
+ * cardFace(card, 'mini') gives either an svg symbol (.mot: numbers, faces, T-shirt, control cards) or the value as text
+ * (.tv: custom cards; the Animals example set are emoji). The text sat small in the top left corner: now it is centred
+ * in the card and sized like the symbols (one emoji large, two or three smaller, long text small). */
+.mg-mc .mini { display: grid; place-items: center; }
+.mg-mc .mini > .tv { font-size: var(--fs-s); line-height: 1; font-weight: bold; color: var(--text); white-space: nowrap; }
+.mg-mc .mini > .tv-emoji { font-size: 24px; font-weight: normal; }
+.mg-mc .mini > .tv-emoji.tv-n2 { font-size: 14px; }
+.mg-mc .mini > .tv-emoji.tv-n3 { font-size: 10px; }
+.mg-mc .mini > .tv-long { font-size: 9px; }
+.mg-bucket.ctrl .mg-mc .mini > .tv-emoji { font-size: 20px; }
+@container (max-width: 64px) {
+    .magic .mg-bucket .mg-mc .mini > .tv-emoji { font-size: 17px; }
+    .magic .mg-bucket .mg-mc .mini > .tv { font-size: 10px; }
+}
+
+/* ---------- Magic estimation: edge strip (B-169, Andreas 2026-12-01) ----------
+ * Large screens: the edge (the items not estimated) is a strip ABOVE the scale instead of a column on the left, so the
+ * scale gets the whole width. One row of items in backlog order that scrolls sideways like the scale (arrows with the
+ * number beyond, soft edges, auto-scroll while dragging; magic.js), the stack at its right end. "Fit all": compact
+ * items (key and one line of the title). Phones: the strip as before. Fred, Delia polishes. */
+@media (min-width: 800px) {
+    .magic .mg-field { display: flex; flex-direction: column; gap: 12px; }
+    .magic .mg-field > .mg-scale-wrap { flex: 1; min-height: 0; } /* the scale takes the rest of the height */
+    .magic .mg-rail { flex: none; gap: 4px; padding: 8px 10px 6px; }
+    .magic .mg-rail > .mg-hs { display: flex; min-width: 0; }
+    .magic .mg-rail .mg-drop { flex: 1; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden;
+        overscroll-behavior-x: contain; scrollbar-width: thin; padding: 6px 5px 16px; }
+    .magic .mg-rail .mg-item { flex: none; width: 210px; }
+    .magic .mg-rail .mg-t { -webkit-line-clamp: 2; }
+    .magic .mg-pile { flex: none; width: 210px; margin: 0 16px 0 4px; }
+    .magic .mg-pile-n { right: -12px; bottom: -14px; white-space: nowrap; }
+    .magic .mg-rail .mg-empty { flex: 1; padding: 10px 6px; }
+    .magic.mg-zoom-fit .mg-rail .mg-item { width: 150px; padding: 4px 8px 5px; font-size: var(--fs-xs); }
+    .magic.mg-zoom-fit .mg-rail .mg-t { -webkit-line-clamp: 1; }
+    .magic.mg-zoom-fit .mg-pile { width: 150px; }
+    .magic .mg-rail .mg-hs::before { background: linear-gradient(90deg, var(--bg-2), transparent); }
+    .magic .mg-rail .mg-hs::after { background: linear-gradient(270deg, var(--bg-2), transparent); }
+    .magic .mg-rail .mg-hs-arrow { min-height: 44px; }
+}
+
+/* B-169: the page itself never scrolls sideways in magic estimation (only the scale and the strip do) */
+html.pk-magic { overflow-x: clip; }
+
+/* ---------- Magic estimation: the circles at a meeple (Delia, Andreas 2026-12-01: "not over the icon") ----------
+ * Nudge, smiley and trash can sit in one small row right below the name, always in the same three places (nudge left,
+ * smiley in the middle, trash can right; the own meeple only the trash can, in its place on the right). They never
+ * cover a meeple and need no room above the row: the row of people gets lower. Shown as before on hover, focus and
+ * tap (.is-open); the frame reaches around meeple, name and circles. Reactions still land on the name, the nudge
+ * still shakes meeple and name. */
+.magic .mg-people { position: relative; z-index: 6; } /* the circles lie over the edge below while shown */
+.magic .mg-people .mg-who.obs { padding-top: 0; min-width: 0; }
+.magic .mg-people .mg-who.obs.mg-player { min-width: 56px; }
+.magic .mg-people .mg-who.obs :is(.nudge, .react, .delete) { top: calc(100% + var(--obs-circ-gap) + 2px); }
+.magic .mg-people .mg-who.obs .nudge { left: calc(50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap)); }
+.magic .mg-people .mg-who.obs .react { left: calc(50% - var(--obs-circ) / 2); }
+.magic .mg-people .mg-who.obs .delete { left: calc(50% + var(--obs-circ) / 2 + var(--obs-circ-gap)); }
+.magic .mg-people .mg-who.obs:has(.react)::before,
+.magic .mg-people .mg-who.obs:has(> .delete)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--obs-pad));
+    bottom: calc(-1 * (var(--obs-circ) + 2 * var(--obs-circ-gap) + var(--obs-pad)));
+    left: min(-1 * var(--obs-pad), 50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap) - var(--obs-pad));
+    right: min(-1 * var(--obs-pad), 50% - 1.5 * var(--obs-circ) - var(--obs-circ-gap) - var(--obs-pad));
+    border: 1px solid var(--bluish);
+    border-radius: var(--radius-l);
+    background: var(--bg-3);
+    box-shadow: var(--tray-shadow);
+    opacity: 0;
+    pointer-events: none;
+}
+.magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible), .mg-who.is-open):is(:has(.react), :has(> .delete))::before { opacity: 1; pointer-events: auto; }
+/* the open frame is part of the meeple's hover area (a pseudo-element belongs to its element): on the way from the
+ * meeple down to the circles the pointer never leaves it, so the circles stay (Andreas: "the hover closes before") */
+@media (hover: none), (pointer: coarse) {
+    .magic .mg-people :is(.mg-who:hover, .mg-who:has(:focus-visible)):not(.is-open, :has(.react[aria-expanded="true"]))::before { opacity: 0; pointer-events: none; }
+}
+/* the open one lies over its neighbours (rows wrap on phones) */
+.magic .mg-people .mg-who:is(:hover, .is-open, :has(:focus-visible)) { z-index: 2; }
+/* the own meeple has only the trash can (on the right): the frame does not reach out to the left */
+.magic .mg-people .mg-who.obs.is-me:has(> .delete)::before { left: calc(-1 * var(--obs-pad)); }
+
+/* ---------- Magic estimation: no scrollbar under the sideways rows (Delia, Andreas 2026-12-01) ----------
+ * The scale, the edge strip and the control cards scroll sideways with the arrows, the wheel/trackpad, keys and
+ * dragging at the end; their (overlay) scrollbar showed as a dark bar under the buckets. It is hidden on large screens,
+ * the room kept for it (padding-bottom) is gone and the soft edges end with the row. Phones keep their native
+ * scrolling (no arrows there). */
+@media (min-width: 800px) {
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop) { scrollbar-width: none; padding-bottom: 0; }
+    /* the strip as high as its items (Andreas): no room kept below them – only the few px of the stack's layers */
+    .magic .mg-rail { padding-bottom: 4px; }
+    .magic .mg-rail .mg-drop { padding-bottom: 9px; }
+    .magic .mg-rail .mg-pile { display: flex; }
+    .magic .mg-rail .mg-pile > .mg-item { flex: 1; width: auto; }
+    .magic .mg-rail .mg-pile::before, .magic .mg-rail .mg-pile::after { top: 4px; }
+    .magic .mg-rail .mg-pile.deep::after { top: 8px; }
+    .magic .mg-rail .mg-pile-n { bottom: -8px; right: -10px; line-height: 14px; border: 1px solid var(--line); border-radius: 7px; }
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop)::-webkit-scrollbar { display: none; }
+    .magic .mg-hs::before, .magic .mg-hs::after { bottom: 0; }
+    .magic .mg-ctrl-row { height: 78px; }
+}
+
+/* ---------- Magic estimation: room for items (Delia, Andreas 2026-12-01: "get the maximum out of it") ----------
+ * 1. The heads of a row line up by their real content: the scale is a grid, each bucket spans its rows as a subgrid
+ *    (card | heading + description | items), so the dashed lines sit where the tallest head of the row ends – only a
+ *    title: one title line; with descriptions: as many lines as the longest (at most 3). No reserved empty lines.
+ * 2. A space pass over the table: smaller card in the bucket head, tighter paddings and gaps, a lower control row. */
+@media (min-width: 800px) {
+    .magic .mg-scale { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 8px; row-gap: 0; align-content: start; height: 100%; box-sizing: border-box; }
+    .magic .mg-scale:has(.mg-bt) { grid-template-rows: auto auto minmax(0, 1fr); }
+    .magic.mg-zoom-fit .mg-scale { grid-auto-columns: minmax(0, 1fr); }
+    /* a container (container-type) cannot be a subgrid: the bucket's parts are the containers of the narrow-bucket rules */
+    .magic .mg-scale > .mg-bucket { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; container-type: normal; }
+    .magic .mg-scale > .mg-bucket > :is(.mg-bh, .mg-bt, .mg-drop) { container-type: inline-size; min-width: 0; }
+    .magic .mg-scale > .mg-bucket > .mg-bh { flex-wrap: wrap; justify-content: space-between; row-gap: 3px; } /* narrow: the count goes below the card */
+    .magic .mg-scale:has(.mg-bt) > .mg-bucket { grid-row: span 3; }
+    .magic .mg-scale > .mg-bucket > .mg-drop { min-height: 0; }
+    .magic .mg-bucket.rich .mg-bt b, .magic .mg-bucket.rich .mg-bt span { min-height: 0; }
+
+    /* the space pass */
+    .magic { gap: 8px; padding: 8px 8px 10px; }
+    .magic .mg-body, .magic .mg-field, .magic .mg-scale-wrap { gap: 8px; }
+    .magic .mg-bh { gap: 6px; padding: 5px 6px 4px; }
+    .magic .mg-mc { width: 32px; height: 44px; padding-top: 3px; }
+    .magic .mg-mc .mini { width: 24px; height: 29px; }
+    .magic .mg-bucket .mg-drop { padding: 5px; gap: 5px; }
+    .magic .mg-bucket.rich .mg-bt { padding: 4px 7px 5px; }
+    .magic .mg-scale-bar { margin-bottom: -2px; }
+    .magic .mg-controls { gap: 4px; }
+    .magic .mg-ctrl-row { height: 62px; }
+    .magic .mg-bucket.ctrl .mg-bh { padding: 5px 6px; }
+    .magic .mg-bucket.ctrl .mg-mc { width: 28px; height: 38px; }
+    .magic .mg-bucket.ctrl .mg-mc .mini { width: 21px; height: 25px; }
+    .magic .mg-bucket.ctrl .mg-drop { padding: 4px 5px; }
+    .magic .mg-rail { padding-top: 6px; }
+}
+
+/* B-169 (Andreas): compact buckets put key and title on one line; the strokes sat between them and pushed the title
+ * of moved items to the right. They go to the right end of the line, the titles line up. Fred, minimal. */
+.mg-bucket.crowded .mg-item:has(.mg-tally) { padding-right: 30px; }
+.mg-bucket.crowded .mg-k .mg-tally { position: absolute; right: 6px; top: 50%; translate: 0 -50%; }
+
+/* B-169 (Andreas: sideways scrolling felt "sticky", Fred): no snapping on the sideways rows. With "x proximity" the
+ * browser pulled every small trackpad / wheel step back to the start of a bucket (measured: 30 px steps ended at
+ * 11-16 px, then back to 0), and it re-snapped after layout changes. The arrows scroll by a page anyway. */
+@media (min-width: 800px) {
+    .magic :is(.mg-scale, .mg-ctrl-row, .mg-rail .mg-drop) { scroll-snap-type: none; }
+    .magic .mg-scale > .mg-bucket { scroll-snap-align: none; }
+}
+
+/* ---------- Magic estimation V5: lanes (B-169, Andreas 2026-12-02; Fred from Mockup V5, Delia polishes) ----------
+ * #magic.mg-view-lanes (default, magic.js MAGIC_VIEW): every value a lane, the smallest on top; a lane is as high as
+ * its small card (the count as a badge on it), its heading and description beside it, the items side by side (a full
+ * lane gets a second line). The part below the switch (.mg-scale-wrap) scrolls up and down, chips tell the lanes
+ * above / below (.mg-vs-more). The control cards are lanes too, below a line. The edge is a column on the left again.
+ * #magic.mg-view-columns: the row of columns with the strip above it, as before. Phones: unchanged (the list). */
+.mg-vs { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.mg-vs-more { display: none; }
+.mg-view { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius-l); overflow: hidden; }
+.mg-view button { display: grid; place-items: center; background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 8px; cursor: pointer; color: var(--muted); }
+.mg-view button:last-child { border-right: 0; }
+.mg-view button[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.mg-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mg-view .i { width: 16px; height: 16px; }
+@media (min-width: 800px) {
+    .magic .mg-field > .mg-vs { flex: 1; }
+    .magic .mg-vs > .mg-scale-wrap { flex: 1; min-height: 0; }
+    .magic .mg-controls { border-top: 1px dashed var(--line-strong); padding-top: 6px; } /* no heading: a line sets them apart */
+
+    /* the edge as a column on the left (lanes) */
+    .magic.mg-view-lanes .mg-field { display: grid; grid-template-columns: var(--mg-rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+    .magic.mg-view-lanes .mg-rail { padding: 8px; gap: 6px; min-height: 0; }
+    .magic.mg-view-lanes .mg-rail > .mg-hs { display: flex; flex: 1; min-height: 0; }
+    .magic.mg-view-lanes .mg-rail .mg-drop { flex-direction: column; align-items: stretch; overflow-x: hidden; overflow-y: auto; padding: 4px 4px 16px; }
+    .magic.mg-view-lanes .mg-rail .mg-item { width: auto; }
+    .magic.mg-view-lanes .mg-rail .mg-pile { display: block; width: auto; margin: 4px 10px 14px 0; }
+    .magic.mg-view-lanes .mg-rail .mg-pile-n { right: -8px; bottom: -12px; }
+    .magic.mg-view-lanes .mg-hs-arrow { display: none !important; }
+    .magic.mg-view-lanes .mg-hs::before, .magic.mg-view-lanes .mg-hs::after { display: none; }
+
+    /* the lanes, scrolling up and down */
+    .magic.mg-view-lanes .mg-scale-wrap { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; }
+    .magic.mg-view-lanes .mg-scale-wrap > .mg-hs, .magic.mg-view-lanes .mg-controls > .mg-hs { display: block; flex: none; }
+    .magic.mg-view-lanes .mg-scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; height: auto; grid-template-rows: none; }
+    .magic.mg-view-lanes .mg-scale > .mg-bucket, .magic.mg-view-lanes .mg-ctrl-row > .mg-bucket {
+        display: grid; grid-row: auto; grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh drop";
+        flex: none; min-height: 0; min-width: 0; border-radius: 8px; container-type: normal; }
+    .magic.mg-view-lanes .mg-scale:has(.mg-bt) > .mg-bucket { grid-template-columns: auto 170px minmax(0, 1fr); grid-template-areas: "bh bt drop"; }
+    .magic.mg-view-lanes .mg-bucket > :is(.mg-bh, .mg-bt, .mg-drop) { container-type: normal; }
+    .magic.mg-view-lanes .mg-bucket .mg-bh { grid-area: bh; position: relative; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+        justify-content: flex-start; gap: 6px; width: auto; padding: 4px 6px; border-bottom: 0; border-right: 1px dashed var(--line); }
+    .magic.mg-view-lanes .mg-scale:has(.mg-bt) .mg-bh { border-right: 0; padding-right: 2px; }
+    .magic.mg-view-lanes .mg-bucket .mg-mc { width: 32px; height: 44px; }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt { position: absolute; left: 28px; bottom: 4px; margin: 0; min-width: 18px; padding: 0 4px; font-size: 10px; line-height: 14px;
+        background: var(--bg-2); border-color: var(--line-strong); }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt { grid-area: bt; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 3px 8px;
+        border-bottom: 0; border-right: 1px dashed var(--line); min-width: 0; }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt b { display: block; -webkit-line-clamp: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; font-size: var(--fs-xs); }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt span { -webkit-line-clamp: 2; min-height: 0; font-size: 11px; line-height: 1.25; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop { grid-area: drop; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 4px;
+        padding: 4px; overflow: visible; max-height: none; min-width: 0; min-height: 52px; -webkit-mask: none; mask: none; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-item { width: 180px; height: 44px; box-sizing: border-box; padding: 3px 8px; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-t { -webkit-line-clamp: 1; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-need { margin: 0; padding: 0; border: 0; position: absolute; right: 6px; top: 4px; font-size: 0; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop .mg-need .i { width: 12px; height: 12px; }
+    .magic.mg-view-lanes .mg-bucket.target { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+    /* the control cards: lanes below the line */
+    .magic.mg-view-lanes .mg-controls { max-height: none; flex: none; }
+    .magic.mg-view-lanes .mg-ctrl-row { display: flex; flex-direction: column; gap: 6px; height: auto; overflow: visible; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { min-width: calc(32px + 170px); grid-template-columns: none; padding: 4px 8px 4px 6px; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-mc { grid-row: auto; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { display: block; align-self: center; margin-left: 4px; font-size: var(--fs-xs); color: var(--text); }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-drop { max-height: none; overflow: visible; }
+
+    /* the chips "▴ 2 above" / "▾ 3 below" */
+    .magic.mg-view-lanes .mg-vs-more { display: block; position: absolute; left: 50%; translate: -50% 0; z-index: 6; padding: 2px 10px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; box-shadow: var(--tray-shadow); }
+    .magic.mg-view-lanes .mg-vs-more[hidden] { display: none; }
+    .magic.mg-view-lanes .mg-vs-more.top { top: 34px; }
+    .magic.mg-view-lanes .mg-vs-more.bottom { bottom: 6px; }
+}
+/* ---------- Magic estimation: items in the control buckets (Delia, Andreas 2026-12-02) ----------
+ * The control row is low and its buckets narrow: an item there is always one compact line inside its bucket – key and
+ * title side by side (the title cut with "…"), "needs a talk" only as the lock, the strokes small at the end. The drop
+ * area is a list that scrolls when more items lie there; nothing reaches into the next bucket (min-width: 0 – a flex
+ * item is at least as wide as its text otherwise). */
+.magic .mg-bucket.ctrl .mg-drop { flex-direction: column; flex-wrap: nowrap; align-content: normal; gap: 4px; overflow-x: hidden; overflow-y: auto; }
+.magic .mg-bucket.ctrl .mg-drop .mg-item { flex: none; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 2px 6px;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.magic .mg-bucket.ctrl .mg-item .mg-k { flex: none; min-width: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-t { flex: 1 1 0; min-width: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-need { flex: none; order: 3; margin: 0; padding: 0; border: 0; font-size: 0; gap: 0; }
+.magic .mg-bucket.ctrl .mg-item .mg-need .i { width: 12px; height: 12px; }
+.magic .mg-bucket.ctrl.crowded .mg-item:has(.mg-tally) { padding-right: 6px; }
+.magic .mg-bucket.ctrl.crowded .mg-k .mg-tally { position: static; translate: none; }
+.magic .mg-bucket.ctrl .mg-item .mg-tally { display: none; } /* the lock says enough here; the title keeps the room */
+@media (min-width: 800px) { .magic .mg-bucket.ctrl .mg-bh { width: 112px; } } /* the head a bit narrower: more room for the items */
+
+/* ---------- Magic estimation, lanes: the count beside the card, room before the first item (Delia, Andreas 2026-12-02) ----------
+ * The count badge sat on the card's corner and stuck out over the first item of the lane. It now stands beside the
+ * card inside the head (the head grows by its width), and the items start with a gap after the head's line. The
+ * control lanes put their items side by side like the value lanes (same size), not as a compact list. */
+@media (min-width: 800px) {
+    .magic.mg-view-lanes .mg-bucket .mg-bh { gap: 6px; padding: 4px 8px 4px 6px; }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt { position: static; align-self: flex-end; margin: 0 0 2px; }
+    .magic.mg-view-lanes .mg-scale:has(.mg-bt) .mg-bh { padding-right: 4px; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop { padding: 4px 4px 4px 8px; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; overflow: visible; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-drop .mg-item { display: block; flex: none; width: 180px; max-width: none; height: 44px; padding: 3px 8px; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-item .mg-t { display: -webkit-box; white-space: normal; -webkit-line-clamp: 1; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-cnt { align-self: center; margin: 0 0 0 4px; } /* the count right after the label */
+}
+
+/* ---------- Magic estimation: compact meeples, the circles in a column below (Delia, Andreas 2026-12-02) ----------
+ * The meeples stand close together (the width of meeple and name). Nudge, smiley and trash can sit one below the
+ * other right below the name, centred, as wide as the figure: the open frame only grows downwards (over the edge or
+ * the scale below), never sideways over the neighbours. Fixed places: nudge, smiley, trash can (the own meeple: only
+ * the trash can, in its place at the bottom). The frame takes the pointer while open (#349): no gap on the way down. */
+.magic .mg-people { --mg-slot: calc(var(--obs-circ) + var(--obs-circ-gap)); gap: var(--space-1) var(--space-2); }
+.magic .mg-people .mg-who.obs.mg-player { min-width: 40px; }
+.magic .mg-people .mg-who.obs :is(.nudge, .react, .delete) { left: calc(50% - var(--obs-circ) / 2); }
+.magic .mg-people .mg-who.obs .nudge { top: calc(100% + var(--obs-circ-gap) + 2px); }
+.magic .mg-people .mg-who.obs .react { top: calc(100% + var(--obs-circ-gap) + 2px + var(--mg-slot)); }
+.magic .mg-people .mg-who.obs .delete { top: calc(100% + var(--obs-circ-gap) + 2px + 2 * var(--mg-slot)); }
+.magic .mg-people .mg-who.obs:has(.react)::before,
+.magic .mg-people .mg-who.obs:has(> .delete)::before,
+.magic .mg-people .mg-who.obs.is-me:has(> .delete)::before {
+    left: min(-1 * var(--obs-pad), 50% - var(--obs-circ) / 2 - var(--obs-pad));
+    right: min(-1 * var(--obs-pad), 50% - var(--obs-circ) / 2 - var(--obs-pad));
+    bottom: calc(-1 * (2 * var(--mg-slot) + var(--obs-circ-gap) + 2px + var(--obs-pad)));
+}
+.magic .mg-people .mg-who.obs:has(> .delete)::before,
+.magic .mg-people .mg-who.obs.is-me:has(> .delete)::before { bottom: calc(-1 * (3 * var(--mg-slot) + var(--obs-circ-gap) + 2px + var(--obs-pad))); }
+/* no nudge and smiley (the own meeple): the trash can moves up right below the name, the frame ends after it (Andreas) */
+.magic .mg-people .mg-who.obs:not(:has(.react)) .delete { top: calc(100% + var(--obs-circ-gap) + 2px); }
+.magic .mg-people .mg-who.obs:not(:has(.react)):has(> .delete)::before { bottom: calc(-1 * (var(--mg-slot) + var(--obs-circ-gap) + 2px + var(--obs-pad))); }
+
+/* B-169: the tab "Game": "Finish the round first" at the switch when magic -> poker is refused (409 magic_unfinished) */
+#cet_game_error { color: var(--warn); }
+#cet_game_error[hidden], #cet_strokes[hidden], #cset_panel_results .f[hidden] { display: none; }
+
+/* B-169 (Andreas): the switch Lanes | Columns sits at the right end of the row with the meeples, in both views; no row
+ * of its own above the scale. Phones: no switch (the list). */
+.mg-top { flex: none; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mg-top > .mg-people { flex: 1; min-width: 0; }
+.mg-top > .mg-view { flex: none; margin-left: auto; }
+.magic.mg-view-lanes .mg-vs-more.top { top: 6px; }
+@media (max-width: 799.98px) { .mg-top > .mg-view { display: none; } }
+
+/* B-169 (Andreas: a click looked like a drag): a picked item stays where it is, calm - an accent frame, no lift, no tilt,
+ * no shadow; only a real drag (from 5 px of movement) shows the item under the pointer */
+.mg-item.picked { transform: none; box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
+
+/* B-169 (Andreas): on phones the column of magic estimation holds only "Finish round" (and the results after it) */
+@media (max-width: 799.98px) {
+    .magic-side .mg-wide-only { display: none; }
+    .magic-side { gap: var(--space-2); }
+}
+
+/* B-169 (Andreas): the Beta badge at "Magic Estimation" looks like the one of the AI dialog (pink pill), floating over
+ * the top right corner of its segment, not taking room in it and not taking the segment's state */
+.seg label .seg-beta { position: absolute; top: -10px; right: -4px; z-index: 1; margin: 0; padding: 0 6px; font-size: 10px; line-height: 1.5;
+    background: var(--bg-3); pointer-events: none; }
+#cet_game .seg { margin-top: 6px; } /* room for the badge above the segment */
+/* "Maximum moves per item": the own number uses the row of the timebox (.tmr-other) */
+
+/* ---------- Magic estimation: round model of 2026-12-02 (B-169, Andreas; Fred) ----------
+ * No column in magic estimation: the board takes the whole width (no rail, no grip, no overlay that could open by
+ * accident). "New round" sits at the right end of the meeples' row, left of the switch Lanes | Columns; the timer (moved
+ * there by magic.js while the board plays magic) beside it. Phones: the same place, without the switch. */
+html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none !important; }
+@media (min-width: 800px) {
+    html.pk-magic .container { --side-col: 0px; grid-template-columns: minmax(0, 1fr) 0px; }
+    html.pk-magic .container > .table { grid-column: 1 / -1; }
+}
+.mg-top > .mg-actions { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.mg-top > .mg-actions > .mg-view { margin-left: 0; }
+.mg-round { display: flex; align-items: center; gap: var(--space-2); }
+.mg-round .timer { display: flex; align-items: center; gap: 4px; margin: 0; }
+.mg-round .timer.display_none { display: none; }
+.mg-new-round { white-space: nowrap; }
+/* nothing to do yet (magic.js: aria-disabled + the tooltip "Nothing to finish yet") - like a disabled button */
+.btn.mg-new-round[aria-disabled="true"], .btn.mg-new-round[aria-disabled="true"]:hover {
+    border-color: var(--box-disabled); color: var(--box-disabled); background: var(--background-color); cursor: not-allowed; }
+.magic-finish .btn[hidden] { display: none; }
+@media (max-width: 799.98px) { .mg-top { align-items: flex-start; } }
+@media (max-width: 799.98px) { .mg-actions > .mg-view { display: none; } }
+/* an item at the edge with a value the deck does not have: a small muted tag with that value (tooltip "Earlier estimate") */
+.mg-old { margin-left: auto; display: inline-flex; align-items: center; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--muted); opacity: .8; }
+.mg-old .mini { width: 12px; height: 14px; }
+
+/* ---------- Magic estimation, lanes: the count on the card, a title column as wide as needed (Delia, Andreas 2026-12-02) ----------
+ * The count is a small badge on the mini card, centred on its bottom edge, half over it (the symbol sits in the
+ * card's middle and upper part), always shown, also 0 – the same in value, rich and control lanes. So the title column
+ * holds only the heading (or the label) and the description below it, and it is only as wide as the longest heading of
+ * the lanes (max 210 px, longer ones end in "…"); a description wraps inside it and never widens it (contain).
+ * All lanes share the columns (the scale is a grid, every lane a subgrid): the items start at the same place.
+ * Columns view and phones unchanged. */
+@media (min-width: 800px) {
+    .magic.mg-view-lanes .mg-scale { display: grid; grid-template-columns: auto fit-content(210px) minmax(0, 1fr); row-gap: 6px; column-gap: 0; }
+    .magic.mg-view-lanes .mg-scale > .mg-bucket, .magic.mg-view-lanes .mg-scale:has(.mg-bt) > .mg-bucket {
+        grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-areas: "bh bt drop"; }
+    .magic.mg-view-lanes .mg-ctrl-row { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+    .magic.mg-view-lanes .mg-ctrl-row > .mg-bucket { grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-areas: "bh drop"; }
+
+    /* the head: the card with its badge; the line between head and items is the items' left border */
+    .magic.mg-view-lanes .mg-bucket .mg-bh, .magic.mg-view-lanes .mg-scale:has(.mg-bt) .mg-bh { border-right: 0; padding: 4px 8px 4px 6px; }
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt { border-right: 0; padding: 3px 10px 3px 2px; }
+    .magic.mg-view-lanes .mg-bucket .mg-drop { border-left: 1px dashed var(--line); }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt, .magic.mg-view-lanes .mg-bucket.ctrl .mg-cnt {
+        position: absolute; left: calc(6px + 16px); bottom: -3px; translate: -50% 0; z-index: 1; margin: 0;
+        min-width: 14px; padding: 0 4px; font-size: 10px; line-height: 13px; text-align: center; font-variant-numeric: tabular-nums;
+        background: var(--bg-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 7px;
+        box-shadow: 0 0 0 2px var(--bg-2); }
+    .magic.mg-view-lanes .mg-bucket .mg-cnt.zero { color: var(--muted); border-color: var(--line); opacity: 1; }
+    .magic.mg-view-lanes .mg-bucket .mg-bh { padding-bottom: 7px; } /* room for the badge's lower half inside the lane */
+
+    /* the title column: heading one line (ellipsis), the description below, clamped, not widening the column */
+    .magic.mg-view-lanes .mg-bucket.rich .mg-bt span { contain: inline-size; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-bh { width: auto; min-width: 0; max-width: 260px; }
+    /* a lane with several lines of items: the head stays at the top, as high as its card (the badge stays on the card) */
+    .magic.mg-view-lanes .mg-bucket > .mg-bh { align-self: start; }
+    .magic.mg-view-lanes .mg-bucket.rich > .mg-bt { align-self: start; min-height: 55px; box-sizing: border-box; }
+    .magic.mg-view-lanes .mg-bucket.ctrl .mg-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 4px; }
+}
+
+/* ---------- Magic estimation: the "New round" dialog and the lock badge on its button (Delia, Andreas 2026-12-02) ----------
+ * The dialog uses the box of "How do you want to leave this item?" (.leave-item); its texts are plain lines (not the
+ * one-line topic heading of .leave-item-heading). The button shows the locked items as a small badge with the lock. */
+.magic-new-round .mg-nr-text { margin: 0 0 var(--space-2); font-size: var(--fs-s); color: var(--muted); }
+.magic-new-round .mg-nr-text:last-of-type { margin-bottom: var(--space-3); }
+.magic-new-round .mg-nr-locks { display: flex; align-items: center; gap: 6px; color: var(--warn); }
+.magic-new-round .mg-nr-locks[hidden], .magic-new-round .leave-opt[hidden] { display: none; }
+.magic-new-round .mg-nr-locks .i { width: 14px; height: 14px; flex: none; }
+.mg-new-round { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.mg-nr-lock { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border: 1px solid var(--warn); border-radius: 9px;
+    color: var(--warn); font-size: var(--fs-xs); line-height: 16px; font-variant-numeric: tabular-nums; font-weight: normal; }
+.mg-nr-lock[hidden] { display: none; }
+.mg-nr-lock .i { width: 11px; height: 11px; }
+/* B-169 (Andreas): no items yet – "No items yet." and the button "+ Add item" (opens the item form) */
+.mg-empty:has(.mg-empty-add) { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mg-empty .mg-empty-add { min-height: 0; padding: 4px 12px; font-size: var(--fs-xs); }
+/* B-169: more than ten moves: one bundle and "×N" (magicTally) */
+.mg-tally text { stroke: none; fill: var(--muted); font: 10px var(--font); font-variant-numeric: tabular-nums; }
+.mg-tally.near text, .mg-item.maxed .mg-tally text { fill: var(--warn); }
+/* B-169 step 5: someone else moves an item - a see-through copy glides there, with their meeple (none if anonymous) */
+.mg-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-toast); pointer-events: none; will-change: transform;
+    display: flex; align-items: flex-start; gap: 4px; opacity: .6; transition: opacity .15s; }
+.mg-ghost.out { opacity: 0; }
+.mg-ghost .mg-item { flex: 1 1 auto; min-width: 0; border-style: dashed; border-color: var(--mg-pc, var(--line-strong)); background: var(--bg-2); box-shadow: var(--tray-shadow); }
+.mg-ghost-who { flex: none; display: flex; flex-direction: column; align-items: center; margin-top: -10px; }
+.mg-ghost-who .mg-mp { width: 26px; height: 26px; fill: var(--mg-pc, var(--muted)); stroke: #15171c; stroke-width: 1.1; stroke-linejoin: round; }
+.mg-ghost-name { max-width: 10ch; font-size: var(--fs-xs); line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.mg-ghost-name:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .mg-ghost { transition: none; } }
+
+/* ---------- Magic estimation: the row of people (Delia, Andreas 2026-12-02) ----------
+ * 1. The row (meeples, New round, the switch) lies above the table below it: an open frame with the circles is never
+ *    covered by a lane's head, the edge or the chips of the lanes (they come later in the page, some with a z-index).
+ * 2. "// observing" and the observers are one group that wraps as a whole (magic.js .mg-obs-group): the label never
+ *    stays alone at the end of a line. */
+.magic .mg-top { position: relative; z-index: 20; }
+.magic .mg-people .mg-obs-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-1) var(--space-2); margin-left: var(--space-3); }
+.magic .mg-people .mg-obs-group .mg-obs-label { margin-left: 0; }
+.magic .mg-people .mg-obs-group:not(:has(.mg-observers > li)) { display: none; }
+
+/* ---------- Magic estimation: every meeple one slot (Delia, Andreas 2026-12-02) ----------
+ * All meeples are the same width, whatever the name: the gaps between them are all the same. The slot holds a name of
+ * 10 characters (the own bold one too, the away / AI sign included); a longer name ends in "…" (the full name is in
+ * the title and the aria-label). Opened, the name may use the width of the frame (the three circles) if it needs it;
+ * the slot itself stays, so nothing moves. ch is taken at the name's size (font-size on the slot). */
+.magic .mg-who.mg-player .obs-name { font-size: var(--fs-xs); width: calc(10ch + 12px); max-width: none; min-width: 0; }
+.magic .mg-who.mg-player .mg-nm { max-width: 100%; box-sizing: border-box; }
+.magic .mg-people .mg-who.mg-player:is(:hover, .is-open, :has(:focus-visible)) .mg-nm {
+    max-width: max(100%, 3 * var(--obs-circ) + 2 * var(--obs-circ-gap)); }
+/* the away / AI sign inside the name: a block (not a flex box), so the text can still end in "…" */
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm { display: block; }
+.magic .mg-who.mg-player:is(.mg-away, .via-ai) .mg-nm::before { display: inline-block; margin-right: 3px; vertical-align: -2px; }
+
+/* ---------- Magic estimation: the open frame above the lanes in Safari too (Delia, Andreas 2026-12-02) ----------
+ * WebKit puts the sideways scrolling scale on its own (composited) layer and paints it over content that has none,
+ * whatever the z-index says: the open frame lay behind the lane heads and the count badges. The row of people gets a
+ * layer of its own (translateZ), so z-index 20 holds there as well. Nothing positioned fixed lives in the row (the
+ * popovers, flyers and ghosts hang on body), so the new containing block moves nothing. The frame no longer uses
+ * z-index -1: it lies at 0, the name with the meeple and the circles above it. */
+.magic .mg-top { transform: translateZ(0); }
+.magic .mg-people .mg-who.obs:has(.react)::before,
+.magic .mg-people .mg-who.obs:has(> .delete)::before { z-index: 0; }
+.magic .mg-people .mg-who.obs > .obs-name { position: relative; z-index: 1; }
+.magic .mg-people .mg-who.obs > :is(.nudge, .react, .delete) { z-index: 2; }
+
+/* ---------- Magic estimation: a calm top right (Delia, Andreas 2026-12-02) ----------
+ * Timer | New round | Lanes-Columns in one row at the right end of the meeples' row, centred with each other, the same
+ * gaps. "New round" keeps its size and a fixed width (.btn: 200px) that already holds the lock badge, so it never
+ * grows; the switch is exactly as high as the button (two segments, Andreas' choice). Phones: unchanged. */
+@media (min-width: 800px) {
+    .magic .mg-top { --mg-act-h: 36px; }
+    .mg-top > .mg-actions { flex-direction: row; align-items: center; gap: var(--space-2); }
+    .mg-top .mg-round { gap: var(--space-2); }
+    .mg-top .mg-new-round { height: var(--mg-act-h); box-sizing: border-box; padding-block: 0; }
+    .mg-top .mg-view { box-sizing: border-box; height: var(--mg-act-h); }
+    .mg-top .mg-view button { padding: 0 11px; }
+    .mg-top .mg-view .i { width: 18px; height: 18px; }
+}

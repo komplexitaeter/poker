@@ -167,7 +167,9 @@ function core_team_note_set(mysqli $link, array $actor, string $note): array
  * name (string, not empty), anonymous (bool), results_order ('NAME' | 'SEQUENCE'), show_avg (bool), show_tips (bool),
  * show_card_changes (bool), allow_ai (bool, B-151 "Allow AI assistants": only the board's endpoint update_team.php
  * passes it - MCP board_settings has no such parameter, so an AI seat can neither switch it on nor off). The caller
- * checks the values.
+ * checks the values. B-169: game_mode ('poker' | 'magic') and magic_stroke_limit (array_key_exists: int 1..99 or null
+ * = no limit), see magic_settings_patch_locked() (lib_magic.php): magic -> poker only without items on the table
+ * (new round model: never refused); only the board's update_team.php passes them for now.
  * anonymous and show_card_changes belong to a round: while no player has a card down they apply at once, otherwise
  * from the next round (start_new_round() copies them). Switched off, show_card_changes also clears an original card
  * left from an "on" phase of the same round (B-115). One transaction, the team row locked first (then players, B-155).
@@ -216,6 +218,11 @@ function core_team_settings_patch(mysqli $link, array $actor, array $fields): bo
         }
         if (isset($fields['allow_ai'])) {
             $update("update pok_teams_tbl t set t.allow_ai = ? where t.id = ?", 'is', $fields['allow_ai'] ? 1 : 0, $t);
+        }
+        if (isset($fields['game_mode']) || array_key_exists('magic_stroke_limit', $fields)) {
+            if (magic_settings_patch_locked($link, $t, $fields['game_mode'] ?? null,
+                                            array_key_exists('magic_stroke_limit', $fields),
+                                            $fields['magic_stroke_limit'] ?? null)) $changed = true;
         }
         if (isset($fields['show_card_changes'])) {
             $on = $fields['show_card_changes'] ? 1 : 0;

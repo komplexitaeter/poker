@@ -43,6 +43,9 @@ export interface myJsonType {
     one_ore_more_player_ready: boolean;
     anonymous_mode: boolean;
     anonymous_request_toggle: boolean;
+    game_mode: 'poker' | 'magic'; // B-169: planning poker (default) or magic estimation
+    magic_rev: number; // B-169: changes with every change of the magic state; load magic_state.php when it differs
+    magic_stroke_limit: number | null; // B-169: strokes per item at which it stops ("needs a talk"), null = no limit
     show_tips: number; // B-96: 1 = show the tips in #round_tip, 0 = hidden for the whole team
     show_card_changes: number; // B-115: team setting, 1 = keep the first card when changed after the reveal (B-104)
     round_show_card_changes: number; // B-115: the running round's copy; 0 = original_card_key is always null
@@ -158,6 +161,27 @@ interface TopicItemsSummary {
                                  // the item became active - no live distribution, no proposal from the table)
 }
 
+/* B-169: api/magic_state.php?t=.. (api/lib_magic.php magic_state()) */
+export interface MagicStateJsonType {
+    game_mode: 'poker' | 'magic';
+    magic_rev: number;
+    stroke_limit: number | null;
+    places: MagicPlace[];        // open items with a bucket, value, strokes or hold; every other open item: edge, 0 strokes
+}
+
+interface MagicPlace {
+    item_id: number;
+    bucket: string | null;       // card key of the bucket, null = the edge (B-169 new round model: from the value)
+    value: string | null;        // the item's value (chosen result_card_key), written by every drop; null = none
+    value_text: string | null;   // its text as on the card (also a value of another set: tag at the edge); key if unknown
+    strokes: number;
+    locked: boolean;             // strokes reached the limit: "needs a talk"
+    rank: number | null;         // 1.. order within the bucket, null at the edge (backlog order there)
+    held: boolean;               // somebody is moving it right now
+    held_by_me: boolean;
+    held_by: string | null;      // mkey of the person moving it; null in anonymous mode, for oneself or not held
+}
+
 /* B-52 S1b: api/get_topics.php?t=..[&done=1&done_offset=0&done_limit=50] (api/lib_topics.php topic_lists()) */
 export interface TopicListsJsonType {
     topics_rev: number;          // the rev of exactly these lists (one snapshot)
@@ -196,6 +220,7 @@ interface TopicItem {
     // card_key -> count of the last revealed round (no persons); for the active item the running round while revealed
     distribution: { [card_key: string]: number } | null;
     rounds_cnt: number;              // revealed rounds finished while the item was active (the running one not yet)
+    estimated_by?: 'magic' | null;   // B-169: 'magic' = the value comes from Magic Estimation (done list: "magic estimation")
     // S1c: dates as ISO 8601 in UTC, e.g. '2026-11-12T10:15:00Z' (new Date(value), format in local time)
     last_round_date: string | null;  // B-52 S1b: end of the last revealed round of the item
     done_date: string | null;        // when it was finished ("Next item"/"Finish item"), null while open

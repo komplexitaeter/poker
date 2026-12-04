@@ -58,6 +58,7 @@ const MILESTONES = array(
     '2026-11-26' => 'UID from the server, only in a header; removed players as observers; public API v1 (keys, items)',
     '2026-11-28' => 'AI connector (MCP); trends and API/MCP usage in the stats; release notes, new feedback menu',
     '2026-11-30' => 'Presenter mode',
+    '2026-12-03' => 'Magic Estimation (beta), Animals',
 );
 /* milestone lines on/off per viewer (localStorage, stats.php only) */
 const MS_STORAGE_KEY = 'stats_milestones';

@@ -1,4 +1,21 @@
 {"releases": [
+  {"number": "2026.15", "date": "2026-12-03", "items": [
+    {"title": "Magic Estimation (beta)",
+     "text": "Estimate many items in one go: everyone moves the items onto the card values at the same time – and you see the others move them live.",
+     "where": "Board settings → Game",
+     "image": {"name": "r15-magic", "w": 1400, "h": 671, "alt": "The Magic Estimation board in the columns view: five players and an observer at the top, two items not yet estimated, the other items sorted into columns from 0 to 13 – one with tally marks, one locked as \"needs a talk\" – and Ben moving another item live."}},
+    {"title": "Learn the methods behind the card sets",
+     "lang": "de",
+     "text": "Four card sets now link to an article that explains the method and how to use it with your team.",
+     "where": "Board settings → Deck, below the cards of these sets",
+     "links": [{"label": "Fibonacci", "url": "https://www.komplexitaeter.de/methode/refinement-mit-estimation-poker/"},
+               {"label": "Consent decision", "url": "https://www.komplexitaeter.de/methode/konsent-entscheidung-mit-judge/"},
+               {"label": "Delegation Poker", "url": "https://www.komplexitaeter.de/methode/delegation-poker/"},
+               {"label": "Animals", "url": "https://www.komplexitaeter.de/methode/animal-estimation/"}]},
+    {"title": "New card set: Animals",
+     "text": "Estimate items from ant to whale – each animal also says the next step: just do it, keep it, split it, or explore first.",
+     "where": "Board settings → Deck → Change → Animals"}
+  ]},
   {"number": "2026.14", "date": "2026-11-30", "items": [
     {"title": "Presenter mode",
      "text": "Switch the board to presenter mode and pick your card in a small extra window.",

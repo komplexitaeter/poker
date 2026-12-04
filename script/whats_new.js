@@ -11,8 +11,8 @@
  * from before this feature but no NOTES_SEEN yet is a returning person and gets the dot once.
  * Texts come from our own file, but are still set via textContent only. */
 
-const NOTES_LATEST = '2026.14'; // the first release in release_notes.json (an E2E test checks they match)
-const NOTES_URL = './release_notes.json?v=54';
+const NOTES_LATEST = '2026.15'; // the first release in release_notes.json (an E2E test checks they match)
+const NOTES_URL = './release_notes.json?v=56';
 const NOTES_SEEN_KEY = 'NOTES_SEEN'; // literal in ensureUid() (script.js) too
 const NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -108,6 +108,37 @@ function notesAskedBadge() {
     return chip;
 }
 
+/* B-164: optional links of an item (release_notes.json "links": [{label, url}]) below its text: https only, else left
+ * out; a new tab, the label as text, the external icon (#i-external) when the page's sprite has it */
+function notesLinks(links) {
+    const valid = (Array.isArray(links) ? links : []).filter(link => link !== null && typeof link === 'object'
+        && typeof link.url === 'string' && /^https:\/\/[^\s]+$/.test(link.url)
+        && typeof link.label === 'string' && link.label.trim() !== '');
+    if (valid.length === 0) return null;
+    const ul = notesEl('ul', 'wn-links');
+    const icon = document.getElementById('i-external') !== null;
+    valid.forEach(link => {
+        const a = notesEl('a', 'wn-link');
+        a.href = link.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.appendChild(notesEl('span', '', link.label.trim()));
+        if (icon) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'i');
+            svg.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', '#i-external');
+            svg.appendChild(use);
+            a.appendChild(svg);
+        }
+        const li = notesEl('li');
+        li.appendChild(a);
+        ul.appendChild(li);
+    });
+    return ul;
+}
+
 function renderNotes(data) {
     const list = document.getElementById('wn_list');
     list.textContent = '';
@@ -120,13 +151,20 @@ function renderNotes(data) {
         if (date !== '') h.appendChild(notesEl('span', 'wn-rel-d', ' · ' + date));
         sec.appendChild(h);
         const ul = notesEl('ul', 'wn-items');
-        (Array.isArray(rel.items) ? rel.items : []).forEach(item => {
+        // B-171: items in a language the reader does not read (e.g. German articles) are left out; a release never stays
+        // empty: then the line of releases without visible changes
+        const all = Array.isArray(rel.items) ? rel.items : [];
+        let items = all.filter(item => item && (typeof readerReads !== 'function' || readerReads(item.lang)));
+        if (items.length === 0 && all.length > 0) items = [{ title: 'Small fixes and improvements.', text: '' }];
+        items.forEach(item => {
             const li = notesEl('li', 'wn-item');
             const head = notesEl('div', 'wn-item-h'); // title and chip on one line (style.css)
             head.appendChild(notesEl('h4', 'wn-item-t', String(item.title ?? '')));
             if (item.asked === true) head.appendChild(notesAskedBadge());
             li.appendChild(head);
             li.appendChild(notesEl('p', 'wn-item-x', String(item.text ?? '')));
+            const links = notesLinks(item.links);
+            if (links !== null) li.appendChild(links);
             if (item.where) {
                 const where = notesEl('p', 'wn-where');
                 where.appendChild(notesEl('span', 'wn-where-l', 'Find it in: '));

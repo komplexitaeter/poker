@@ -29,7 +29,8 @@ $actor = ['uid' => $id, 'team_id' => $t, 'role' => null, 'via' => 'browser', 'ke
 try {
     core_card_set($link, $actor, strlen($cardkey) > 0 ? $cardkey : null, false);
 } catch (ApiError $e) {
-    http_response_code($e->status === 403 ? 403 : 400);
+    // B-169: 409 wrong_game_mode while the team plays magic estimation
+    http_response_code(in_array($e->status, [403, 409], true) ? $e->status : 400);
     exit;
 }
 $link->close();

@@ -181,3 +181,64 @@ test('items people asked for carry the "Requested by users" chip, the others do 
     await withChip.screenshot({ path: process.env.NOTES_BADGE_SHOT });
   }
 });
+
+/* B-164: an item may carry links (release_notes.json "links": [{label, url}]) - https only, below the text, a new tab.
+ * The notes come from a fixture here (route), no real release entry */
+test('item links: below the text, https only, a new tab with the external icon', async ({ browser }) => {
+  const alice = await newPlayer(browser, { viewport: { width: 1280, height: 900 } });
+  const url = await createTeam(alice, 'Notes Links');
+  await joinAsPlayer(alice, url, 'Alice');
+  await alice.route(/\/release_notes\.json/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    releases: [{ number: '2099.1', date: '2099-01-01', items: [
+      { title: 'With links', text: 'Something new.', where: 'Board',
+        links: [
+          { label: 'How it works', url: 'https://www.komplexitaeter.de/methode/animal-estimation/' },
+          { label: 'Not https', url: 'http://example.com/' },
+          { label: 'Script', url: 'javascript:alert(1)' },
+          { label: '<b>Second</b>', url: 'https://www.komplexitaeter.de/' },
+          { url: 'https://www.komplexitaeter.de/no-label' },
+        ] },
+      { title: 'Without links', text: 'Plain.' },
+    ] }] }) }));
+  await openFeedback(alice);
+  await alice.locator('#wn_open').click();
+  const items = alice.locator('#whats_new .wn-item');
+  await expect(items).toHaveCount(2);
+  const links = items.first().locator('.wn-links a');
+  await expect(links).toHaveText(['How it works', '<b>Second</b>']); // as text, never markup
+  await expect(links.first()).toHaveAttribute('href', 'https://www.komplexitaeter.de/methode/animal-estimation/');
+  await expect(links.first()).toHaveAttribute('target', '_blank');
+  await expect(links.first()).toHaveAttribute('rel', 'noopener');
+  await expect(links.first().locator('use')).toHaveAttribute('href', '#i-external');
+  // below the text, above "Find it in"
+  const order = await items.first().evaluate(li => Array.from(li.children).map(c => c.className));
+  expect(order.indexOf('wn-links')).toBe(order.indexOf('wn-item-x') + 1);
+  await expect(items.nth(1).locator('.wn-links')).toHaveCount(0);
+
+  // a phone: the links stay inside the dialog
+  await alice.setViewportSize({ width: 390, height: 844 });
+  const fits = await links.first().evaluate(a => a.getBoundingClientRect().right <= window.innerWidth);
+  expect(fits).toBe(true);
+});
+
+/* B-171: items in another language (the German method articles) only for readers of it; a release never stays empty */
+test('items with lang: only for readers of that language; a release with none left says "Small fixes and improvements."', async ({ browser }) => {
+  for (const [locale, german] of [['en-US', false], ['de-DE', true]] as const) {
+    const page = await newPlayer(browser, { viewport: { width: 1280, height: 900 }, locale });
+    const url = await createTeam(page, 'Notes ' + locale);
+    await joinAsPlayer(page, url, 'Alice');
+    await page.route(/\/release_notes\.json/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+      releases: [
+        { number: '2099.2', date: '2099-02-01', items: [
+          { title: 'For everyone', text: 'A.' },
+          { title: 'Learn the methods', text: 'German articles.', lang: 'de' }] },
+        { number: '2099.1', date: '2099-01-01', items: [{ title: 'Only German', text: 'B.', lang: 'de' }] },
+      ] }) }));
+    await openFeedback(page);
+    await page.locator('#wn_open').click();
+    const rels = page.locator('#whats_new .wn-rel');
+    await expect(rels).toHaveCount(2);
+    await expect(rels.nth(0).locator('.wn-item-t')).toHaveText(german ? ['For everyone', 'Learn the methods'] : ['For everyone']);
+    await expect(rels.nth(1).locator('.wn-item-t')).toHaveText(german ? ['Only German'] : ['Small fixes and improvements.']);
+  }
+});

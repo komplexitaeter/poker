@@ -702,6 +702,154 @@ Status: neu (Andreas, 2026-11-28). In Menüs, Hinweisen, Dialogen, Fehlermeldung
 Sprache eingeschlichen. Alle Texte einmal von Rita (`reader`, liest nur die Texte, kennt keinen Code) aus Nutzersicht
 prüfen lassen, Funde gesammelt umsetzen (Delia/Fred). Danach Regel: neue Texte vor dem Livegang durch Rita.
 
+
+### B-168 MCP: `play_card` ohne `action` legt die Karte
+Status: neu (Andreas, 2026-12-01). Erste echte MCP-Nutzung auf Live (2026-12-01, zwei Teams: join, get_board, Items,
+60× wait_for_change, Emojis, sauberes end_session). Ein Fehler: `play_card` mit Karte, aber ohne `action` →
+`missing_param`; der Assistent hat sich beim nächsten Aufruf selbst korrigiert (`play_card:play` ok).
+Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne `card` weiter `missing_param`
+(Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
+nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
+
+### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
+Status: Idee (Andreas, 2026-12-02), nicht priorisiert; nach dem Livegang von Magic Estimation (B-169) zuschneiden.
+Viele Teams kennen Magic Estimation (und die übrigen Sets: Delegation Poker, Consent, Tiere …) nicht; ohne Erklärung
+wirkt das Board beliebig. Wie bei der Tier-Schätzung (B-144: Methodenseite + Tool-Seite mit direktem Einstieg) je
+Methode ein Blog-Artikel auf komplexitaeter.de (WordPress, nicht in diesem Repo): was ist es, wann passt es besser
+als Poker, Ablauf in wenigen Schritten, Stolperfallen, Moderationstipps; mit „Tool starten“-Link (direkter Einstieg
+mit passendem Modus/Set). Umgekehrt dienen die Artikel als Landingpages (Suche). In der App ein ruhiger Link „How it
+works →“ an der passenden Stelle (Game-Tab, Deck-Menü). Offen: Reihenfolge der Methoden, wer schreibt (Andreas,
+Entwürfe von Claude?), Screenshots/GIF.
+Deeplinks (Andreas, 2026-12-02): je Artikel ein Tool-Einstieg auf das konkrete Setup – Team anlegen mit Set, Spielart
+(Poker/Magic Estimation), ggf. Grenze für Verschiebungen und Beispiel-Items –, wie die bestehenden Tool-Seiten
+(`index.php?tool=…&team=…&text=…&preset=…`, B-144 Schritt 3). Offen: Parameter-Liste, ob Setups als feste Namen
+(`preset=magic-tshirt`) statt freie Parameter (einfacher zu pflegen, keine beliebigen Kombinationen von außen).
+
+### B-170 Poker: Spiel mit offenen Karten
+Status: Idee (Andreas, 2026-12-02), nicht priorisiert. Option für Poker, bei der jede Karte schon vor dem Aufdecken
+für alle sichtbar liegt („ich sehe das so wie diese Karte“). Entstanden aus der Frage, ob man in Magic Estimation
+Männchen auf Wert-Buckets ziehen können soll – das wäre eher Poker mit offenen Karten. Offen: Name, wo einstellbar
+(Tab „Game“?), Zusammenspiel mit „Anonymous“ und Statistik.
+
+### B-169 Magic Estimation (Silent Estimation)
+Status: refined (Andreas, 2026-12-01), Umsetzung nach Plan unten. Neue Spielmechanik: Die Werte des Kartensets (z. B. 1-2-3-5-8-13-21) liegen als
+Skala von **Buckets** auf dem Tisch, alle ungeschätzten Items am Rand. Alle ziehen Items gleichzeitig vom Rand in einen
+Bucket oder von Bucket zu Bucket. Spieler werden zu kleinen Männchen (Name, Verbindungs-/Abwesenheitsstatus, Emotionen
+bleiben); beim Ziehen hängt das Männchen der ziehenden Person sichtbar an der Karte, die Bewegung ist live zu sehen.
+Eine Karte bewegt immer nur eine Person gleichzeitig. Runde beenden → jedes Item bekommt den Wert seines Buckets.
+Kontrollkarten als eigene Buckets in einem Extra-Abschnitt. Mockup: `mockups/magic-estimation/` (Delia, in Arbeit).
+Entscheidungen (Andreas, 2026-12-01): Jede Bewegung eines Items von Bucket zu Bucket gibt einen Strich am Item;
+optional eine Höchstzahl an Strichen. Runde starten/beenden wie heute. Items, die beim Beenden noch am Rand liegen,
+bekommen keine Schätzung und bleiben offen.
+Mockup liegt vor (Delia, 2026-12-01, `mockups/magic-estimation/`, offene Fragen in `questions.html`). Antworten
+(Andreas, 2026-12-01):
+- Strich nur, wenn sich der Bucket ändert – auch zurück an den Rand –, das erste Ablegen vom Rand zählt nicht.
+- Wer darf beenden: alle, wie bisher. Beobachter bewegen keine Items.
+- `?` und ☕ als Buckets bleiben (sinnvoll).
+- Items am Rand in Backlog-Reihenfolge; ab einer bestimmten Menge ein Stapel, von dem man oben wegnimmt.
+- Modus in der Board-Konfiguration, bleibt bis zur nächsten Änderung (wie das Kartenset).
+- Handy: Drag & Drop auch dort, soweit machbar (Antippen-dann-Bucket als Rückfall).
+- Live-Bewegung (Männchen an der Karte, Schiebebewegung sichtbar) ist gesetzt.
+Offen: gesperrtes Item an der Strich-Grenze – Wert beim Beenden oder offen, wer entsperrt?; Platz bei vielen Items
+und großen Kartensets; anonymer Modus (Männchen ohne Namen? wer zieht, sieht man trotzdem); Presenter-Modus (die
+Fernbedienung ergibt hier keinen Sinn – nur aufgeräumte Ansicht?). Technik: Live-Positionen über poker-msg (mehrere
+Nachrichten/s je ziehender Person, ähnlich Emoji-Würfe) und Sperre je Item auf dem Server – mit Ben/Fred schneiden.
+Entschieden (Andreas, 2026-12-01): Item an der Strich-Grenze bekommt beim Beenden den Wert seines Buckets, bleibt
+markiert; entsperren darf jeder. Anonymer Modus: Männchen ohne Namen, Ziehen und Sperre bleiben sichtbar. Presenter-
+Modus: keine Fernbedienung, nur die aufgeräumte Ansicht. Platz: Mockup V2 mit vielen Items und großem Kartenset (Delia).
+Mockup V2 (Delia, 2026-12-01) auf release. Antworten (Andreas, 2026-12-01): anonymer Modus ohne Markierung am Sitzplatz
+(passt); im Presenter-Modus darf man weiter ziehen; Magic Estimation für alle Kartensets; keine Obergrenze für Items
+(die Methode ist gerade für viele Items gedacht). Stapel: nur das oberste nehmen oder durchsehen – je nach Aufwand
+(Fred schätzt). Offen: „unlock“ – Tendenz: nimmt alle Striche weg; aber ohne Bindung an eine neue Runde kann jeder am
+Ende folgenlos entsperren. Vorschlag Kai: kein Unlock-Knopf in der laufenden Runde, gesperrte Items bleiben bis zum
+Beenden gesperrt (Wert + Markierung); erst „New round“ setzt die Striche zurück.
+Einstellungen (Andreas, 2026-12-01): nicht doppeln. Board settings: Tab „Results“ wird „Game“; oben „Planning Poker |
+Magic Estimation“, darunter je nach Spielart die passenden Optionen (Poker: die heutigen vier; Magic: Namen/anonym –
+dieselbe gespeicherte Einstellung – und Striche-Limit). Kartenset bleibt im Tab Deck und gilt für beide. Rich Cards
+(Titel/Beschreibung) müssen in den Buckets sichtbar sein. Mockup V3 (Delia) in Arbeit.
+MCP (Andreas, 2026-12-01): Stufe 1 mit dem ersten Livegang – `get_board` zeigt Modus, Buckets, Rand, Striche;
+`play_card` lehnt verständlich ab („move the items in the browser“); `round` (finish/new) wie im Board; `show_board`
+zeigt nur einen Hinweis. Stufe 2 (später, nach Nutzung): Item in Bucket legen per Tool.
+Refinement-Ergebnis (Andreas, 2026-12-01):
+- **Ein Knopf statt Finish + New round:** „Finish round“ fragt nach, was mit den Werten passiert: in die Items
+  zurückschreiben (Items in Wert-Buckets → Done) oder nicht; danach startet direkt die nächste Runde mit den noch
+  offenen Items (Rand + `?`/☕) wieder am Rand, Striche auf 0. Nichts geht „aus Versehen“ verloren.
+- Items auf `?`/☕ bekommen keinen Wert und kommen in der nächsten Runde wieder.
+- Wechsel Magic Estimation → Planning Poker nur, solange keine ungeschriebenen Platzierungen da sind (sonst erst
+  Runde beenden); umgekehrt jederzeit.
+- Strich-Limit mitten in der Runde senken: sofort wirksam (ok). Timer wie heute (Auto-Start mit der neuen Runde).
+- Statistik: Magic-Runden zählen (eigene Kennung) – später, optional.
+- Rich Cards: Titel + gekürzte Beschreibung direkt im Bucket (wie Mockup V3), voller Text bei Hover/Fokus; eigene
+  Kartensets mit Überschriften genauso; schlichte Mini-Karte für alle Sets. Kein Unterschied zwischen eigenen und
+  Standard-Sets (Andreas).
+- Anonymer Modus: Sina prüft vor dem Schreib-Schritt, dass die API nicht verrät, wer zieht (wie B-163).
+Plan (Ben/Fred, 2026-12-01; jeder Schritt einzeln deploybar, bis Schritt 6 für Teams unsichtbar):
+1. DDL + Lesen (`dao.php`-Felder, eigener Endpunkt für den Magic-Zustand) – Ben, S–M
+2. poker-msg: `drag:`-Relay mit eigener Rate, ohne Einzel-Log; geht vor der App live – Ben, M
+3. Kern hinter Flag: grab/drop/release/finish + Schutz der Poker-Pfade (Ben, L); Tisch, Rand/Stapel, Ziehen per
+   Maus/Tastatur (Fred, M–L)
+4. Touch, Männchen-Leiste (anonym), Ergebnis + Rückfrage beim Beenden – Fred/Delia, M
+5. Live-Bewegung der anderen – Fred, L
+6. Game-Tab (Modus wählbar), Presenter ohne Fernbedienung, MCP Stufe 1, Release Note – Fred/Ben, S–M
+7. optional: Statistik – Ben, S
+Für Schritt 3 (Sina, Review Schritt 1/2): Schreib-Endpunkte mit `require_post()`, `require_member()`, `item_id`/
+`bucket_key` über `get_id_param()` bzw. int, Item gehört zum Team und ist offen, `notify_team()` erst nach Erfolg.
+`held_by` speichert die UID: „Delete my data“ und Team-Aufräumen müssen `pok_magic_places_tbl` erfassen, abgelaufene
+Halte `held_by` wieder auf NULL setzen. Fallback auf fehlende Tabelle auch in `magic_state()` (halb eingespielte DDL).
+Frontend: im anonymen Modus `drag:` mit `who=0` senden (sonst gibt das Relay die mkey heraus) – testen.
+Für Schritt 4 (Delia/Fred, Review Schritt 3): Anzahl offener Items am Rand messen statt `innerHeight - 330`
+(`magicOpenAtEdge`); angewähltes oberstes Item am Rand nicht abschneiden; Ergebnisse nach „Finish round“ über dem
+Knopf bzw. einklappbar und für alle Boards (Serverzustand); Grab benachrichtigt nicht – „X…“ an gehaltenen Items sieht
+man erst mit der Live-Anzeige (Schritt 5).
+Skala (Andreas, 2026-12-01, nach Mockup V4): **immer eine Reihe** links → rechts, Buckets schmaler bis ~116 px, dann
+seitlich scrollen (Pfeile mit Anzahl, Auto-Scroll beim Ziehen, Rand-Hinweis bei fremden Zügen außerhalb der Sicht).
+Zoom „Comfortable“ (Start) / „Fit all“ (immer angeboten, schmale Buckets zeigen nur Schlüssel/Nummer, Titel im
+Tooltip), jede Person merkt sich ihre Stufe (localStorage). Kein Umbruch in Reihen. Handy: senkrechte Liste. Teil von
+Schritt 4.
+Layout neu (Andreas, 2026-12-02, nach Mockup V5): **Bahnen statt Spalten** – jeder Wert eine waagerechte Bahn, höchstens
+so hoch wie die Mini-Karte (Karte links, daneben Titel + gekürzte Beschreibung, rechts die Items nebeneinander, volle
+Bahn bekommt eine zweite Zeile), Skala von oben (kleinster Wert) nach unten, senkrecht scrollend mit Hinweisen „▾ N
+below“; Kontrollkarten als Bahnen darunter, nur durch eine Linie abgesetzt; der Rand (Backlog) wieder als Spalte
+links mit Stapel unten. Ersetzt die Reihe aus Mockup V4. **Kein Text-Gedöns:** keine Überschriften „// scale · N
+values“, „// can't estimate yet“, kein Banner, keine Info-Zeile – nur das Nötigste.
+Rundenmodell neu (Andreas, 2026-12-02, ersetzt „Ein Knopf statt Finish + New round“ und die Sperre beim Wechsel zu
+Poker): **Keine Seitenleiste** im Magic-Modus (nur triviale Infos, klappte versehentlich auf). Das Board zeigt alle
+offenen Items; jedes liegt dort, wo sein Wert gerade ist (zum Start ohne Wert im Backlog, Items mit passendem Wert
+gleich im Bucket). **Jedes Ablegen schreibt den Wert sofort ins Item**, das Item bleibt offen (Backlog, `?`/☕ = kein
+Wert; Wert, den das Set nicht kennt: Item im Backlog, Wert bleibt bis zum Verschieben). Damit geht nichts verloren, der
+Wechsel zu Poker ist nie gesperrt. Kein neuer Item-Status nötig (offen/geschlossen + „needs a talk“). **Genau ein
+Knopf „New round“** (oben rechts über dem Schalter Lanes | Columns): setzt immer alle Striche auf 0 und nimmt „needs a
+talk“ weg; ein Dialog fragt, was mit den eindeutig geschätzten Items passiert (in Wert-Buckets, nicht „needs a talk“):
+„Close“ oder „Keep open“ (Cancel bricht ab). Geschlossene verschwinden vom Board, die übrigen bleiben liegen.
+Keine Ergebnisliste nach der Runde mehr.
+Fremde Werte (Andreas, 2026-12-02): Ein offenes Item mit einem Wert, den das aktuelle Set nicht als Wertkarte hat,
+liegt im Backlog, behält den Wert (kleine graue Karte am Item, „Earlier estimate: 13 (not in this card set)“) und wird
+von „New round“ nie mit abgeschlossen; erst Verschieben überschreibt ihn. Dialogtext: „You're starting a new round.
+What should happen to the N estimated items?“ – „Finish N items“ / „Keep on board“ / „Cancel“ (Rita: „Close“ liest
+sich wie „Dialog schließen“; kein Satz zum Zurücksetzen der Sperren, das erwartet man bei „New round“).
+Später, nach echten Tests (Andreas, 2026-12-02): Männchen auf Kontrollkarten ziehen („ich will eine Pause“, „ich habe
+eine Frage“) statt dort Items abzulegen – vorerst nicht, Komplexität raus.
+Statistik (Schritt 7, Ben, 2026-12-02; Auswertung vorerst per SQL, keine Oberfläche in `stats.php`): Jedes „New round“
+im Magic-Modus (Board, REST, MCP) schreibt eine Zeile in `pok_roundstats_tbl` mit `type_code = 'MAGIC_ROUND'`
+(Spieler, Timer, Notiz, Kartenset/Deck, Einstellungen wie bei `NEW_ROUND`; keine `pok_roundstat_details_tbl`-Zeilen).
+Alle Abfragen in `stats.php` und `db_jobs_pok.sql` filtern auf `type_code = 'NEW_ROUND'`, sind also nicht betroffen.
+Per Magic geschätzte Items erkennt man an `pok_topic_items_tbl.estimated_by = 'magic'` (wieder eröffnete verlieren die
+Markierung). Auswertungen (Zeitraum anpassen):
+```sql
+-- Teams und Magic-Runden je Tag (Index type_code, creation_date)
+select /*+ MAX_EXECUTION_TIME(10000) */ date(creation_date) day, count(distinct team_id) teams, count(1) magic_rounds
+  from pok_roundstats_tbl
+ where type_code = 'MAGIC_ROUND'
+   and creation_date >= curdate() - interval 28 day and creation_date < curdate() + interval 1 day
+ group by date(creation_date) order by day;
+-- per Magic Estimation geschätzte (geschlossene) Items je Tag
+select /*+ MAX_EXECUTION_TIME(10000) */ date(done_date) day, count(1) items, count(distinct team_id) teams
+  from pok_topic_items_tbl
+ where status = 'done' and estimated_by = 'magic'
+   and done_date >= curdate() - interval 28 day and done_date < curdate() + interval 1 day
+ group by date(done_date) order by day;
+```
+
 ### B-163 Anonymer Modus: mkey verrät die Karte
 Status: live R13 (2026-11-28), #325 (Handles je Runde, Würfe bleiben möglich; DDL `anon_kept_round`), wichtiger als die Reste in B-159. `getDao()` liefert im anonymen Modus nach dem
 Aufdecken weiter die echte `mkey` je Karte (nur der Name wird `******`); vor dem Aufdecken ist mkey → Name sichtbar.

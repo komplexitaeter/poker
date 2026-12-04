@@ -156,7 +156,7 @@ function custom_card_out(array $row, array $symbol_values): array
 
 /*
  * The custom sets of a team that are not deleted, by set id, in their order (sort_order, id). Each:
- * {set_id, deck_id, name, style, aim, rev, cards: [active cards in position order, see custom_card_out()]}.
+ * {set_id, deck_id, name, style, aim, rev, example, cards: [active cards in position order, see custom_card_out()]}.
  * aim (B-52 S1b): 'agree' | 'perspectives', the purpose of the set (deck_aim() in api/lib_topics.php).
  * $for_update locks the set rows (callers hold the team row lock first).
  */
@@ -168,10 +168,16 @@ function load_custom_sets($link, string $t, array $catalog, bool $for_update = f
             where s.team_id = ? and s.deleted = 0
             order by s.sort_order, s.id" . ($for_update ? " for update" : "");
     try {
-        $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev " . $from);
+        $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev, s.example " . $from);
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
-        $sql = $link->prepare("select s.id, s.name, s.style, 'agree' aim, s.rev " . $from);
+        // B-144: without the column example (block "B-144 animals values") the example set is known by its name
+        try {
+            $sql = $link->prepare("select s.id, s.name, s.style, s.aim, s.rev, s.name = '" . EXAMPLE_SET_NAME . "' example " . $from);
+        } catch (mysqli_sql_exception $e2) {
+            if (!is_missing_schema_error($e2)) throw $e2;
+            $sql = $link->prepare("select s.id, s.name, s.style, 'agree' aim, s.rev, 0 example " . $from);
+        }
     }
     $sql->bind_param('s', $t);
     $sql->execute();
@@ -180,7 +186,9 @@ function load_custom_sets($link, string $t, array $catalog, bool $for_update = f
     while ($row = $result->fetch_assoc()) {
         $sets[(int)$row['id']] = array('set_id' => (int)$row['id'], 'deck_id' => custom_deck_id((int)$row['id']),
             'name' => $row['name'], 'style' => $row['style'],
-            'aim' => $row['aim'] === 'perspectives' ? 'perspectives' : 'agree', 'rev' => (int)$row['rev'], 'cards' => array());
+            'aim' => $row['aim'] === 'perspectives' ? 'perspectives' : 'agree', 'rev' => (int)$row['rev'],
+            'example' => (int)$row['example'] === 1, // B-144: the example set "Animals", also when renamed
+            'cards' => array());
     }
     if (count($sets) === 0) return $sets;
 
@@ -607,17 +615,62 @@ function migrate_mixed_deck($link, string $t, array $mixed, array $catalog): ?ar
  */
 const EXAMPLE_SET_NAME = 'Animals (Example)';
 const EXAMPLE_SET_STYLE = 'banner';
+/* B-144 (Andreas, 2026-11-18): the animals say what to do next. Elephant and whale are practically infinite: any sum or
+   average with them is useless ("does not fit into a sprint"); the agreement takes the highest value as its proposal.
+   The same cards in the update of unchanged existing sets: block "B-144 animals values" in db_schema_pok_inc.sql. */
 const EXAMPLE_SET_CARDS = array(
-    array('text' => "\u{1F41C}", 'heading' => 'Ant', 'numeric' => 1, 'color' => 'brown'),
-    array('text' => "\u{1F401}", 'heading' => 'Mouse', 'numeric' => 2, 'color' => 'red'),
-    array('text' => "\u{1F415}", 'heading' => 'Dog', 'numeric' => 3, 'color' => 'amber'),
-    array('text' => "\u{1F40E}", 'heading' => 'Horse', 'numeric' => 5, 'color' => 'green'),
-    array('text' => "\u{1F418}", 'heading' => 'Elephant', 'numeric' => 8, 'color' => 'grey'),
-    array('text' => "\u{1F40B}", 'heading' => 'Whale', 'numeric' => 13, 'color' => 'cyan'),
+    array('text' => "\u{1F41C}", 'heading' => 'Ant', 'numeric' => '0.00', 'color' => 'brown',
+          'description' => "Just do it \u{2013} we don't count it."),
+    array('text' => "\u{1F401}", 'heading' => 'Mouse', 'numeric' => '0.50', 'color' => 'red',
+          'description' => "Small \u{2013} half of our standard size."),
+    array('text' => "\u{1F415}", 'heading' => 'Dog', 'numeric' => '1.00', 'color' => 'amber',
+          'description' => "Our standard size \u{2013} this is what we aim for."),
+    array('text' => "\u{1F40E}", 'heading' => 'Horse', 'numeric' => '3.00', 'color' => 'green',
+          'description' => "Too big really, but we leave it \u{2013} we don't know yet how to make it smaller."),
+    array('text' => "\u{1F418}", 'heading' => 'Elephant', 'numeric' => '999998.00', 'color' => 'grey',
+          'description' => "Too big for a sprint \u{2013} we have an idea how to split it."),
+    array('text' => "\u{1F40B}", 'heading' => 'Whale', 'numeric' => '999999.00', 'color' => 'cyan',
+          'description' => "Far too big \u{2013} first we need work (spike, mockup, prototype) to find a smaller start."),
 );
 
+/* B-144: marks set $set_id of team $t as the example set (pok_custom_sets_tbl.example); missing column: nothing (name fallback) */
+function mark_example_set($link, string $t, int $set_id): void
+{
+    try {
+        $sql = $link->prepare("update pok_custom_sets_tbl set example = 1 where id = ? and team_id = ?");
+        $sql->bind_param('is', $set_id, $t);
+        $sql->execute();
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
+}
+
+/* the example set's cards as insert_custom_set() takes them */
+function example_set_cards(): array
+{
+    $cards = array();
+    foreach (EXAMPLE_SET_CARDS as $card)
+        $cards[] = array('key' => null, 'symbol' => null, 'text' => $card['text'], 'heading' => $card['heading'],
+                         'description' => $card['description'], 'numeric' => $card['numeric'], 'color' => $card['color']);
+    return $cards;
+}
+
 /*
- * B-116: gives the team the example set once, lazily from getDao() (also new teams, on their first load). Runs in its
+ * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
+ * group animals) as the team's deck. Used by api/addteam.php (setup=<name>) and the old tool link
+ * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
+ */
+const TEAM_SETUPS = array('animals' => array('variant' => 'animals'));
+
+function team_setup_name(?string $name): ?string
+{
+    $name = strtolower(trim((string)$name));
+    return isset(TEAM_SETUPS[$name]) ? $name : null;
+}
+
+/*
+ * B-116: gives the team the example set once, lazily from getDao(). B-144: no longer for new teams - add_team() stores
+ * example_set_given = 1 (the animals are the catalog set "Animals"); teams created before keep getting it on a load. Runs in its
  * own transaction under the lock of the team row, so parallel loads create one set only; pok_teams_tbl.example_set_given
  * = 1 afterwards, also if the team has custom_sets_max() sets already (then no set) - a deleted example set never comes
  * back. The set is not activated, deck and round stay as they are. A team not migrated yet (deck_id null, not loaded
@@ -637,13 +690,8 @@ function give_example_set($link, string $t, array $catalog): ?array
         if (is_array($row) && (int)$row['example_set_given'] === 0) {
             if ($row['deck_id'] === null)
                 $migrated = migrate_team_deck_locked($link, $t, $row['cardset_flags'], $catalog, true);
-            if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max()) {
-                $cards = array();
-                foreach (EXAMPLE_SET_CARDS as $card)
-                    $cards[] = array('key' => null, 'symbol' => null, 'text' => $card['text'], 'heading' => $card['heading'],
-                                     'description' => null, 'numeric' => (string)$card['numeric'], 'color' => $card['color']);
-                insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, $cards);
-            }
+            if (count(load_custom_sets($link, $t, $catalog)) < custom_sets_max())
+                mark_example_set($link, $t, insert_custom_set($link, $t, EXAMPLE_SET_NAME, EXAMPLE_SET_STYLE, example_set_cards()));
             $sql = $link->prepare("update pok_teams_tbl set example_set_given = 1 where id = ?");
             $sql->bind_param('s', $t);
             $sql->execute();

@@ -1,0 +1,605 @@
+/* Magic estimation mockup (B-169). Static, throw-away – not loaded by the app.
+   Look: the app's console style (tokens copied from style/style.css, dark = default, light = body.light-theme);
+   card colours and symbols straight from style/cards.css and src/cards.svg. */
+
+body {
+    --font: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --bg: #0c0e12; --bg-2: #13161c; --bg-3: #1b1f27; --bg-4: #262b35;
+    --line: #2a303b; --line-strong: #586174; --text: #d9dee8; --muted: #8b94a5; --disabled: #646c7d;
+    --accent: #84cbff; --on-accent: #0c0e12; --topic-color: #fc91f5; --ok: #5af78e; --warn: #ffb547;
+    --shadow: 0 10px 28px -4px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .06);
+    --lift: 0 18px 34px -8px rgba(0, 0, 0, .95), 0 0 0 1px rgba(255, 255, 255, .08);
+    --card-face: #13161c; --meeple-ink: #0c0e12;
+    --side-w: 290px; --rail-w: 220px;
+    margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 14px/1.45 var(--font);
+}
+body.light-theme {
+    --bg: #f7f6f1; --bg-2: #eeede6; --bg-3: #e4e3db; --bg-4: #dad9d0;
+    --line: #d3d2c8; --line-strong: #8e8d85; --text: #1d2027; --muted: #5b606b; --disabled: #9a998f;
+    --accent: #0a62b3; --on-accent: #fff; --topic-color: #9a0089; --ok: #1b7a37; --warn: #9a5800;
+    --shadow: 0 8px 22px -8px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .15);
+    --lift: 0 16px 30px -10px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .2);
+    --card-face: #fbfaf5; --meeple-ink: #1d2027;
+}
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.muted { color: var(--muted); }
+.sl::before { content: "// "; color: var(--line-strong); }
+.sl { color: var(--muted); margin: 0; font-size: 13px; font-weight: normal; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- header (like board.html) ---------- */
+.head { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.head .brand { height: 22px; padding-right: 14px; border-right: 1px solid var(--line); }
+.head .brand img { height: 22px; display: block; }
+.head .team { font-weight: bold; white-space: nowrap; }
+.btn-invite { display: inline-flex; align-items: center; gap: 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); padding: 8px 14px; font-weight: bold; }
+.nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
+.nav span { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.nav span.on, .nav-btn.on { color: var(--accent); }
+.nav-btn { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; background: none; border: 0; padding: 0; cursor: pointer; }
+.nav-btn:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.icon-btn { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--text); display: inline-flex; }
+.icon-btn:hover, .nav-btn:hover { color: var(--accent); }
+.nav b { font-weight: normal; color: var(--muted); }
+.btn-mode { background: none; border: 0; cursor: pointer; padding: 4px; }
+
+/* ---------- page grid: table | sidebar ---------- */
+.page { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); height: calc(100vh - 48px); }
+.table { min-height: 0; display: flex; flex-direction: column; padding: 14px 18px 16px; gap: 12px; }
+.sidebar { border-left: 2px solid var(--accent); background: var(--bg-2); display: flex; flex-direction: column; padding: 18px 16px 20px; gap: 18px; min-height: 0; overflow: auto; }
+.sidebar .grow { flex: 1; }
+.field { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); gap: 16px; }
+
+/* ---------- the people: little meeples instead of cards ---------- */
+.people { display: flex; align-items: flex-end; gap: 18px; padding: 2px 4px 0; min-height: 78px; }
+.people .grp { display: flex; align-items: flex-end; gap: 14px; }
+.people .obs-grp { margin-left: 10px; padding-left: 18px; border-left: 1px dashed var(--line-strong); }
+.people .obs-grp .sl { align-self: center; font-size: 12px; }
+.who { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; font-size: 12px; }
+.who .mp { width: 38px; height: 38px; display: block; fill: var(--pc); stroke: var(--meeple-ink); stroke-width: 1.1; stroke-linejoin: round; transition: transform .2s; }
+.who .nm { max-width: 64px; padding: 0 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who.me .nm { background: var(--accent); color: var(--on-accent); }
+.who .st { font-size: 11px; color: var(--muted); height: 15px; white-space: nowrap; }
+/* busy: the meeple went to carry a card – a dashed outline stays at the seat */
+.who.busy .mp { fill: none; stroke: var(--pc); stroke-dasharray: 2.2 1.8; stroke-width: 1.2; }
+.who.busy .st { color: var(--text); }
+/* away: faded, name grey, the board's "no connection" sign before the name */
+.who.away .mp { opacity: .35; filter: saturate(.3); }
+.who.away .nm { color: var(--muted); display: inline-flex; align-items: center; gap: 3px; }
+.who.away .nm::before { content: ""; width: 13px; height: 13px; flex: none; background: currentColor;
+    -webkit-mask: var(--icon-away) center / contain no-repeat; mask: var(--icon-away) center / contain no-repeat; }
+/* observers: an outlined meeple, a bit smaller (watch, moderate) */
+.who.obs .mp { width: 30px; height: 30px; fill: var(--bg); stroke: var(--line-strong); stroke-width: 1.3; }
+body { --icon-away: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cmask id='m'%3E%3Crect width='24' height='24' fill='%23fff'/%3E%3Cpath d='M4.6 3.6l15.1 16.9' stroke='%23000' stroke-width='4.4'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Cpath d='M3.5 9.2c4.9-4.3 12.1-4.4 17 .1' stroke-width='1.9'/%3E%3Cpath d='M6.6 12.7c3.1-2.8 7.7-2.7 10.8 0' stroke-width='1.9'/%3E%3Cpath d='M9.6 16c1.4-1.1 3.4-1.2 4.7.1' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='19.4' r='1.4' fill='%23000' stroke='none'/%3E%3C/g%3E%3Cpath d='M4.6 3.6l15.1 16.9' stroke-width='2'/%3E%3C/svg%3E"); }
+/* a reaction (emoji of the bar) pops up over the head */
+.bubble { position: absolute; top: -12px; left: 40px; font-size: 18px; line-height: 1; background: var(--bg-3); border: 1px solid var(--line-strong);
+    border-radius: 12px 12px 12px 3px; padding: 3px 5px; animation: pop 2.8s ease-out forwards; pointer-events: none; }
+@keyframes pop { 0% { transform: scale(.2) translateY(8px); opacity: 0; } 10% { transform: scale(1.1); opacity: 1; } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- banner (hint / done) ---------- */
+.banner { font-size: 13px; color: var(--muted); min-height: 22px; }
+.banner .tally { vertical-align: -1px; margin: 0 2px; }
+.banner b { color: var(--text); font-weight: normal; }
+.banner.done { color: var(--text); background: color-mix(in srgb, var(--ok) 14%, var(--bg-2)); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line)); border-radius: 6px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+.banner.done .i { color: var(--ok); }
+
+/* ---------- drop zones (rail, buckets) ---------- */
+.drop { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.rail { display: flex; flex-direction: column; gap: 8px; min-height: 0; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.rail .drop { flex: 1; overflow: auto; padding: 2px; border-radius: 8px; }
+.rail .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 8px; }
+.scale-wrap { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+/* the columns: as many as fit (fitScale() in magic.js sets --cols), several rows share the height */
+.scale { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, var(--n, 7)), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.controls { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; height: 118px; }
+
+.bucket { min-height: 0; display: flex; flex-direction: column; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; transition: border-color .15s, background .15s; }
+.bucket .bh { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; border-bottom: 1px dashed var(--line); }
+.bucket .cnt { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; border: 1px solid var(--line); border-radius: 9px; padding: 0 5px; }
+.bucket .cnt.zero { opacity: .5; }
+.bucket .drop { flex: 1; overflow: auto; padding: 6px; scrollbar-width: thin; }
+.bucket.ctrl { flex-direction: row; }
+.bucket.ctrl .bh { flex-direction: column; justify-content: center; border-bottom: 0; border-right: 1px dashed var(--line); padding: 8px 10px; gap: 4px; }
+.bucket.ctrl .bh .lbl { font-size: 11px; color: var(--muted); }
+.bucket.ctrl .cnt { margin: 0; }
+.bucket.ctrl .drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+.bucket.ctrl .drop .item { width: 150px; }
+/* a target while dragging (mouse/finger: under the pointer; keys: the chosen one) */
+.bucket.target, .rail.target { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--bg-2)); }
+.bucket.target .cnt { border-color: var(--accent); color: var(--accent); }
+body.picking .bucket, body.picking .rail { border-style: dashed; border-color: var(--line-strong); cursor: copy; }
+body.picking .bucket.target, body.picking .rail.target { border-style: solid; border-color: var(--accent); }
+
+/* the small card at the head of a bucket: frame, colour bar, symbol from src/cards.svg (like the rendered cards) */
+.mc { position: relative; width: 38px; height: 52px; flex: none; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--cardc-face, var(--card-face)); overflow: hidden; color: var(--c); }
+.mc::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
+.mc svg { position: absolute; inset: 7px 3px 3px; width: calc(100% - 6px); height: calc(100% - 10px); }
+
+/* ---------- an item ---------- */
+.item { position: relative; background: var(--bg); border: 1px solid var(--line-strong); border-left: 3px solid var(--topic-color); border-radius: 6px;
+    padding: 5px 8px 6px; font-size: 12px; line-height: 1.35; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; flex: none; }
+.item:hover { border-color: var(--accent); border-left-color: var(--topic-color); }
+.item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.item .k { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+.item .k .key { white-space: nowrap; }
+.item .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rail .item { font-size: 13px; padding: 7px 10px 8px; }
+.rail .item .t { -webkit-line-clamp: 3; }
+/* tally marks: one stroke each time the item is taken out of a bucket (visible to everyone), bundled in fives */
+.tally { height: 11px; width: auto; flex: none; stroke: var(--muted); stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.tally.near { stroke: var(--warn); }
+/* the optional limit reached: the item stops and needs a talk */
+.item.maxed { cursor: not-allowed; border-color: var(--warn); border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); }
+.item.maxed:hover { border-color: var(--warn); }
+.item.maxed .tally { stroke: var(--warn); }
+.item .need { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; color: var(--warn); font-size: 11px; margin-top: 3px; padding-top: 3px; border-top: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); }
+.item .need .i { width: 12px; height: 12px; vertical-align: -2px; }
+/* the value after "Finish round" */
+/* a sticker on the top right corner */
+.item .val { position: absolute; top: -7px; right: -6px; min-width: 24px; text-align: center; font-weight: bold; font-size: 12px; line-height: 18px; border-radius: 4px; padding: 0 5px;
+    background: var(--c); color: var(--onc, #1d2027); border: 1px solid var(--bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); transform: rotate(4deg); }
+body.is-done .drop { padding-top: 10px; }
+/* someone else holds a card over this bucket: its border in that person's colour */
+.bucket.hover-by { border-color: var(--pc); border-style: dashed; }
+/* crowded bucket (5 and more): one line per item, the title on hover / focus */
+.bucket.crowded .item { padding: 3px 7px; }
+.bucket.crowded .item .t { -webkit-line-clamp: 1; }
+.bucket.crowded .drop { gap: 4px; }
+.bucket .more { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 0 0; }
+/* placeholder where an item was picked up (by me or someone else) */
+.item.ghosted { opacity: .35; border-style: dashed; border-left-style: dashed; cursor: not-allowed; box-shadow: none; }
+.item.ghosted .k::after { content: attr(data-by); margin-left: auto; color: var(--text); }
+/* "picked" (click / keys): lifted in place, waiting for a bucket */
+.item.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--lift); transform: translateY(-2px) rotate(-1deg); }
+/* finished: no more dragging */
+body.is-done .item { cursor: default; }
+body.is-done .item:hover { border-color: var(--line-strong); }
+.rail .item.left-open { border-style: dashed; border-left-style: solid; }
+
+/* ---------- the flying card (someone is moving it) ---------- */
+.fly { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.flyer { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: auto; cursor: not-allowed; }
+.flyer.mine { cursor: grabbing; pointer-events: none; }
+.flyer .item { box-shadow: var(--lift); border-color: var(--pc); border-width: 2px; border-left: 3px solid var(--topic-color); background: var(--bg-2); cursor: inherit; }
+.flyer .item .t { -webkit-line-clamp: 2; }
+/* the meeple that carries the card: sits on the top left corner, with its name */
+.carrier { position: absolute; left: -16px; top: -26px; display: flex; align-items: flex-end; gap: 2px; pointer-events: none; }
+.carrier .mp { width: 30px; height: 30px; fill: var(--pc); stroke: var(--meeple-ink); stroke-width: 1.1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); animation: walk .5s ease-in-out infinite alternate; }
+.carrier .tag { font-size: 11px; line-height: 1; padding: 2px 5px 3px; border-radius: 3px; background: var(--pc); color: var(--onpc, #1d2027); margin-bottom: 4px; white-space: nowrap; }
+.carrier .lock { width: 13px; height: 13px; margin-bottom: 5px; color: var(--text); background: var(--bg-3); border-radius: 50%; padding: 1px; }
+@keyframes walk { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-2px); } }
+.flyer.denied .item { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+.flyer .why { position: absolute; left: 0; top: calc(100% + 6px); font-size: 11px; white-space: nowrap; background: var(--bg-4); border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 6px; }
+
+/* ---------- side bar ---------- */
+.mode-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 8px; color: var(--text); }
+.side-h { margin: 0; font-size: 16px; }
+.side-p { margin: 0; font-size: 13px; color: var(--muted); }
+.side-p a { color: var(--accent); }
+.side-p b { font-weight: normal; color: var(--text); }
+.prog { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.prog .row { display: flex; justify-content: space-between; gap: 10px; }
+.sec { display: flex; flex-direction: column; gap: 6px; }
+.prog .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.prog .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s; }
+.list { list-style: none; margin: 0; padding: 0; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.list li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.list .key { color: var(--muted); flex: none; }
+.list .h { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list .r { flex: none; font-weight: bold; min-width: 3ch; text-align: right; }
+.list .r.open { font-weight: normal; color: var(--muted); }
+.list .tally { align-self: center; }
+.list li.maxed .h { color: var(--warn); }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.setting select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 4px; padding: 3px 6px; }
+.setting select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.where { font-size: 12px; color: var(--muted); border-left: 2px solid var(--line-strong); padding-left: 8px; }
+.where b { color: var(--text); font-weight: normal; }
+.timer { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.dock { display: flex; flex-direction: column; gap: 8px; }
+.dock small { color: var(--muted); font-size: 12px; }
+.btn { background: var(--bg); border: 1px solid var(--line-strong); border-radius: 4px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; font-size: 16px; padding: 12px; }
+.btn.primary:hover { color: var(--on-accent); filter: brightness(1.08); }
+.btn.wide { width: 100%; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- toast ---------- */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; background: var(--bg-4); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: 9px 14px; box-shadow: var(--shadow); font-size: 13px; max-width: min(640px, calc(100vw - 32px)); }
+.toast[hidden] { display: none; }
+
+/* ---------- narrow (phones, small tablets): one column, page scrolls ---------- */
+@media (max-width: 860px) {
+    body { height: auto; overflow: auto; --rail-w: auto; }
+    .head .btn-invite, .head .team, .nav span, .head .hide-sm { display: none; }
+    .page { display: block; height: auto; }
+    .table { padding: 10px 10px 130px; }
+    .people { overflow-x: auto; gap: 10px; min-height: 72px; scrollbar-width: none; }
+    .who { width: 54px; }
+    .field { display: flex; flex-direction: column; gap: 12px; }
+    /* the edge becomes a strip on top: items side by side, swipe sideways */
+    .rail .drop { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .rail .item { width: 190px; }
+    /* the scale becomes a list: one row per value, items wrap */
+    .scale { display: flex; flex-direction: column; gap: 6px; }
+    .bucket { flex-direction: row; min-height: 64px; }
+    .bucket .bh { flex-direction: column; border-bottom: 0; border-right: 1px dashed var(--line); padding: 6px 8px; justify-content: center; }
+    .bucket .cnt { margin: 0; }
+    .bucket .drop { flex-direction: row; flex-wrap: wrap; align-content: flex-start; overflow: visible; }
+    .bucket .drop .item, .bucket.ctrl .drop .item { width: calc(50% - 3px); }
+    .ctrl-row { height: auto; grid-template-columns: 1fr; }
+    .mc { width: 32px; height: 44px; }
+    /* the side bar becomes a bar at the bottom: progress + Finish round */
+    .sidebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-left: 0; border-top: 2px solid var(--accent); padding: 10px 12px 12px; gap: 8px; max-height: 50vh; }
+    .sidebar .wide-only { display: none; }
+    .banner { font-size: 12px; }
+    .sidebar .grow { display: none; }
+}
+
+/* ---------- mockup handle (not part of the app), same as the other mockups ---------- */
+.mock-handle { position: fixed; left: 0; top: 46%; z-index: 100; width: 24px; height: 84px; padding: 0; writing-mode: vertical-rl; transform: rotate(180deg);
+    font: 12px/1 ui-monospace, monospace; letter-spacing: .1em; color: #9aa3b5; background: rgba(40, 44, 54, .55); border: 1px solid rgba(255, 255, 255, .12);
+    border-left: 0; border-radius: 6px 0 0 6px; cursor: pointer; opacity: .85; }
+body.clean .mock-handle { display: none; }
+.mock-panel { position: fixed; left: 22px; top: 50%; transform: translateY(-50%); z-index: 101; width: 360px; max-width: calc(100vw - 30px); padding: 10px 12px; border-radius: 8px;
+    background: rgba(22, 24, 30, .97); color: #dde; border: 1px solid #3a4050; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font: 12px/1.3 ui-monospace, monospace; }
+.mock-panel[hidden] { display: none; }
+.mp-row { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; }
+.mp-row > span:first-child { width: 64px; flex: none; color: #8b94a5; }
+.mock-panel .grp { display: inline-flex; flex-wrap: wrap; border: 1px solid #454c5c; border-radius: 4px; overflow: hidden; }
+.mock-panel .grp button { color: #ccd; background: transparent; border: 0; padding: 4px 7px; cursor: pointer; }
+.mock-panel .grp button[aria-pressed=true] { background: #84cbff; color: #000; }
+.mp-foot { margin: 8px 0 0; color: #8b94a5; }
+.mock-panel a { color: #84cbff; }
+
+@media (prefers-reduced-motion: reduce) {
+    .carrier .mp, .bubble { animation: none; }
+}
+
+/* picked by click / keys: the own meeple sits inside the card (the edge and the buckets scroll and would cut it) */
+.item.picked .carrier { left: auto; right: 4px; top: 2px; }
+.item.picked .carrier .mp { width: 20px; height: 20px; }
+.item.picked .carrier .tag { display: none; }
+
+
+/* ================================================================ V2 */
+@media (max-width: 1400px) and (min-width: 861px) { body { --side-w: 260px; --rail-w: 200px; } }
+@media (min-width: 1800px) { body { --side-w: 320px; --rail-w: 260px; } }
+
+/* a bucket that is still too full when compact: it scrolls, a soft fade at the foot says "more below" */
+.bucket.scrolls .drop { -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent); mask: linear-gradient(#000 calc(100% - 22px), transparent); padding-bottom: 16px; }
+
+/* the edge: the next items lie open (backlog order), the rest is a stack – take the top one */
+.pile { position: relative; margin: 4px 0 14px; flex: none; }
+.pile::before, .pile::after { content: ""; position: absolute; left: 6px; right: -6px; height: 100%; top: 5px; z-index: 0;
+    border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg-3); }
+.pile.deep::after { left: 12px; right: -12px; top: 10px; z-index: -1; background: var(--bg-4); }
+.pile > .item { z-index: 1; }
+.pile .item.on-pile { background: var(--bg-2); }
+.pile .item.on-pile .k::after { content: "top of the stack"; margin-left: auto; font-size: 10px; color: var(--muted); }
+.pile-n { position: absolute; right: -6px; bottom: -14px; z-index: 2; font-size: 11px; color: var(--muted); background: var(--bg-2); padding: 0 4px; }
+
+/* the grip: where a finger starts a drag (the rest of the item scrolls the page, a tap picks it) */
+.item .grip { display: none; }
+@media (pointer: coarse), (max-width: 860px) {
+    .item { touch-action: manipulation; }
+    .item .grip { display: inline-block; width: 14px; height: 14px; margin: -2px 0 -2px -3px; flex: none; touch-action: none; cursor: grab;
+        background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 5px 5px; }
+    .rail .item .grip, .bucket .item .grip { width: 16px; height: 16px; }
+}
+
+.talk { color: var(--warn); display: inline-flex; vertical-align: -2px; }
+.talk .i { width: 13px; height: 13px; }
+
+/* observer: watching only */
+body.observer .item { cursor: default; }
+body.observer .item:hover { border-color: var(--line-strong); }
+.obs-note { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; color: var(--text); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 7px; }
+.obs-note .i { width: 14px; height: 14px; }
+
+/* anonymous: all meeples look alike (no names, no colours); a move still shows a meeple and the lock; reactions without a sender */
+body { --anon: #7d8592; --on-anon: #0c0e12; }
+body.light-theme { --anon: #8e8d85; --on-anon: #fff; }
+.who.anon .nm { display: none; }
+.who.anon { width: 46px; }
+.pool { position: relative; width: 240px; height: 60px; align-self: stretch; }
+.pool .bubble { top: 6px; }
+
+/* "put on": one tap after picking (phones: no scrolling to a bucket) */
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.qb { background: none; border: 1px solid transparent; border-radius: 7px; padding: 2px; cursor: pointer; }
+.qb:hover, .qb:focus-visible { border-color: var(--accent); outline: none; }
+.qb .mc { width: 30px; height: 41px; display: block; }
+.qb .qe { display: flex; align-items: center; justify-content: center; width: 44px; height: 41px; border: 1px dashed var(--line-strong); border-radius: 6px; font-size: 11px; color: var(--muted); }
+
+/* board settings: the menu panel (covers the side bar, like the menus of the board) */
+.panel { position: absolute; top: 48px; right: 0; bottom: 0; width: min(420px, 100vw); background: var(--bg-3); border-left: 1px solid var(--line-strong);
+    box-shadow: -12px 0 30px -12px rgba(0, 0, 0, .6); display: flex; flex-direction: column; z-index: 35; }
+.panel[hidden] { display: none; }
+.p-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.p-head h2 { margin: 0; font-size: 16px; }
+.p-head .x { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--muted); }
+.p-body { flex: 1; overflow: auto; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.p-body h3 { margin: 14px 0 0; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.seg button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; font-size: 13px; }
+.seg button:last-child { border-right: 0; }
+.seg button b { font-weight: normal; }
+.seg button small { font-size: 11px; color: var(--muted); }
+.seg button[aria-checked=true] { background: color-mix(in srgb, var(--accent) 18%, var(--bg-2)); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg button[aria-checked=true] b { font-weight: bold; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sel { font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 8px; }
+.note { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* presenter mode (like B-114 for observers): only the logo on top, nothing to click there, the way back bottom left */
+.presenter-bar { display: none; }
+body.presenter .head { background: none; border-bottom: 0; pointer-events: none; }
+body.presenter .head > :not(.brand) { display: none; }
+body.presenter .head .brand { border-right: 0; }
+body.presenter .presenter-bar { display: flex; position: fixed; left: 12px; bottom: 12px; z-index: 60; }
+.presenter-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 8px; border: 1px solid var(--line-strong); border-radius: 6px;
+    background: var(--bg-2); color: var(--muted); cursor: pointer; font-size: 12px; box-shadow: var(--shadow); }
+.presenter-bar button:hover { border-color: var(--accent); color: var(--text); }
+.presenter-bar kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font: 10px/14px var(--font); }
+body.presenter .rail { margin-bottom: 52px; }
+body.presenter.light-theme .head .brand img, body.presenter .head .brand img { height: 26px; }
+
+@media (max-width: 860px) {
+    .panel { top: 48px; position: fixed; }
+    .pool { width: 120px; }
+    .who.anon { width: 40px; }
+    .quick-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+    .pile { margin: 0 14px 6px 0; width: 190px; }
+    .pile .item.on-pile { width: 100%; }
+    .pile-n { right: 0; }
+}
+body.presenter .cfg { display: none; }
+
+/* ================================================================ V3 */
+/* rich cards (Delegation Poker, Consent decision): the bucket shows the card's heading and, as far as there is room, its description */
+.bucket.rich .bt { padding: 6px 8px 7px; border-bottom: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.3; }
+.bucket.rich .bt b { font-size: 13px; overflow-wrap: anywhere; }
+.bucket.rich .bt span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-height: 820px) { .bucket.rich .bt span { -webkit-line-clamp: 2; } }
+/* the info line under the scale: the full text of the card under the pointer (like the deck's info line) */
+.info { margin: -4px 0 0; font-size: 12px; color: var(--muted); min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info[hidden] { display: none; }
+
+/* board settings like on the board: tabs Deck | Game | Team, fieldsets with a segmented choice */
+.m-tabs { display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid var(--line); }
+.m-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px 8px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.m-tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
+.m-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.f { border: 0; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lab { padding: 0; font-size: 13px; color: var(--text); }
+.seg2 { display: flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.seg2 button { flex: 1; background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 7px 8px; cursor: pointer; font-size: 13px; }
+.seg2 button:last-child { border-right: 0; }
+.seg2 button[aria-checked=true] { background: var(--accent); color: var(--on-accent); font-weight: bold; }
+.seg2 button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.row { display: flex; gap: 8px; }
+.fld { flex: 1; font: inherit; color: var(--text); background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 8px; min-width: 0; }
+.btn-box { font: inherit; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.dm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dm-row { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+.dm-row[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.dm-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dm-cards { display: flex; flex: none; }
+.dm-cards .mc { width: 22px; height: 30px; margin-right: -8px; border-radius: 4px; }
+.dm-cards .mc svg { inset: 5px 2px 2px; width: calc(100% - 4px); height: calc(100% - 7px); }
+.dm-name { display: flex; flex-direction: column; margin-left: 8px; font-size: 13px; min-width: 0; }
+.dm-name small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* game tab on "Planning Poker": the table would turn back into cards (mockup: a veil with a note) */
+.table { position: relative; }
+.poker-veil { display: none; }
+body.poker-preview .poker-veil { display: flex; position: absolute; inset: 0; z-index: 20; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(2px); text-align: center; padding: 20px; }
+.poker-veil b { font-size: 18px; }
+.poker-veil span { color: var(--muted); font-size: 13px; max-width: 34ch; }
+
+@media (max-width: 860px) {
+    /* rich cards on phones: card and count on the left, heading and description on top of the row, items below */
+    .bucket.rich { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh bt" "bh drop"; }
+    .bucket.rich .bh { grid-area: bh; }
+    .bucket.rich .bt { grid-area: bt; border-bottom: 1px dashed var(--line); }
+    .bucket.rich .bt span { -webkit-line-clamp: 2; }
+    .bucket.rich .drop { grid-area: drop; }
+    .info { display: none; }
+}
+/* results with rich cards ("→ 3 serious concerns"): the title keeps some room, the value shortens */
+.list .h { min-width: 8ch; }
+.list .r { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================================================================ V4: the scale in one row */
+/* control cards (both layouts, as on the board since #344): head with the card left, label and count beside it;
+ * as many side by side as fit, rows as high as their content (no fixed height) */
+.ctrl-row { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: minmax(64px, auto); height: auto; }
+.bucket.ctrl .bh { flex: none; width: 124px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+    align-content: center; align-items: center; gap: 2px 8px; padding: 8px; }
+.bucket.ctrl .mc { grid-row: 1 / 3; width: 32px; height: 44px; }
+.bucket.ctrl .bh .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: end; }
+.bucket.ctrl .cnt { justify-self: start; align-self: start; }
+.bucket.ctrl .drop { min-width: 0; max-height: 92px; }
+.bucket.ctrl .drop .item { width: 100%; }
+
+/* the bar above the scale: "// scale · 17 values" and the zoom */
+.scale-bar { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
+.zoom { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.zoom button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line); padding: 3px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
+.zoom button:last-child { border-right: 0; }
+.zoom button[aria-checked=true] { background: color-mix(in srgb, var(--accent) 20%, var(--bg-2)); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+body:not(.layout-row) .zoom { display: none; }
+
+/* the wrapper of a sideways scrolling row: soft edges and arrows (with the number of buckets beyond) while there is more */
+.hs { position: relative; min-height: 0; }
+#hsScale { flex: 1; display: flex; }
+#hsScale > .scale { flex: 1; }
+.hs-arrow { display: none; }
+@media (min-width: 861px) {
+    body.layout-row .scale { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scroll-snap-type: x proximity; padding-bottom: 6px; }
+    body.layout-row .scale > .bucket { flex: 1 0 var(--bmin, 116px); min-width: var(--bmin, 116px); scroll-snap-align: start; }
+    /* Fit all: every bucket in view, as narrow as it takes */
+    body.layout-row.zoom-fit .scale > .bucket { flex: 1 1 0; min-width: 0; }
+    body.layout-row.zoom-fit .scale { scroll-snap-type: none; }
+    /* the control cards: one row too */
+    body.layout-row .ctrl-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; height: 76px; }
+    body.layout-row .ctrl-row > .bucket { flex: 1 0 200px; min-height: 0; }
+    body.layout-row.zoom-fit .ctrl-row > .bucket { flex: 1 1 0; min-width: 0; }
+    body.layout-row .bucket.ctrl .drop { max-height: none; overflow: auto; }
+
+    body.layout-row .hs::before, body.layout-row .hs::after { content: ""; position: absolute; top: 0; bottom: 6px; width: 48px; z-index: 3; pointer-events: none;
+        opacity: 0; transition: opacity .2s; }
+    body.layout-row .hs::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+    body.layout-row .hs::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+    body.layout-row .hs.can-l::before, body.layout-row .hs.can-r::after { opacity: 1; }
+    body.layout-row .hs-arrow { position: absolute; top: 50%; z-index: 4; transform: translateY(-50%); display: none; align-items: center; gap: 2px;
+        min-height: 56px; padding: 0 6px; border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); border-radius: 8px;
+        box-shadow: var(--shadow); cursor: pointer; font-size: 12px; }
+    body.layout-row .hs-arrow .ch { font-size: 22px; line-height: 1; }
+    body.layout-row .hs-arrow .hn { color: var(--muted); font-variant-numeric: tabular-nums; }
+    body.layout-row .hs-arrow.left { left: 4px; }
+    body.layout-row .hs-arrow.right { right: 4px; }
+    body.layout-row .hs.can-l .hs-arrow.left, body.layout-row .hs.can-r .hs-arrow.right { display: inline-flex; }
+    body.layout-row #hsCtrl .hs-arrow { min-height: 40px; }
+    body.layout-row .hs-arrow:hover, body.layout-row .hs-arrow:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+    /* dragging at the edge: it scrolls – the edge glows */
+    body.layout-row .hs.auto-l::before, body.layout-row .hs.auto-r::after { opacity: 1; width: 64px; }
+    body.layout-row .hs.auto-l::before { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    body.layout-row .hs.auto-r::after { background: linear-gradient(270deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent); }
+    body.layout-row .hs.auto-l .hs-arrow.left, body.layout-row .hs.auto-r .hs-arrow.right { border-color: var(--accent); color: var(--accent); }
+    /* someone else moves a card to a bucket out of view: the arrow lights up in their colour, with "Ben → 89" */
+    body.layout-row .hs-arrow.ping { display: inline-flex; border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc), var(--shadow); animation: hsping 1.2s ease-out 2; }
+    body.layout-row .hs-arrow.ping::after { content: attr(data-who); position: absolute; bottom: calc(100% + 4px); right: 0; white-space: nowrap; font-size: 11px;
+        background: var(--pc); color: var(--on-c-v5, #1d2027); padding: 1px 6px; border-radius: 3px; }
+    @keyframes hsping { 50% { transform: translateY(-50%) scale(1.08); } }
+
+    /* buckets: the full height, items one below the other; compact only when it really gets full (.crowded) */
+    body.layout-row .scale > .bucket .drop { max-height: none; }
+}
+
+/* narrow buckets (container queries: the bucket's own width decides, CSS only) */
+.bucket { container-type: inline-size; }
+@container (max-width: 104px) {
+    body.layout-row .bucket .bh { flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; }
+    body.layout-row .bucket .bh .cnt { margin: 0; }
+    body.layout-row .bucket .mc { width: 32px; height: 44px; }
+    body.layout-row .bucket .drop { padding: 4px; }
+    body.layout-row .bucket .item { padding: 3px 5px; }
+    body.layout-row .bucket .item .t { display: none; }              /* Fit all: the key only, the title in the tooltip */
+    body.layout-row .bucket .item .k { flex-wrap: wrap; }
+    body.layout-row .scale .bucket.rich .bt { padding: 5px 5px 6px; }
+    body.layout-row .scale .bucket.rich .bt b { font-size: 12px; }
+    body.layout-row .scale .bucket.rich .bt span { font-size: 11px; } /* still there, a bit smaller; very narrow: see below */
+}
+@container (max-width: 64px) {
+    body.layout-row .bucket .bh { padding: 5px 2px; }
+    body.layout-row .bucket .mc { width: 26px; height: 36px; }
+    body.layout-row .bucket .mc svg { inset: 6px 2px 2px; width: calc(100% - 4px); height: calc(100% - 8px); }
+    body.layout-row .bucket .item { padding: 2px 3px; text-align: center; }
+    body.layout-row .bucket .item .k { justify-content: center; }
+    body.layout-row .bucket .item .kp, body.layout-row .bucket .item .tally, body.layout-row .bucket .item .grip { display: none; }  /* just the number: "12" */
+    body.layout-row .scale .bucket.rich .bt b { font-size: 11px; }
+}
+/* rich heads equally high in the row (as on the board) */
+.bucket.rich .bt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3; }
+.bucket.rich .bt span { min-height: calc(3 * 1.3em); }
+@media (max-height: 820px) { .bucket.rich .bt span { min-height: calc(2 * 1.3em); } }
+
+/* very narrow rich buckets: only the heading; the description in the info line under the scale and in the tooltip */
+@container (max-width: 84px) { body.layout-row .scale .bucket.rich .bt span { display: none; } }
+/* narrow control buckets (Fit all with 5 control cards): the card and the count only, the label in the tooltip */
+@container (max-width: 190px) {
+    body.layout-row .bucket.ctrl .bh { width: 52px; grid-template-columns: auto; justify-items: center; padding: 6px 4px; }
+    body.layout-row .bucket.ctrl .mc { grid-row: auto; }
+    body.layout-row .bucket.ctrl .bh .lbl { display: none; }
+    body.layout-row .bucket.ctrl .cnt { justify-self: center; }
+}
+
+@media (max-width: 860px) {
+    .scale-bar, .hs-arrow { display: none !important; }
+    #hsScale { display: block; }
+    .bucket { container-type: normal; }
+    .bucket.rich .bt b, .bucket.rich .bt span { min-height: 0; }
+    .bucket.ctrl .drop { max-height: none; }
+}
+
+/* ================================================================ V5: lanes (one lane per value, top to bottom) */
+.vs { display: contents; }
+.vs-more { display: none; }
+@media (min-width: 861px) {
+    body.layout-lanes .vs { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    body.layout-lanes .scale-wrap { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; gap: 10px; padding-right: 2px; }
+    body.layout-lanes .scale-bar { position: sticky; top: 0; z-index: 4; background: var(--bg); padding-bottom: 4px; margin-bottom: -6px; }
+    body.layout-lanes #hsScale { display: block; flex: none; }
+    body.layout-lanes .hs-arrow { display: none !important; }
+    body.layout-lanes .scale { display: flex; flex-direction: column; gap: 6px; overflow: visible; height: auto; }
+    body.layout-lanes .bucket { container-type: normal; }
+
+    /* a lane: the card (with its count as a badge) | heading and description | the items side by side.
+     * As high as the card; it grows only when the items need a second line (or scrolls sideways: lanefill=scroll). */
+    body.layout-lanes .scale .bucket, body.layout-lanes .ctrl-row .bucket {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "bh drop"; align-items: stretch;
+        min-height: 0; border-radius: 8px; }
+    body.layout-lanes .scale:has(.bt) .bucket { grid-template-columns: auto var(--lane-text, 170px) minmax(0, 1fr); grid-template-areas: "bh bt drop"; }
+    body.layout-lanes .bucket .bh { grid-area: bh; position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+        padding: 4px 6px; border-bottom: 0; border-right: 1px dashed var(--line); }
+    body.layout-lanes .scale:has(.bt) .bucket .bh { border-right: 0; padding-right: 2px; }
+    body.layout-lanes .bucket .mc { width: 32px; height: 44px; }
+    body.layout-lanes .bucket .bh .cnt { position: absolute; left: 30px; bottom: 1px; min-width: 18px; padding: 0 4px; font-size: 10px; line-height: 14px;
+        background: var(--bg-2); border-color: var(--line-strong); }
+    body.layout-lanes .bucket.rich .bt { grid-area: bt; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 3px 8px;
+        border-bottom: 0; border-right: 1px dashed var(--line); min-width: 0; }
+    body.layout-lanes .bucket.rich .bt b { -webkit-line-clamp: 1; min-height: 0; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+    body.layout-lanes .bucket.rich .bt span { -webkit-line-clamp: 2; min-height: 0; font-size: 11px; line-height: 1.25; }
+    body.layout-lanes .bucket .drop { grid-area: drop; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start;
+        gap: 4px; padding: 4px; overflow: visible; max-height: none; min-width: 0; -webkit-mask: none; mask: none; }
+    /* the items in a lane: as high as the card (key, one line of title) */
+    body.layout-lanes .bucket .drop .item { width: 180px; height: 44px; box-sizing: border-box; padding: 3px 8px; }
+    body.layout-lanes .bucket .drop .item .t { overflow: hidden; }
+    body.layout-lanes .bucket .drop .item .t { -webkit-line-clamp: 1; }
+    body.layout-lanes .bucket .drop .item .need { margin: 0; padding: 0; border: 0; position: absolute; right: 6px; top: 4px; font-size: 0; }
+    body.layout-lanes .bucket .drop .item .need .i { width: 12px; height: 12px; }
+    body.layout-lanes.zoom-fit .bucket .drop .item { width: 140px; }
+    /* a full lane scrolls sideways instead of growing (lanefill=scroll) */
+    body.layout-lanes.lane-scroll .bucket .drop { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+    body.layout-lanes.lane-scroll .bucket .drop .item { flex: none; }
+    body.layout-lanes .bucket.target, body.layout-lanes .bucket.hover-by { outline: 1px solid var(--accent); outline-offset: -1px; }
+    body.layout-lanes .bucket.hover-by { outline-color: var(--pc); outline-style: dashed; }
+
+    /* the control cards: lanes too, set apart below the scale */
+    body.layout-lanes .controls { max-height: none; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+    body.layout-lanes #hsCtrl { display: block; }
+    body.layout-lanes .ctrl-row { display: flex; flex-direction: column; gap: 6px; height: auto; overflow: visible; grid-template-columns: none; }
+    body.layout-lanes .bucket.ctrl .bh { width: auto; display: flex; padding: 4px 8px 4px 6px; min-width: calc(32px + var(--lane-text, 170px)); }
+    body.layout-lanes .bucket.ctrl .mc { grid-row: auto; }
+    body.layout-lanes .bucket.ctrl .bh .lbl { display: block; align-self: center; font-size: 12px; color: var(--text); margin-left: 4px; }
+    body.layout-lanes .bucket.ctrl .drop { max-height: none; overflow: visible; }
+
+    /* the chips "▾ 6 below" / "▴ 3 above" and, when someone moves a card out of view, "▾ Ben → 89" in their colour */
+    body.layout-lanes .vs-more { display: block; position: absolute; left: 50%; translate: -50% 0; z-index: 6; padding: 2px 10px; border-radius: 10px;
+        border: 1px solid var(--line-strong); background: var(--bg-3); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; box-shadow: var(--shadow); }
+    body.layout-lanes .vs-more[hidden] { display: none; }
+    body.layout-lanes .vs-more.top { top: 30px; }
+    body.layout-lanes .vs-more.bottom { bottom: 6px; }
+    body.layout-lanes .vs-more.ping { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc), var(--shadow); }
+    body.layout-lanes .vs::before, body.layout-lanes .vs::after { content: ""; position: absolute; left: 0; right: 0; height: 40px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    body.layout-lanes .vs::before { top: 24px; background: linear-gradient(color-mix(in srgb, var(--accent) 40%, transparent), transparent); }
+    body.layout-lanes .vs::after { bottom: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 40%, transparent)); }
+    body.layout-lanes .vs.auto-t::before, body.layout-lanes .vs.auto-b::after { opacity: 1; }
+}
+@media (min-width: 861px) {
+    body.layout-lanes .zoom { display: inline-flex; }
+    body.layout-lanes .bucket.ctrl .bh { flex-direction: row; align-items: center; justify-content: flex-start; grid-template-columns: none; }
+    body.layout-lanes .bucket.ctrl .bh .cnt { position: absolute; left: 30px; bottom: 1px; }
+}

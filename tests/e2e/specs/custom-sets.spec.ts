@@ -694,14 +694,22 @@ test('B-116: the example set once per team (parallel loads, deleted stays delete
     sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
   };
 
+  // B-144: a new team gets no example set any more; one created before (example_set_given 0) gets it on a load
   let dao = await a.dao(anna);
+  expect(dao.custom_sets).toHaveLength(0);
+  expect(given()).toBe('1');
+  sql(`update pok_teams_tbl set example_set_given = 0 where id = '${t}'`);
+  dao = await a.dao(anna);
   expect(dao.custom_sets).toHaveLength(1);
   const example = dao.custom_sets[0];
   expect(example).toMatchObject({ name: 'Animals (Example)', style: 'banner' });
   expect(example.cards.map((c: Record<string, unknown>) => [c.value, c.heading, c.numeric_value, c.color, c.symbol, c.description]))
-    .toEqual([['🐜', 'Ant', 1, 'brown', null, null], ['🐁', 'Mouse', 2, 'red', null, null],
-              ['🐕', 'Dog', 3, 'amber', null, null], ['🐎', 'Horse', 5, 'green', null, null],
-              ['🐘', 'Elephant', 8, 'grey', null, null], ['🐋', 'Whale', 13, 'cyan', null, null]]);
+    .toEqual([['🐜', 'Ant', 0, 'brown', null, "Just do it – we don't count it."],
+              ['🐁', 'Mouse', 0.5, 'red', null, 'Small – half of our standard size.'],
+              ['🐕', 'Dog', 1, 'amber', null, 'Our standard size – this is what we aim for.'],
+              ['🐎', 'Horse', 3, 'green', null, "Too big really, but we leave it – we don't know yet how to make it smaller."],
+              ['🐘', 'Elephant', 999998, 'grey', null, 'Too big for a sprint – we have an idea how to split it.'],
+              ['🐋', 'Whale', 999999, 'cyan', null, 'Far too big – first we need work (spike, mockup, prototype) to find a smaller start.']]); // B-144
   // not in use: the deck stays the default, no new round
   expect(dao.deck).toMatchObject({ id: 'fib-classic' });
   expect(sql(`select count(1) from pok_roundstats_tbl where team_id = '${t}'`)).toBe('0');

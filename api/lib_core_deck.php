@@ -23,6 +23,8 @@ const DECK_GROUP_HINTS = [
         . '5 need to talk, 6 veto).',
     'delegation' => 'Delegation Poker (Management 3.0): which of the 7 delegation levels (Tell, Sell, Consult, Agree, '
         . 'Advise, Inquire, Delegate) fits a decision.',
+    'animals' => 'Animals (B-144): each animal says what to do next with an item - ant 0 just do it, mouse ½, dog 1 our '
+        . 'standard size, horse 3 too big but kept, elephant and whale too big for a sprint (split it / a spike first).',
 ];
 
 /*
@@ -370,6 +372,8 @@ function core_deck_list(mysqli $link, array $actor): array
                 'id' => $variant['id'],
                 'name' => ($variant_name === '' || $variant_name === $name) ? $name : $name . ' (' . $variant_name . ')',
                 'explanation' => DECK_GROUP_HINTS[$group['id']] ?? '',
+                // B-144: a page that explains the set (catalog "howto": one or a list of {url, label, lang}), the first
+                'howto' => catalog_howto($group['howto'] ?? null),
                 'cards' => array_values(array_map(fn($key) => $card($by_key[$key]), array_filter($variant['cards'],
                     fn($key) => isset($by_key[$key])))),
             ];
@@ -413,4 +417,16 @@ function core_deck_list(mysqli $link, array $actor): array
                                    custom_symbols($catalog)),
         ],
     ];
+}
+
+/* B-171: the first valid page of a catalog group's "howto" (an object or a list of {url, label, lang}), or null; lang
+ * (e.g. "de") says the language of the page, null = any reader */
+function catalog_howto($howto): ?array
+{
+    if (!is_array($howto)) return null;
+    foreach (array_is_list($howto) ? $howto : [$howto] as $h) {
+        if (is_array($h) && is_string($h['url'] ?? null) && is_string($h['label'] ?? null))
+            return ['url' => $h['url'], 'label' => $h['label'], 'lang' => is_string($h['lang'] ?? null) ? $h['lang'] : null];
+    }
+    return null;
 }

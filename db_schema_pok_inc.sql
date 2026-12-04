@@ -1386,3 +1386,232 @@ deallocate prepare b163_stmt;
 select column_name, column_type from information_schema.columns
  where table_schema = database() and table_name = 'pok_players_tbl' and column_name = 'anon_kept_round';
 /* end B-163 anon kept cards */
+
+/* B-169 magic: Magic Estimation (silent estimation), step 1 - schema only, nothing writes it yet.
+   (1) pok_teams_tbl.game_mode: 'poker' (planning poker, as today) | 'magic' (magic estimation); stays until changed,
+       like the deck. magic_stroke_limit: strokes per item at which it stops ("needs a talk"), null = no limit.
+       magic_rev: +1 with every change of the magic state, the board loads api/magic_state.php only when it changed.
+   (2) pok_magic_places_tbl: one row per open topic item that was moved in the running magic round. No row = at the
+       edge with 0 strokes. bucket_key null = back at the edge (strokes stay). strokes: +1 whenever the bucket changes
+       (also back to the edge), the first move from the edge is free. placed_time orders the items in a bucket.
+       held_by/held_until: the item is being moved by that person (UID, never sent out) until held_until (lock with
+       expiry, e.g. lost connection). Rows of items that are no longer open are ignored. No foreign keys (items may be
+       deleted).
+   (3) pok_topic_items_tbl.needs_talk: 1 = the item reached the stroke limit in the magic round that gave its value.
+   Additive (new columns with defaults, algorithm = instant; new table), idempotent, before or after deploying the
+   code (dao.php and magic_state.php fall back to planning poker without the schema). If MySQL refuses algorithm =
+   instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none". The lock wait timeout makes an ALTER
+   give up after 5 s instead of queueing dao.php calls: just run it again.
+   Run only this block: sed -n '/^\/\* B-169 magic:/,/^\/\* end B-169 magic/p' db_schema_pok_inc.sql */
+select table_name, column_name, column_type from information_schema.columns
+ where table_schema = database()
+   and ((table_name = 'pok_teams_tbl' and column_name in ('game_mode', 'magic_stroke_limit', 'magic_rev'))
+        or (table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk')
+        or table_name = 'pok_magic_places_tbl');
+
+set session lock_wait_timeout = 5;
+set @b169_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'game_mode') = 0,
+  'alter table pok_teams_tbl
+     add column game_mode varchar(5) character set ascii collate ascii_bin not null default ''poker''
+       comment ''B-169: poker | magic'',
+     add column magic_stroke_limit tinyint unsigned null default null
+       comment ''B-169: strokes per item at which it stops, null = no limit'',
+     add column magic_rev int not null default 0
+       comment ''B-169: +1 with every change of the magic state'',
+     algorithm = instant',
+  'select ''already done'' as b169_teams');
+prepare b169_stmt from @b169_sql;
+execute b169_stmt;
+deallocate prepare b169_stmt;
+
+set @b169_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk') = 0,
+  'alter table pok_topic_items_tbl
+     add column needs_talk tinyint not null default 0
+       comment ''B-169: 1 = reached the stroke limit in the magic round that gave its value'',
+     algorithm = instant',
+  'select ''already done'' as b169_items');
+prepare b169_stmt from @b169_sql;
+execute b169_stmt;
+deallocate prepare b169_stmt;
+
+create table if not exists pok_magic_places_tbl (
+  item_id int unsigned not null primary key comment 'pok_topic_items_tbl.id',
+  team_id varchar(80) character set utf8mb3 collate utf8mb3_general_ci not null,
+  bucket_key varchar(7) character set ascii collate ascii_bin null comment 'card key of the bucket, null = the edge',
+  strokes smallint unsigned not null default 0,
+  placed_time timestamp(3) not null default current_timestamp(3) comment 'order of the items in a bucket',
+  held_by varchar(16) character set ascii collate ascii_bin null comment 'UID of the person moving the item',
+  held_until timestamp(3) null comment 'the hold expires at this time',
+  key ix_magic_places_team (team_id)
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_0900_ai_ci
+  comment 'B-169: places of the items in the running magic estimation round';
+
+select table_name, column_name, column_type from information_schema.columns
+ where table_schema = database()
+   and ((table_name = 'pok_teams_tbl' and column_name in ('game_mode', 'magic_stroke_limit', 'magic_rev'))
+        or (table_name = 'pok_topic_items_tbl' and column_name = 'needs_talk')
+        or table_name = 'pok_magic_places_tbl');
+/* end B-169 magic */
+
+/* B-169 magic results: pok_teams_tbl.magic_last_result = the result of the last "Finish round" of a magic estimation
+   round as JSON {by_mkey (null in anonymous mode), write (0|1), written: [{item_id, key, title, card_key, value,
+   needs_talk}], at (unix time)}, so every board of the team can show it (api/magic_state.php last_result). Cleared by
+   the first drop of the next round and by a change of the game mode. null = none. No person data besides the mkey
+   (the name is looked up when it is read). Needs the block "B-169 magic" before. Additive (instant), idempotent,
+   before or after deploying the code (without the column the result is simply not kept). If MySQL refuses
+   algorithm = instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none".
+   Run only this block: sed -n '/^\/\* B-169 magic results:/,/^\/\* end B-169 magic results/p' db_schema_pok_inc.sql */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'magic_last_result';
+
+set session lock_wait_timeout = 5;
+set @b169r_sql = if((select count(1) from information_schema.columns
+                      where table_schema = database() and table_name = 'pok_teams_tbl'
+                        and column_name = 'magic_last_result') = 0,
+  'alter table pok_teams_tbl
+     add column magic_last_result mediumtext character set utf8mb4 collate utf8mb4_0900_ai_ci null default null
+       comment ''B-169: JSON result of the last finished magic estimation round'',
+     algorithm = instant',
+  'select ''already done'' as b169_magic_last_result');
+prepare b169r_stmt from @b169r_sql;
+execute b169r_stmt;
+deallocate prepare b169r_stmt;
+
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'magic_last_result';
+/* end B-169 magic results */
+
+/* B-169 magic marker: pok_topic_items_tbl.estimated_by = 'magic' if the item's value comes from Magic Estimation (set
+   by a drop into a value bucket and by "New round" with close), null otherwise (Planning Poker, chosen in the topics,
+   a revealed round, reopened, postponed). The done list says "magic estimation" instead of "no round". Additive
+   (instant), idempotent, before or after deploying the code (without the column there is just no marker).
+   If MySQL refuses algorithm = instant (ERROR 1845/1846), replace it by "algorithm = inplace, lock = none".
+   Run only this block: sed -n '/^\/\* B-169 magic marker:/,/^\/\* end B-169 magic marker/p' db_schema_pok_inc.sql */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'estimated_by';
+
+set session lock_wait_timeout = 5;
+set @b169m_sql = if((select count(1) from information_schema.columns
+                      where table_schema = database() and table_name = 'pok_topic_items_tbl'
+                        and column_name = 'estimated_by') = 0,
+  'alter table pok_topic_items_tbl
+     add column estimated_by varchar(5) character set ascii collate ascii_bin null default null
+       comment ''B-169: magic = the value comes from Magic Estimation'',
+     algorithm = instant',
+  'select ''already done'' as b169_estimated_by');
+prepare b169m_stmt from @b169m_sql;
+execute b169m_stmt;
+deallocate prepare b169m_stmt;
+
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_topic_items_tbl' and column_name = 'estimated_by';
+/* end B-169 magic marker */
+
+/* B-144 animals values (step 4): the example set "Animals (Example)" (B-116) as shipped before B-144 gets the new values
+   and descriptions of api/lib_custom.php EXAMPLE_SET_CARDS (ant 0, mouse 0.5, dog 1, horse 3, elephant 999998, whale
+   999999). ONLY sets that are still exactly as shipped: name, not deleted, exactly these 6 card rows (no replaced or
+   removed versions), per position the same emoji, heading, colour, value 1/2/3/5/8/13, no symbol, no description.
+   A changed set is never touched. Values and descriptions change in place, the card keys stay (the animal is the card):
+   cards on the table, running rounds, results at the items and the round history keep their cards; a revealed round
+   just computes its average with the new values. Teams with the set as deck get deck_rev + 1, the set rev + 1, so
+   boards take the new values with their next load. Idempotent: an updated set no longer has the old values.
+   Part (0) adds pok_custom_sets_tbl.example (B-144 step 2: the board marks the example set, also when renamed; additive,
+   instant) and marks the existing example sets: by name, or a renamed set whose six cards are still the six animals in
+   their order. Without the column the code knows the example set by its name only.
+   Part (a) only reads (analysis, run it before and after); part (b) writes. Low traffic preferred (evening).
+   Run only this block: sed -n '/^\/\* B-144 animals values/,/^\/\* end B-144 animals values/p' db_schema_pok_inc.sql */
+set names utf8mb4;
+drop temporary table if exists b144_expected;
+create temporary table b144_expected (
+  pos tinyint unsigned primary key, txt varchar(48) character set utf8mb4 collate utf8mb4_bin, heading varchar(16),
+  color varchar(16), old_num decimal(10,2), new_num decimal(10,2), descr varchar(160)
+) engine=memory;
+insert into b144_expected values
+  (0, convert(unhex('F09F909C') using utf8mb4), 'Ant',      'brown', 1,  0,      'Just do it – we don''t count it.'),
+  (1, convert(unhex('F09F9081') using utf8mb4), 'Mouse',    'red',   2,  0.5,    'Small – half of our standard size.'),
+  (2, convert(unhex('F09F9095') using utf8mb4), 'Dog',      'amber', 3,  1,      'Our standard size – this is what we aim for.'),
+  (3, convert(unhex('F09F908E') using utf8mb4), 'Horse',    'green', 5,  3,      'Too big really, but we leave it – we don''t know yet how to make it smaller.'),
+  (4, convert(unhex('F09F9098') using utf8mb4), 'Elephant', 'grey',  8,  999998, 'Too big for a sprint – we have an idea how to split it.'),
+  (5, convert(unhex('F09F908B') using utf8mb4), 'Whale',    'cyan',  13, 999999, 'Far too big – first we need work (spike, mockup, prototype) to find a smaller start.');
+
+/* (0) the marker of the example set */
+select column_name, column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example';
+set session lock_wait_timeout = 5;
+set @b144_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_custom_sets_tbl' and column_name = 'example') = 0,
+  'alter table pok_custom_sets_tbl
+     add column example tinyint not null default 0 comment ''B-144: 1 = the example set Animals (B-116)'',
+     algorithm = instant',
+  'select ''already done'' as b144_example');
+prepare b144_stmt from @b144_sql;
+execute b144_stmt;
+deallocate prepare b144_stmt;
+update pok_custom_sets_tbl s
+   set s.example = 1
+ where s.example = 0 and s.deleted = 0
+   and (s.name = 'Animals (Example)'
+        or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+             where c.set_id = s.id and c.active = 1 and binary c.value_text = binary e.txt) = 6);
+select count(1) as b144_example_sets from pok_custom_sets_tbl where example = 1;
+
+/* the example sets still exactly as shipped (old values) */
+drop temporary table if exists b144_unchanged;
+create temporary table b144_unchanged (set_id int unsigned primary key) engine=memory;
+insert into b144_unchanged (set_id)
+select s.id
+  from pok_custom_sets_tbl s
+ where s.name = 'Animals (Example)' and s.deleted = 0
+   and (select count(1) from pok_custom_cards_tbl c where c.set_id = s.id) = 6
+   and (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+         where c.set_id = s.id and c.active = 1 and c.symbol_id is null and c.description is null
+           and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+           and c.numeric_value = e.old_num) = 6;
+
+/* (a) analysis: example sets by state, and how many teams use them as their deck */
+select case when s.deleted = 1 then 'deleted'
+            when u.set_id is not null then 'unchanged (old values)'
+            when (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+                   where c.set_id = s.id and c.active = 1 and c.numeric_value = e.new_num
+                     and binary c.heading = binary e.heading) = 6 then 'new values'
+            else 'changed' end as state,
+       count(1) as sets,
+       sum(t.id is not null) as active_as_deck
+  from pok_custom_sets_tbl s
+  left join b144_unchanged u on u.set_id = s.id
+  left join pok_teams_tbl t on t.deck_id = concat('c-', s.id)
+ where s.name = 'Animals (Example)'
+ group by state order by state;
+
+/* (b) the update of the unchanged sets */
+set session lock_wait_timeout = 5;
+start transaction;
+/* Sina: like the editor, first the rows of the owning teams (team row first, then sets and cards), then the selection
+   once more under these locks: a set edited since the selection above drops out and is not touched at all */
+select count(1) as b144_teams_locked from (
+  select t.id from pok_teams_tbl t join pok_custom_sets_tbl s on s.team_id = t.id join b144_unchanged u on u.set_id = s.id
+     for update) x;
+delete u from b144_unchanged u
+ where (select count(1) from pok_custom_cards_tbl c where c.set_id = u.set_id) <> 6
+    or (select count(1) from pok_custom_cards_tbl c join b144_expected e on e.pos = c.position
+         where c.set_id = u.set_id and c.active = 1 and c.symbol_id is null and c.description is null
+           and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color
+           and c.numeric_value = e.old_num) <> 6
+    or (select count(1) from pok_custom_sets_tbl s
+         where s.id = u.set_id and s.deleted = 0 and s.name = 'Animals (Example)') <> 1;
+update pok_teams_tbl t join b144_unchanged u on t.deck_id = concat('c-', u.set_id)
+   set t.deck_rev = t.deck_rev + 1;
+update pok_custom_sets_tbl s join b144_unchanged u on u.set_id = s.id
+   set s.rev = s.rev + 1;
+/* Sina: and the conditions of "unchanged" once more in the update itself */
+update pok_custom_cards_tbl c join b144_unchanged u on u.set_id = c.set_id join b144_expected e on e.pos = c.position
+   set c.numeric_value = e.new_num, c.description = e.descr
+ where c.active = 1 and c.symbol_id is null and c.description is null and c.numeric_value = e.old_num
+   and binary c.value_text = binary e.txt and binary c.heading = binary e.heading and c.color = e.color;
+select count(1) as b144_sets_updated from b144_unchanged;
+commit;
+drop temporary table if exists b144_unchanged;
+drop temporary table if exists b144_expected;
+/* end B-144 animals values */

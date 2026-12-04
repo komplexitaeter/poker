@@ -240,6 +240,8 @@ function topic_core_call(callable $core): array
             'item_not_open' => 'not_open',          // B-151: core_item_move()
             'no_single_result' => 'perspectives',   // B-151: core_item_result_set(), core_item_next()
             'invalid_card' => 'card',
+            'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
+            'magic_unavailable' => 'magic_unavailable', // B-169: the magic schema is missing (half applied DDL)
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
         topic_fail(null, $e->status, $error);
@@ -401,30 +403,76 @@ function set_topic_item_maturity($link, string $t, int $id, ?int $maturity): voi
 /* deletes an item for good; false if the team has no such item */
 function delete_topic_item($link, string $t, int $id): bool
 {
+    magic_delete_place($link, $t, $id); // B-169: its place in a magic estimation round goes with it
     return topic_items_write($link, $t, "delete from pok_topic_items_tbl where id = ? and team_id = ?",
                              'is', $id, $t)->affected_rows > 0;
 }
 
-/* stores the result of an item: a chosen card (auto 0) or the automatic one (auto 1, null = no single value) */
-function set_topic_item_result($link, string $t, int $id, ?string $card_key, int $auto): void
+/* stores the result of an item: a chosen card (auto 0) or the automatic one (auto 1, null = no single value);
+   B-169: $by = 'magic' if it comes from Magic Estimation (estimated_by), else null */
+function set_topic_item_result($link, string $t, int $id, ?string $card_key, int $auto, ?string $by = null): void
 {
     topic_items_write($link, $t, "update pok_topic_items_tbl set result_card_key = ?, result_auto = ? where id = ? and team_id = ?",
                       'siis', $card_key, $auto, $id, $t);
+    set_topic_item_estimated_by($link, $t, $id, $by);
+}
+
+/* B-169 magic marker: where the value of item $id comes from ('magic' | null); missing column: nothing */
+function set_topic_item_estimated_by($link, string $t, int $id, ?string $by): void
+{
+    try {
+        topic_items_write($link, $t, "update pok_topic_items_tbl set estimated_by = ?
+                                       where id = ? and team_id = ? and not (estimated_by <=> ?)",
+                          'siss', $by, $id, $t, $by);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
 }
 
 /* "Next item" / "Finish item": the item is done with its final result (done_date = now, out of the open order) */
-function finish_topic_item($link, string $t, int $id, ?string $card_key, int $auto): void
+function finish_topic_item($link, string $t, int $id, ?string $card_key, int $auto, ?string $by = null): void
 {
+    magic_delete_place($link, $t, $id); // B-169: no place or strokes of a magic round stay with a done item
+    magic_reset_needs_talk($link, $t, $id); // the magic finish sets it again after this call
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'done', done_date = current_timestamp, position = 0
                                         ,result_card_key = ?, result_auto = ?
-                                   where id = ? and team_id = ?",
+                                   where id = ? and team_id = ? and status = 'open'",
                       'siis', $card_key, $auto, $id, $t);
+    set_topic_item_estimated_by($link, $t, $id, $by); // B-169: 'magic' from Magic Estimation's "New round"
+}
+
+/* B-169: 1 = the item reached the stroke limit in the magic estimation round that gave its value */
+function set_topic_item_needs_talk($link, string $t, int $id, int $needs_talk): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = ? where id = ? and team_id = ?",
+                      'iis', $needs_talk, $id, $t);
+}
+
+/* B-169: "New round" of magic estimation: no open item of team $t needs a talk any more */
+function clear_team_needs_talk($link, string $t): void
+{
+    topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0
+                                   where team_id = ? and status = 'open' and needs_talk <> 0", 's', $t);
+}
+
+/* B-169: needs_talk back to 0 (reopened item, finished in planning poker); missing column: nothing */
+function magic_reset_needs_talk($link, string $t, int $id): void
+{
+    try {
+        topic_items_write($link, $t, "update pok_topic_items_tbl set needs_talk = 0 where id = ? and team_id = ? and needs_talk <> 0",
+                          'is', $id, $t);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
 }
 
 /* a done item is open again (at index $index of the open order); an automatic result is computed again */
 function reopen_topic_item($link, string $t, int $id, int $index): void
 {
+    magic_delete_place($link, $t, $id); // B-169: reopened items start at the edge with 0 strokes
+    magic_reset_needs_talk($link, $t, $id);
+    set_topic_item_estimated_by($link, $t, $id, null);
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set status = 'open', done_date = null
                                         ,result_card_key = if(result_auto = 1, null, result_card_key)
@@ -543,6 +591,7 @@ function postpone_topic_item($link, string $t, int $id): void
     topic_items_write($link, $t, "update pok_topic_items_tbl set result_card_key = null, result_auto = 1
                                    where id = ? and team_id = ? and (result_auto <> 1 or result_card_key is not null)",
                       'is', $id, $t);
+    set_topic_item_estimated_by($link, $t, $id, null);
     place_open_item($link, $t, $id, PHP_INT_MAX);
 }
 
@@ -601,8 +650,10 @@ function revealed_distribution($link, string $t, ?int $kept_round = null): ?arra
  * active item before the cards go up: distribution, rounds_cnt + 1, last_round_date, a chosen result is reset (the
  * next round proposes again). Caller holds the team row lock. Nothing without an active item or a revealed round,
  * and nothing if the round started before the item became active (S1d, round_topic_item()).
+ * B-169: with $keep_chosen (switch to Magic Estimation) a chosen result (result_auto 0) stays - nothing the team
+ * decided gets lost by switching; the round is recorded all the same.
  */
-function record_round_on_active_item($link, string $t, ?int $kept_round = null): void
+function record_round_on_active_item($link, string $t, ?int $kept_round = null, bool $keep_chosen = false): void
 {
     $distribution = revealed_distribution($link, $t, $kept_round); // B-163: $kept_round, see revealed_distribution()
     if ($distribution === null) return;
@@ -610,12 +661,15 @@ function record_round_on_active_item($link, string $t, ?int $kept_round = null):
     if ($active === null) return;
     $json = json_encode($distribution);
     if (!is_string($json) || strlen($json) > TOPIC_DISTRIBUTION_MAX_BYTES) $json = null; // never "Data too long"; rounds still count
+    $keep = $keep_chosen ? 1 : 0;
     topic_items_write($link, $t, "update pok_topic_items_tbl
                                      set distribution = ?, rounds_cnt = least(rounds_cnt + 1, 65535)
                                         ,last_round_date = current_timestamp
-                                        ,result_card_key = null, result_auto = 1
+                                        ,result_card_key = if(? and result_auto = 0, result_card_key, null)
+                                        ,result_auto = if(? and result_auto = 0, 0, 1)
                                    where id = ? and team_id = ?",
-                      'sis', $json, $active, $t);
+                      'siiis', $json, $keep, $keep, $active, $t);
+    if (!$keep_chosen) set_topic_item_estimated_by($link, $t, $active, null); // a round with cards: Planning Poker
 }
 
 /*
@@ -696,6 +750,22 @@ const TOPIC_ITEM_COLUMNS = "id, ext_id, heading, description, maturity, status, 
                            ,distribution, rounds_cnt, last_round_date, done_date
                            ,unix_timestamp(last_round_date) last_round_ts, unix_timestamp(done_date) done_ts";
 
+/* TOPIC_ITEM_COLUMNS plus estimated_by (B-169 magic marker) if the column exists - checked once per request */
+function topic_item_columns(mysqli $link): string
+{
+    static $columns = null;
+    if ($columns === null) {
+        try {
+            $link->query("select estimated_by from pok_topic_items_tbl limit 0");
+            $columns = TOPIC_ITEM_COLUMNS . ", estimated_by";
+        } catch (mysqli_sql_exception $e) {
+            if (!is_missing_schema_error($e)) throw $e;
+            $columns = TOPIC_ITEM_COLUMNS;
+        }
+    }
+    return $columns;
+}
+
 /* unix time from the DB -> ISO 8601 in UTC ('2026-11-12T10:15:00Z'), null stays null */
 function iso_utc(int|string|null $unix_time): ?string
 {
@@ -747,7 +817,7 @@ function topic_items_for_dao($link, string $t, ?array $live_distribution, array 
     $state = load_topics_state($link, $t);
     $rev = $state['rev'];
 
-    $sql = $link->prepare("select " . TOPIC_ITEM_COLUMNS . "
+    $sql = $link->prepare("select " . topic_item_columns($link) . "
                              from pok_topic_items_tbl
                             where team_id = ? and status = 'open'
                             order by position, id
@@ -787,7 +857,7 @@ function topic_lists($link, string $t, array $catalog, bool $with_done, int $don
     $state = load_topics_state($link, $t);
     $rev = $state['rev'];
 
-    $sql = $link->prepare("select " . TOPIC_ITEM_COLUMNS . "
+    $sql = $link->prepare("select " . topic_item_columns($link) . "
                              from pok_topic_items_tbl
                             where team_id = ? and status = 'open'
                             order by position, id");
@@ -802,7 +872,7 @@ function topic_lists($link, string $t, array $catalog, bool $with_done, int $don
 
     $done_rows = array();
     if ($with_done && $done_count > $done_offset) {
-        $sql = $link->prepare("select " . TOPIC_ITEM_COLUMNS . "
+        $sql = $link->prepare("select " . topic_item_columns($link) . "
                                  from pok_topic_items_tbl
                                 where team_id = ? and status = 'done'
                                 order by done_date desc, id desc
@@ -854,5 +924,6 @@ function topic_item_out(array $row, ?array $distribution): array
         'rounds_cnt' => (int)$row['rounds_cnt'],
         'last_round_date' => iso_utc($row['last_round_ts']),
         'done_date' => iso_utc($row['done_ts']),
+        'estimated_by' => $row['estimated_by'] ?? null, // B-169: 'magic' = the value comes from Magic Estimation
     );
 }

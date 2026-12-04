@@ -141,7 +141,7 @@ const SCREENSHOT_DIR = process.env.B115_SCREENSHOT_DIR;
 
 async function openResultsTab(page: Page) {
   await page.locator('#cset_btn').click();
-  await page.locator('#cset_box').getByRole('tab', { name: 'Results' }).click();
+  await page.locator('#cset_box').getByRole('tab', { name: 'Game' }).click();
   await expect(page.locator('#cet_show_card_changes')).toBeVisible();
 }
 

@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=2.92" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.38" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -118,6 +118,8 @@
             <input id="teambtn" class="btn" type="submit" value="Create board" tabindex="2" />
             <!-- R3 review V10 (L17): an empty name says so (script_team.js); phones: right below the field (style.css) -->
             <p id="team_err" class="team-err" role="alert" hidden>Please enter a team name.</p>
+            <!-- B-144: a start link with ?setup=… (e.g. from a method page) says what the new board brings (script_team.js) -->
+            <p id="setup_note" class="setup-note" hidden></p>
         </form>
 
         <!-- R3 start page: how it works, three sketched steps (pictures decorative, the text carries the meaning) -->
@@ -139,8 +141,8 @@
         </ol>
     </main>
 
-    <script src="script/script_team.js?v=1.10" type="text/javascript" defer></script>
-    <script src="script/script.js?v=3.53" type="text/javascript" defer></script>
+    <script src="script/script_team.js?v=1.12" type="text/javascript" defer></script>
+    <script src="script/script.js?v=3.61" type="text/javascript" defer></script>
     <!-- B-34: the start page starts when the document is parsed and the deferred scripts have run, without
          waiting for images or analytics (window load) -->
     <script>document.addEventListener('DOMContentLoaded', function () { setTimeout(loadInit, 0); }); // after the DOMContentLoaded handlers of the deferred scripts</script>

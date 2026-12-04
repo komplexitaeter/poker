@@ -350,6 +350,7 @@ function core_item_next(mysqli $link, array $actor, int|string|null $ref, string
         $catalog = card_catalog();
         $team = lock_team_deck($link, $t, $catalog); // team row lock, the deck of the round for the result rule
         if ($team === null) throw new ApiError(403, 'not_a_member');
+        require_poker_mode($link, $t); // B-169: magic estimation closes items with "New round"
 
         $active = active_item_id($link, $t);
         if ($ref === null) {
@@ -437,7 +438,7 @@ function item_invalid_result_card(): ApiError
  */
 function item_api_by_id(mysqli $link, string $t, int $id): ?array
 {
-    $sql = $link->prepare("select " . TOPIC_ITEM_COLUMNS . " from pok_topic_items_tbl where id = ? and team_id = ?");
+    $sql = $link->prepare("select " . topic_item_columns($link) . " from pok_topic_items_tbl where id = ? and team_id = ?");
     $sql->bind_param('is', $id, $t);
     $sql->execute();
     $row = $sql->get_result()->fetch_assoc();
@@ -538,5 +539,5 @@ function item_result_out(array $item, array $cards): ?array
         'rounds' => (int)$item['rounds_cnt'],
         'last_round_date' => $item['last_round_date'],
         'done_date' => $item['done_date'],
-    ];
+    ] + (($item['estimated_by'] ?? null) === 'magic' ? ['estimated_by' => 'magic'] : []); // B-169: only from Magic Estimation
 }

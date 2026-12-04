@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=7" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=2.92" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.38" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -60,20 +60,21 @@
     <script defer src="src/vendor/qr-code-styling-1.5.0.js"></script>
     <script defer src="src/vendor/remarkable-1.7.4.min.js"></script>
     <script defer src="script/script_feedback.js?v=1.53" type="text/javascript"></script>
-    <script defer src="script/cards.js?v=1.17" type="text/javascript"></script>
+    <script defer src="script/cards.js?v=1.18" type="text/javascript"></script>
     <script defer src="script/deck.js?v=1.7" type="text/javascript"></script>
-    <script defer src="script/script_deck.js?v=1.29" type="text/javascript"></script>
+    <script defer src="script/script_deck.js?v=1.35" type="text/javascript"></script>
     <script defer src="script/script_custom.js?v=1.19" type="text/javascript"></script>
     <script defer src="script/sidebar.js?v=1.18" type="text/javascript"></script>
-    <script defer src="script/topics.js?v=1.18" type="text/javascript"></script>
-    <script defer src="script/reactions.js?v=5" type="text/javascript"></script>
+    <script defer src="script/topics.js?v=1.20" type="text/javascript"></script>
+    <script defer src="script/reactions.js?v=6" type="text/javascript"></script>
     <script defer src="script/timer.js?v=1" type="text/javascript"></script>
-    <script defer src="script/connection.js?v=2" type="text/javascript"></script>
+    <script defer src="script/connection.js?v=3" type="text/javascript"></script>
     <script defer src="script/api_keys.js?v=1" type="text/javascript"></script>
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
-    <script defer src="script/whats_new.js?v=56" type="text/javascript"></script>
-    <script defer src="script/presenter.js?v=8" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.53" type="text/javascript"></script>
+    <script defer src="script/whats_new.js?v=59" type="text/javascript"></script>
+    <script defer src="script/presenter.js?v=9" type="text/javascript"></script>
+    <script defer src="script/magic.js?v=36" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.61" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -123,10 +124,21 @@
     <!-- B-52 S1c: "next item" (a chevron against a bar) and "finish item" (a flag) on the rail -->
     <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 6l7 6-7 6M17 6v12"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2.5 4.5L17 13H6"/></symbol>
+    <!-- B-144: a page that explains a card set (an open book) and "opens another site" (arrow out of a box) -->
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <!-- B-151 (MCP PR G): the AI assistant – a small robot head (same shape as --icon-bot in style.css) -->
     <!-- B-164: "What's new" (a four-pointed sparkle) -->
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8z"/><path d="M19 3v3M17.5 4.5h3"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11.5" rx="3.5"/><path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="3.6" r="1.3"/></symbol>
+    <!-- B-169: magic estimation (magic.js): an item that reached the stroke limit; observing -->
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <!-- B-169: a person in magic estimation: a meeple from board games (head, arms, legs), filled -->
+    <symbol id="i-meeple" viewBox="0 0 24 24"><path d="M12 2.4a3.7 3.7 0 0 1 3.7 3.7c0 1.15-.5 2.15-1.35 2.85 3 .5 6.4 1.75 6.4 3.75 0 1.15-1.6 1.55-3.35 1.45l2.3 5.85c.3.8-.3 1.6-1.15 1.6h-3.6L12 17.2l-2.95 4.4h-3.6c-.85 0-1.45-.8-1.15-1.6l2.3-5.85c-1.75.1-3.35-.3-3.35-1.45 0-2 3.4-3.25 6.4-3.75A3.7 3.7 0 0 1 12 2.4z"/></symbol>
+    <!-- B-169 V5: the view of the scale: lanes (one per value, top to bottom) | columns (side by side) -->
+    <symbol id="i-lanes" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="3" width="4" height="18" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="16" y="3" width="4" height="18" rx="1"/></symbol>
 </svg>
 
 <!-- B-78: phones held sideways (style.css, "Rotate hint"); "Continue anyway" hides it for the session -->
@@ -300,6 +312,7 @@
              so the button never moves. data-state: ready | running | paused, data-over="true" once a
              TIMER has run past its timebox (T+ in amber).
              Display and aria-label are set by updateTimer() in script.js. -->
+
         <div class="dock">
             <div id="timer" class="timer display_none" role="group" aria-label="Timer" data-state="ready" data-over="false">
                 <span id="timer_display" class="timer-display" role="timer" aria-label="Timer">T+00:00</span>
@@ -329,6 +342,9 @@
             </div>
         </section>
         <div id="cbox"></div>
+        <!-- B-169: magic estimation (html.pk-magic): the edge with the open items, the scale of buckets and the control
+             cards; built by magic.js (textContent only), style.css "Magic estimation (B-169)" -->
+        <section id="magic" class="magic" aria-label="Magic estimation" hidden></section>
         <!-- B-151: anonymous mode after the reveal shows no marks on the cards; one calm line below them carries what
              the cards no longer show: ai_count and away_count from dao.php (updateTableSummary() in script.js) -->
         <p id="table_summary" class="table-summary" hidden><span class="ts-ai" title="Joined via an AI assistant"><span class="ts-ai-n"></span> via AI assistant</span><span class="ts-away" title="Away at the moment"><span class="ts-away-n"></span> away</span></p>
@@ -395,7 +411,7 @@
                 <ul class="m-index">
                     <li><button type="button" data-open="topic"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span><b>Topic</b><small>What you are estimating</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="timer"><svg class="i" aria-hidden="true"><use href="#i-watch"/></svg><span><b>Timer</b><small>Stopwatch or timebox for everyone</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
-                    <li><button type="button" data-open="cset"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span><b>Board settings</b><small>Deck, results, team name</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
+                    <li><button type="button" data-open="cset"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span><b>Board settings</b><small>Deck, game, team name</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="user_settings"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span><b>You</b><small>Name, role, appearance</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                     <li><button type="button" data-open="feedback"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span><b>Feedback</b><small>Report bugs, vote on ideas</small></span><svg class="i i-next" aria-hidden="true"><use href="#i-next"/></svg></button></li>
                 </ul>
@@ -440,12 +456,12 @@
                 </div>
             </section>
 
-            <!-- board settings: tabs Deck | Results | Team, one panel visible at a time
+            <!-- board settings: tabs Deck | Game | Team, one panel visible at a time (B-169: "Results" became "Game")
                  (showMenuTab() in script_feedback.js: aria-selected on the tab, hidden on the panels) -->
             <section id="cset_box" class="menu_sec" data-sec="cset" data-title="Board settings" hidden>
                 <div class="m-tabs" role="tablist" aria-label="Board settings">
                     <button type="button" role="tab" id="cset_tab_deck" data-tab="deck" aria-selected="true" aria-controls="cset_panel_deck">Deck</button>
-                    <button type="button" role="tab" id="cset_tab_results" data-tab="results" aria-selected="false" aria-controls="cset_panel_results" tabindex="-1">Results</button>
+                    <button type="button" role="tab" id="cset_tab_results" data-tab="results" aria-selected="false" aria-controls="cset_panel_results" tabindex="-1">Game</button>
                     <button type="button" role="tab" id="cset_tab_team" data-tab="team" aria-selected="false" aria-controls="cset_panel_team" tabindex="-1">Team</button>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_deck" data-tab="deck" aria-labelledby="cset_tab_deck">
@@ -453,8 +469,18 @@
                     <div id="deck_menu" class="dm"></div>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_results" data-tab="results" aria-labelledby="cset_tab_results" hidden>
+                    <!-- B-169 (Andreas): the game on top, below it only the options of that game (updateGameConfig() in
+                         magic.js: Poker shows the four of before; Magic Estimation the names and the strokes) -->
+                    <fieldset class="f" id="cet_game">
+                        <legend class="lab">Game</legend>
+                        <div class="seg">
+                            <label><input type="radio" name="cet_game" value="poker" onchange="changeGameMode(this.value)"/><span>Poker</span></label>
+                            <label><input type="radio" name="cet_game" value="magic" onchange="changeGameMode(this.value)"/><span>Magic Estimation</span><b class="beta-badge seg-beta">Beta</b></label>
+                        </div>
+                        <p id="cet_game_hint" class="hint">Everyone plays a card, the cards are revealed together.</p>
+                    </fieldset>
                     <fieldset class="f" id="cet_anonymous">
-                        <legend class="lab">Names on revealed cards</legend>
+                        <legend class="lab" id="cet_anonymous_label">Names on revealed cards</legend>
                         <div class="seg">
                             <label><input type="radio" name="cet_anonymous" value="0" onchange="changeAnonymity(this.value)"/><span>Show names</span></label>
                             <label><input type="radio" name="cet_anonymous" value="1" onchange="changeAnonymity(this.value)"/><span>Anonymous</span></label>
@@ -487,6 +513,24 @@
                         </div>
                         <p class="hint">After a change, the original card stays visible.</p>
                         <p id="cet_show_card_changes_hint" class="hint display_none">Takes effect with the next round.</p>
+                    </fieldset>
+                    <!-- B-169: magic estimation only -->
+                    <fieldset class="f" id="cet_strokes" hidden>
+                        <legend class="lab">Maximum moves per item</legend>
+                        <div class="seg">
+                            <label><input type="radio" name="cet_strokes" value="" onchange="changeStrokeLimit(this.value)"/><span>No limit</span></label>
+                            <label><input type="radio" name="cet_strokes" value="3" onchange="changeStrokeLimit(this.value)"/><span>3</span></label>
+                            <label><input type="radio" name="cet_strokes" value="5" onchange="changeStrokeLimit(this.value)"/><span>5</span></label>
+                        </div>
+                        <!-- B-169 (Andreas): an own number 1..99 like the timebox "Other:" (marked like a checked preset when
+                             set); saved on Enter or when leaving the field, Escape drops the input -->
+                        <div class="row tmr-other" id="cet_strokes_other" data-set="false">
+                            <label for="cet_strokes_n" class="lab">Other:</label>
+                            <input class="field" id="cet_strokes_n" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="1–99" aria-describedby="cet_strokes_n_hint"/>
+                            <span aria-hidden="true">moves</span>
+                        </div>
+                        <p id="cet_strokes_n_hint" class="sr-only">1 to 99 moves.</p>
+                        <p class="hint">After that, the item is marked “needs a talk”.</p>
                     </fieldset>
                 </div>
                 <div class="m-tabpanel" role="tabpanel" id="cset_panel_team" data-tab="team" aria-labelledby="cset_tab_team" hidden>
@@ -687,6 +731,23 @@
     <!-- B-164: "What's new" – all release notes, newest on top (whats_new.js fills #wn_list from release_notes.json when
          it opens). Full screen and see-through like the app's other overlays; a modal dialog: the focus stays inside,
          Escape and "Close" close it, the focus goes back to #wn_open. -->
+    <!-- B-169 (round model of 2026-12-02): "New round" in magic estimation asks what happens with the items that have a
+         clear estimate (magic.js openMagicNewRound; texts set there, textContent). The box of "How do you want to leave
+         this item?" (.leave-item: blurred backdrop, one row per choice with a small line below, Cancel bottom right);
+         a line about locked items when there are some (New round lets them move again) -->
+    <dialog id="magic_new_round" class="leave-item magic-new-round" aria-modal="true" aria-labelledby="magic_new_round_title" aria-describedby="magic_new_round_text">
+        <h2 id="magic_new_round_title">New round</h2>
+        <p id="magic_new_round_text" class="mg-nr-text"></p>
+        <p id="magic_new_round_locks" class="mg-nr-text mg-nr-locks" hidden><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span></span></p>
+        <div class="leave-item-opts">
+            <button type="button" class="leave-opt primary" data-close="1"><span class="leave-opt-t">Finish items</span><small class="leave-opt-h">Done – the estimates are kept</small></button>
+            <button type="button" class="leave-opt" data-close="0"><span class="leave-opt-t">Keep on board</span><small class="leave-opt-h">They stay open and can be moved again</small></button>
+        </div>
+        <div class="leave-item-foot">
+            <button type="button" class="btn-box" data-cancel>Cancel</button>
+        </div>
+    </dialog>
+
     <dialog id="whats_new" class="whats-new" aria-labelledby="wn_title">
         <div class="wn-wrap">
             <div class="wn-head">

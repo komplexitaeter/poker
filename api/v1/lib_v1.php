@@ -52,6 +52,7 @@ const V1_ERRORS = [
     'no_single_result' => [409, 'The card set has no single result per item (perspectives).'],
     'limit_reached' => [409, 'A limit is reached (open items, items, API keys).'],
     'key_taken' => [409, 'The item key is already used in the team.'],
+    'wrong_game_mode' => [409, 'The board plays the other game (Planning Poker or Magic Estimation).'],
     'conflict' => [409, 'A simultaneous change got in the way; trying again helps.'],
     'too_large' => [413, 'The body is larger than 64 KB.'],
     'unsupported_media_type' => [415, 'A body was sent without Content-Type: application/json.'],
@@ -585,6 +586,12 @@ function v1_card_withdraw(mysqli $link, array $actor, array $p): array
 /* POST /round: new round for the whole team */
 function v1_round_new(mysqli $link, array $actor, array $p): array
 {
+    // B-169: on a Magic Estimation board "New round" resets the strokes (and closes the clear items with close)
+    if (team_game_mode($link, (string)$actor['team_id']) === GAME_MODE_MAGIC) {
+        $closed = core_magic_new_round($link, $actor, (bool)($p['close'] ?? false))['closed'];
+        return v1_seat_answer($link, $actor, 'New round: all items can be moved again'
+            . (($p['close'] ?? false) ? ', ' . $closed . ' item' . ($closed === 1 ? '' : 's') . ' finished.' : '.'));
+    }
     core_round_new($link, $actor);
     return v1_seat_answer($link, $actor, 'New round: all cards are taken back.');
 }
