@@ -58,6 +58,19 @@ function initNotesDot() {
     }
     gNotesDot = seen === null || compareReleases(seen, NOTES_LATEST) < 0;
     renderNotesDot();
+    if (gNotesDot) logNotesDotShown();
+}
+
+/* B-164 funnel (Andreas): the board showed the dot of an unseen release - once per browser and release */
+const NOTES_DOT_LOGGED_KEY = 'NOTES_DOT_LOGGED';
+function logNotesDotShown() {
+    try {
+        if (localStorage.getItem(NOTES_DOT_LOGGED_KEY) === NOTES_LATEST) return;
+        localStorage.setItem(NOTES_DOT_LOGGED_KEY, NOTES_LATEST);
+    } catch (e) {
+        return; // no storage: nothing (it would count on every load)
+    }
+    if (typeof measureEvent === 'function') measureEvent('NOTES_DOT_SHOWN');
 }
 
 function renderNotesDot() {
@@ -224,6 +237,11 @@ function openNotes(opener = null) {
     loadNotes();
     syncNotesImages(); // the colour mode may have changed while the dialog was closed (the list is built once)
     storeNotesSeen();
+    // B-164 funnel: every opening, and whether the dot brought the person here
+    if (typeof measureEvent === 'function') {
+        measureEvent('WHATS_NEW_OPEN');
+        if (gNotesDot) measureEvent('WHATS_NEW_OPEN_DOT');
+    }
     if (gNotesDot) {
         gNotesDot = false;
         renderNotesDot();

@@ -151,6 +151,8 @@ function openMenu(sec, opener = null, focusField = true) {
 
     if (sec === 'feedback') markFeedbackSeen(); // B-57
     if (gMenuSections[sec].event) measureEvent(gMenuSections[sec].event);
+    // B-164 funnel: the feedback panel opened while the dot of an unseen release is shown (whats_new.js)
+    if (sec === 'feedback' && typeof gNotesDot !== 'undefined' && gNotesDot === true) measureEvent('OPEN_FEEDBACK_DOT');
 }
 
 /* B-57: a red dot on the feedback menu (header button, phone menu button and index entry) until the user has

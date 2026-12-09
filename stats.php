@@ -81,6 +81,11 @@ const EVENTS = array(
     'TOPIC_SAVED'            => 'Topic saved',
     'TOGGLE_TIMER'           => 'Timer switched on/off',
     'USE_COLOR_SWITCH'       => 'Color mode switched',
+    // B-164: the red dot of "What's new" (funnel: dot shown -> Feedback opened with the dot -> What's new opened)
+    'NOTES_DOT_SHOWN'        => "What's new: dot shown",
+    'OPEN_FEEDBACK_DOT'      => 'Menu: Feedback (with dot)',
+    'WHATS_NEW_OPEN'         => "What's new opened",
+    'WHATS_NEW_OPEN_DOT'     => "What's new opened (dot)",
 );
 
 // Always escape DB values on output (project convention: store raw, escape on output).
