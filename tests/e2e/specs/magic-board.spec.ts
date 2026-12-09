@@ -1413,3 +1413,28 @@ test('a drag that the browser cancels lands in the bucket it was over; no native
   await expect(bucket(alice, 'five001').locator('.mg-item').filter({ hasText: 'TIX-1' })).toHaveCount(1);
   await expect(bucket(alice, 'eight01').locator('.mg-item').filter({ hasText: 'TIX-2' })).toHaveCount(1);
 });
+
+/* B-171: Board settings -> Game links to the (German) page about Magic Estimation - only for readers of German */
+test('Game tab: "How Magic Estimation works" for German readers, none for others', async ({ browser }) => {
+  for (const [locale, shown] of [['de-DE', true], ['en-US', false]] as const) {
+    const page = await newPlayer(browser, { viewport: DESKTOP, locale });
+    const url = await createTeam(page, 'Magic Howto ' + locale);
+    await joinAsPlayer(page, url, 'Alice');
+    await page.locator('#cset_btn').click();
+    await page.locator('#cset_tab_results').click();
+    await expect(page.locator('#cet_game')).toBeVisible();
+    const link = page.locator('#game_howto');
+    if (!shown) {
+      await expect(link).toHaveCount(0);
+      continue;
+    }
+    await expect(link).toBeVisible();
+    await expect(link).toHaveText('How Magic Estimation works');
+    await expect(link).toHaveAttribute('href', 'https://www.komplexitaeter.de/methode/magic-estimation/');
+    await expect(link).toHaveAttribute('title', 'Opens komplexitaeter.de');
+    await expect(link).toHaveAttribute('target', '_blank');
+    expect(await link.locator('use').evaluateAll(us => us.map(u => u.getAttribute('href')))).toEqual(['#i-book', '#i-external']);
+    await expect(page.locator('#game_howto')).toHaveCount(1); // its own id: the deck tab keeps its own link
+    await expect(page.locator('#cet_game #deck_howto')).toHaveCount(0);
+  }
+});

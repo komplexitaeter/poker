@@ -31,6 +31,8 @@ let gMagicPickIdleMs = 30000;
 // B-169 (Andreas): the view per person (this browser): 'columns' (default since 2026-12-02: the row of V4, scrolling
 // sideways) | 'lanes' (V5: one lane per value, top to bottom). The old zoom (MAGIC_ZOOM, "Fit all") is gone and ignored.
 const MAGIC_VIEW_KEY = 'MAGIC_VIEW';
+// B-171: the page that explains Magic Estimation (German: only for readers of German, readerReads() in script_deck.js)
+const MAGIC_HOWTO = { url: 'https://www.komplexitaeter.de/methode/magic-estimation/', label: 'How Magic Estimation works', lang: 'de' };
 const MAGIC_AUTO_EDGE_PX = 56;           // dragging this close to the end of a row (or the table) scrolls it
 const MAGIC_AUTO_STEP_PX = 12;
 const MAGIC_NARROW = window.matchMedia('(max-width: 799.98px)'); // phones: the scale is a list
@@ -1817,7 +1819,19 @@ function magicWheelFrame() {
     gMagicWheel.frame = requestAnimationFrame(magicWheelFrame);
 }
 
+/* B-171: Board settings -> Game, below the choice of the game: the link to the page about Magic Estimation, like the
+ * deck menu's links (dmHowto); none for readers of other languages */
+function magicPlaceHowto() {
+    const hint = document.getElementById('cet_game_hint');
+    if (hint === null || document.getElementById('game_howto') !== null || typeof dmHowto !== 'function') return;
+    const link = dmHowto(dmHowtoFor(MAGIC_HOWTO));
+    if (link === null) return;
+    link.id = 'game_howto';
+    hint.after(link);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    magicPlaceHowto();
     const root = document.getElementById('magic');
     if (root !== null) {
         root.addEventListener('pointerdown', magicOnPointerDown);
