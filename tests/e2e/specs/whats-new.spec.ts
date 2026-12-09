@@ -243,3 +243,40 @@ test('items with lang: only for readers of that language; a release with none le
     await expect(rels.nth(1).locator('.wn-item-t')).toHaveText(german ? ['Only German'] : ['Small fixes and improvements.']);
   }
 });
+
+/* B-164 funnel: the dot of an unseen release, the way to the notes (measure_event.php event codes) */
+test('funnel events: NOTES_DOT_SHOWN once per release, OPEN_FEEDBACK_DOT, WHATS_NEW_OPEN(_DOT)', async ({ browser }) => {
+  const bob = await newPlayer(browser, { viewport: { width: 1280, height: 900 } });
+  const url = await createTeam(bob, 'Notes Funnel');
+  await joinAsPlayer(bob, url, 'Bob');
+  await openFeedback(bob); // the B-57 dot gone for good
+  await bob.keyboard.press('Escape');
+  const events: string[] = [];
+  bob.on('request', r => {
+    const m = /measure_event\.php\?event_code=([A-Za-z0-9_-]+)/.exec(r.url());
+    if (m && /^(NOTES_DOT_SHOWN|OPEN_FEEDBACK_|WHATS_NEW_OPEN)/.test(m[1])) events.push(m[1]);
+  });
+
+  // a browser that saw an older release: the dot, counted once
+  await bob.evaluate(k => localStorage.setItem(k, '2026.3.1'), NOTES_KEY);
+  await bob.reload();
+  await expect(bob.locator('body')).toHaveClass(/\bfb-new\b/);
+  await expect.poll(() => events).toEqual(['NOTES_DOT_SHOWN']);
+  await bob.reload(); // the same release again: not counted again
+  await expect(bob.locator('body')).toHaveClass(/\bfb-new\b/);
+  await bob.waitForTimeout(500);
+  expect(events).toEqual(['NOTES_DOT_SHOWN']);
+
+  // the feedback panel while the dot is shown, then the notes
+  await bob.locator('#feedback_btn').click();
+  await expect.poll(() => events.slice(1)).toEqual(['OPEN_FEEDBACK_BOX', 'OPEN_FEEDBACK_DOT']);
+  await bob.locator('#wn_open').click();
+  await expect.poll(() => events.slice(3)).toEqual(['WHATS_NEW_OPEN', 'WHATS_NEW_OPEN_DOT']);
+  await bob.keyboard.press('Escape');
+
+  // without the dot: only the plain events
+  await bob.reload();
+  await bob.locator('#feedback_btn').click();
+  await bob.locator('#wn_open').click();
+  await expect.poll(() => events.slice(5)).toEqual(['OPEN_FEEDBACK_BOX', 'WHATS_NEW_OPEN']);
+});
