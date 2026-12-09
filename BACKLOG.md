@@ -692,6 +692,35 @@ Datei im Repo, Kai entwirft die Notes je Rollout im Master-PR, Andreas gibt sie 
 dezenter Hinweis (Punkt am Menü), dahinter 3–5 Zeilen „Neu seit …“ in Alltagssprache mit Nutzen; Seite mit allen
 Einträgen. Quelle: eigene Nutzertexte je Rollout (nicht die `MILESTONES` aus `stats.php`). Optional: Hinweis auf die
 nächste Web-Sprechstunde in den Tagen davor. Noch genau zu überlegen.
+Trichter roter Punkt (Ben/Fred, 2026-12-09): Events `NOTES_DOT_SHOWN` (Punkt am `:feedback`-Menü gezeigt),
+`OPEN_FEEDBACK_DOT` (Feedback-Panel mit Punkt geöffnet), `WHATS_NEW_OPEN_DOT` („What's new“ geöffnet, während der Punkt
+da war) und `WHATS_NEW_OPEN` (jedes Öffnen); Beschriftung im Tab „Usage“ von `stats.php`. Auswertung je Tag und
+`player_id` (= UID, ungefähr eine Person bzw. ein Browser), Datum anpassen:
+```sql
+-- Trichter je Tag: Punkt gesehen -> davon Feedback mit Punkt geöffnet -> davon What's new mit Punkt geöffnet;
+-- dazu alle, die What's new geöffnet haben (mit oder ohne Punkt). Gleicher Tag, gleiche player_id.
+select /*+ MAX_EXECUTION_TIME(20000) */ d.day,
+       count(distinct d.player_id) as dot_shown,
+       count(distinct f.player_id) as feedback_with_dot,
+       count(distinct w.player_id) as whats_new_with_dot,
+       (select count(distinct o.player_id) from pok_analytics_events_tbl o
+         where o.event_code = 'WHATS_NEW_OPEN'
+           and o.creation_date >= d.day and o.creation_date < d.day + interval 1 day) as whats_new_any
+  from (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+         where event_code = 'NOTES_DOT_SHOWN'
+           and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) d
+  left join (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+              where event_code = 'OPEN_FEEDBACK_DOT'
+                and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) f
+         on f.day = d.day and f.player_id = d.player_id
+  left join (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+              where event_code = 'WHATS_NEW_OPEN_DOT'
+                and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) w
+         on w.day = d.day and w.player_id = f.player_id
+ group by d.day order by d.day;
+```
+Die Bereiche auf `creation_date` nutzen den Index `(creation_date, event_code, display_type)`; die Unterabfrage für
+`whats_new_any` rechnet mit `d.day` als Konstante je Tag und bleibt ebenfalls im Index.
 
 ### B-165 Feedback-Menü verständlicher
 Status: live R13 (2026-11-28), #326 – Variante C aus Delias Mockup (eine Seite: oben „Tell the makers“, darunter Tabelle mit Filter
