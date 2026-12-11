@@ -145,3 +145,29 @@ test('API and old tool link: setup=magic / preset=Magic start in Magic Estimatio
   const t4 = (await (await request.post('/api/addteam.php?t=M4')).json()).id as string;
   expect((await mode(t4)).game_mode).toBe('poker');
 });
+
+/* B-171: game=magic on the old tool link (and addteam.php) with any preset: that deck AND Magic Estimation */
+test('tool link and addteam.php: game=magic with any preset gives that deck in Magic Estimation; anything else Poker', async ({ request }) => {
+  const board = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));
+    const d = await (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
+    return [d.game_mode, d.deck.id];
+  };
+  const tool = async (params: Record<string, string>) => {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'x', team: 'Sprint', ...params })}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    return board(new URL(res.headers()['location']).searchParams.get('t') as string);
+  };
+  expect(await tool({ preset: 'T-shirt', game: 'magic' })).toEqual(['magic', 'tshirt']);
+  expect(await tool({ preset: 'Animals', game: 'magic' })).toEqual(['magic', 'animals']);
+  expect(await tool({ preset: 'Fibonacci', game: 'MAGIC' })).toEqual(['magic', 'fib-classic']);
+  expect(await tool({ preset: 'Magic' })).toEqual(['magic', 'fib-classic']);
+  expect(await tool({ preset: 'T-shirt', game: 'foo' })).toEqual(['poker', 'tshirt']);
+  expect(await tool({ preset: 'T-shirt' })).toEqual(['poker', 'tshirt']);
+  expect(await tool({ game: 'magic' })).toEqual(['magic', 'fib-classic']);
+  const add = async (q: string) => board((await (await request.post(`/api/addteam.php?t=Z&${q}`)).json()).id as string);
+  expect(await add('setup=animals&game=magic')).toEqual(['magic', 'animals']);
+  expect(await add('game=magic')).toEqual(['magic', 'fib-classic']);
+  expect(await add('game=poker')).toEqual(['poker', 'fib-classic']);
+});

@@ -1878,7 +1878,8 @@ function get_roadmap_items($link, string $user_id, ?int $item_id = null): array 
  * B-151, from $variant_id (a variant id of card_catalog.json, e.g. 'tshirt', checked by the caller; MCP create_team), else
  * the default deck; the control cards are the catalog defaults in every case. Returns the team id ('' on failure).
  */
-function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null): string
+function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null,
+                  ?string $game_mode=null): string
 {
     // B-144: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: its catalog variant is the deck
     $setup = team_setup_name($setup);
@@ -1959,11 +1960,13 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
 
     if ($sql->execute()) {
         $id_val = $id;
-        // B-171: a setup that starts in another game (magic): set right after the insert - a new team has no
-        // players, cards or items yet, so nothing to clear; a missing column (DDL B-169 magic) leaves it Poker
-        if ($setup !== null && isset(TEAM_SETUPS[$setup]['game_mode'])) {
+        // B-171: a setup that starts in another game (magic), or the game asked for with any deck ($game_mode, only
+        // 'magic'; tool link game=magic): set right after the insert - a new team has no players, cards or items
+        // yet, so nothing to clear; a missing column (DDL B-169 magic) leaves it Poker
+        $mode = $setup !== null && isset(TEAM_SETUPS[$setup]['game_mode']) ? TEAM_SETUPS[$setup]['game_mode']
+            : ($game_mode === GAME_MODE_MAGIC ? GAME_MODE_MAGIC : null);
+        if ($mode !== null) {
             try {
-                $mode = TEAM_SETUPS[$setup]['game_mode'];
                 $sql = $link->prepare("update pok_teams_tbl set game_mode = ? where id = ?");
                 $sql->bind_param('ss', $mode, $id);
                 $sql->execute();
