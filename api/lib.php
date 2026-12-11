@@ -1879,7 +1879,7 @@ function get_roadmap_items($link, string $user_id, ?int $item_id = null): array 
  * the default deck; the control cards are the catalog defaults in every case. Returns the team id ('' on failure).
  */
 function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant_id=null, ?string $setup=null,
-                  ?string $game_mode=null): string
+                  ?string $game_mode=null, ?bool $anonymous=null): string
 {
     // B-144: a setup by name (TEAM_SETUPS, lib_custom.php), e.g. animals: its catalog variant is the deck
     $setup = team_setup_name($setup);
@@ -1972,6 +1972,25 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
                 $sql->execute();
             } catch (mysqli_sql_exception $e) {
                 if (!is_missing_schema_error($e)) throw $e;
+            }
+        }
+        /* B-173: anonymous=1|0 of a tool link: mode and toggle, else "New round" copies the toggle back into the mode
+           (new_round()); null (parameter missing or invalid): the app default */
+        if ($anonymous !== null) {
+            $flag = $anonymous ? 1 : 0;
+            $sql = $link->prepare("update pok_teams_tbl set anonymous_mode = ?, anonymous_request_toggle = ? where id = ?");
+            $sql->bind_param('iis', $flag, $flag, $id);
+            $sql->execute();
+        }
+        // B-173: a setup with items (assessment): all or none in one transaction; an error is logged, the team stays
+        if ($setup !== null && isset(TEAM_SETUPS[$setup]['items'])) {
+            try {
+                db_transaction($link, function () use ($link, $id, $setup): void {
+                    foreach (TEAM_SETUPS[$setup]['items'] as $index => $item)
+                        insert_topic_item($link, $id, $item['key'], $item['heading'], $item['description'], null, $index);
+                });
+            } catch (mysqli_sql_exception $e) {
+                error_log('poker add_team: items of setup ' . $setup . ' not created: ' . $e->getMessage());
             }
         }
     }

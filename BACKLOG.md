@@ -765,6 +765,7 @@ nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-173 Team Assessment als Setup: Aussagen als Items, anonym ab Start
 Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode).
+Status: umgesetzt, Hotfix (2026-12-11): `preset=Assessment` / `setup=assessment` (Deck Emotions, Variante `emotions`; Frage: wie fühle ich mich, wenn das die Aussage zu unserem Team ist), Aussagen deutsch im Code (`TEAM_SETUPS` in `api/lib_custom.php`, keine englische Fassung), Ergebnis wie heute als Stimmungsbild der Rundenstatistik; `anonymous=1|0` an `index.php` und `api/addteam.php` für jedes Setup/Preset (Entscheidungen Andreas, 2026-12-11).
 Die Tool-Seite „Team Assessment“ auf komplexitaeter.de startet heute ein normales Board mit Emoticons; die Aussagen
 muss das Team von Hand als Items anlegen und „Hide names“ selbst einschalten. Neue Methodenseite
 `/methode/team-assessment/` (Entwurf) beschreibt den Ablauf: zwölf Aussagen, jede Person bewertet verdeckt mit einem
