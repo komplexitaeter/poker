@@ -85,7 +85,7 @@ function tshapeMeasure(levels) {
 /* breadth: text and tone 0 (red) … 4 (green) */
 function tshapeBreadth(m) {
     if (m.wide === 0) return { tone: 0, text: TSHAPE_TEXT.breadth.none };
-    if (m.wide === 1 && m.n > 1) return { tone: 1, text: TSHAPE_TEXT.breadth.one };
+    if (m.wide === 1) return { tone: 1, text: TSHAPE_TEXT.breadth.one };
     if (m.wide === m.n) return { tone: 4, text: TSHAPE_TEXT.breadth.all };
     if (m.wide >= TSHAPE_MOST_SHARE * m.n) return { tone: 3, text: TSHAPE_TEXT.breadth.most };
     return { tone: 2, text: TSHAPE_TEXT.breadth.few };
