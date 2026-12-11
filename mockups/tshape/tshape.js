@@ -93,9 +93,9 @@ function card(level, cls) {
 let gPat = 0;
 function tShape(cards) {
     const m = measure(cards), b = breadth(m);
-    const W = 320, X0 = 16, X1 = 304, MID = 160, HALF = (X1 - X0) / 2, BY = 26, TH = 46, SW = TH, SX = MID - SW / 2, SY = BY + TH, SEG = 44;
+    const W = 320, X0 = 16, X1 = 304, MID = 160, HALF = (X1 - X0) / 2, BY = 54, TH = 46, SW = TH, SX = MID - SW / 2, SY = BY + TH, SEG = 44;
     const SB = SY + 4 * SEG;
-    const s = el('svg', { class: 'tsvg', viewBox: `0 0 ${W} ${SB + 34}`, role: 'img',
+    const s = el('svg', { class: 'tsvg', viewBox: `0 0 ${W} ${SB + 6}`, role: 'img',
         'aria-label': `T-shape. Breadth: ${b.text}, ${m.wide} of ${m.n} on their own. Depth: ${DEPTH[m.depth]}.` });
     const id = 'tclip' + (++gPat);
     const outline = `M${X0 + 8} ${BY}H${X1 - 8}a8 8 0 0 1 8 8V${SY - 8 + 8}H${SX + SW}V${SB - 8}a8 8 0 0 1-8 8H${SX + 8}a8 8 0 0 1-8-8V${SY}H${X0}V${BY + 8}a8 8 0 0 1 8-8z`;
@@ -116,13 +116,14 @@ function tShape(cards) {
     if (w > 0) el('rect', { class: 'fill b' + b.tone, x: MID - w, y: BY, width: 2 * w, height: TH }, g);
     el('path', { d: outline, class: 'tline' }, s);
     // labels outside: breadth above the crossbar, levels left of the stem, people per level right of it
-    el('text', { class: 'blab', x: MID, y: BY - 9, 'text-anchor': 'middle' }, s, `${m.wide} of ${m.n} on their own` + (m.help ? ` · +${m.help} with help` : ''));
+    el('text', { class: 'blab', x: MID, y: 13, 'text-anchor': 'middle' }, s, `${m.wide} of ${m.n} on their own` + (m.help ? ` · +${m.help} with help` : ''));
     for (let k = 1; k <= 4; k++) {
         const y = SY + (k - 1) * SEG + SEG / 2;
         el('text', { class: 'seglab' + (k <= m.depth ? ' on' : ''), x: SX - 10, y: y + 4, 'text-anchor': 'end' }, s, k + ' ' + LEVELS[k].short);
         drawDots(s, SX + SW + 10, y, cards.filter(c => c === k).length);
     }
-    const y0 = SB + 20;
+    // Level 0 sits above the crossbar: whoever played 0 is still outside the T.
+    const y0 = BY - 16;
     el('text', { class: 'seglab', x: SX - 10, y: y0 + 4, 'text-anchor': 'end' }, s, '0 new to me');
     drawDots(s, SX + SW + 10, y0, cards.filter(c => c === 0).length, true);
     return s;

@@ -86,8 +86,10 @@ das Board gleich. Andreas, 2026-12-11: nur diese Variante (A). Mockup: `mockups/
   „↕ Depth: **We can teach it**“. Keine Legende mehr.
 - **Ein echtes T:** Querbalken und Stamm etwa gleich dick und nahtlos verbunden, der Stamm mittig direkt darunter, der
   Querbalken deutlich breiter. Der leere Teil ist die Kontur des T, die Füllung liegt darin. Keine Marken 4·3·2·1·0·1·2·3·4.
-- **Beschriftung außerhalb des T:** über dem Querbalken „1 of 5 on their own · +2 with help“; am Stamm links die
-  Stufentexte, rechts Punkte und Zahl je Stufe; „0 new to me“ als Zeile unter dem Stamm.
+- **Beschriftung außerhalb des T:** ganz oben „1 of 5 on their own · +2 with help“; direkt über dem Querbalken
+  gedämpft „0 new to me ● 1“ (Text links der Mitte, Punkte rechts – wer 0 gelegt hat, steht noch außerhalb des T;
+  Andreas, 2026-12-11: die Skala läuft von oben nach unten, 0 gehört über die 1); am Stamm links die Stufentexte,
+  rechts Punkte und Zahl je Stufe. Unter dem Stamm steht nur noch das Urteil.
 - **Urteil** unter dem T: „Overall **Depends on one person**“ in seiner Ampelfarbe.
 - Anonym-Modus: funktioniert ohne Änderung (das T zeigt keine Namen).
 - Handy: die Ergebnis-Spalte unter dem Tisch wie heute, das T in voller Breite (Beschriftung bleibt am Stamm).
