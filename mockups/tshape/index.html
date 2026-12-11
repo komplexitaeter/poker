@@ -7,8 +7,8 @@
 <title>Agile Poker – T-Shape mockup (B-176)</title>
 <link rel="icon" href="../../src/favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../style/cards.css?v=7">
-<link rel="stylesheet" href="tshape.css?v=1">
-<script src="tshape.js?v=1" defer></script>
+<link rel="stylesheet" href="tshape.css?v=2">
+<script src="tshape.js?v=2" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,7 +27,6 @@
 <div class="board">
     <main class="table">
         <div class="item-strip"><span class="key" id="item_key"></span><b id="item_title"></b></div>
-        <section class="bigt" id="bigt" aria-label="Result of the round"></section>
         <div class="cards" id="cards"></div>
     </main>
     <aside class="result" aria-label="Result of the round">
@@ -44,7 +43,7 @@
     <div class="row"><button id="m_shuffle" type="button">shuffle cards</button> <label>people <input id="m_people" type="range" min="2" max="9" value="5"><span id="m_people_v"></span></label></div>
     <div class="row"><label>level 3 from <input id="m_min" type="range" min="1" max="4"><span id="m_min_v"></span></label></div>
     <div class="row"><label>level 4: share ≥ <input id="m_half" type="range" min="20" max="100" step="5"><span id="m_half_v"></span></label></div>
-    <div class="row">layout: <button data-layout="a">A column</button><button data-layout="b">B big T</button> · <button id="m_mode" type="button">light</button></div>
+    <div class="row"><button id="m_mode" type="button">light</button></div>
 </div>
 </body>
 </html>

@@ -68,27 +68,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tsvg .t-big { font-size: 13px; fill: var(--text); font-weight: bold; }
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .facts b { color: var(--text); }
-.facts span { color: var(--muted); }
-.level { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--lvc);
+/* the head of the T: "↔ Breadth" and the reached team level, large, in its colour */
+.bhead { display: grid; gap: 4px; padding: 8px 10px; border-left: 4px solid var(--lvc); border-radius: 0 8px 8px 0;
          background: color-mix(in srgb, var(--lvc) 14%, var(--bg-2)); }
-.level .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; background: var(--lvc); color: #1d2027; }
-.level b { display: block; font-size: 15px; }
-.level small { color: var(--muted); font-size: 12px; }
+.bh-k { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.bh-name { display: flex; align-items: center; gap: 8px; }
+.bh-name b { font-size: 16px; line-height: 1.25; }
+.n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: bold; font-size: 12px;
+     background: var(--lvc); color: #1d2027; }
+/* the marks 0-4 above the crossbar */
+.tsvg .mark text { fill: var(--muted); font-size: 11px; }
+.tsvg .mark.in text { fill: var(--text); }
+.tsvg .mark.on text { fill: var(--text); font-weight: bold; font-size: 13px; }
+.tsvg .mark .tick { stroke: var(--line-strong); stroke-dasharray: 2 3; }
+.tsvg .mark.on .tick { stroke: var(--text); stroke-dasharray: none; }
+.tsvg .div { stroke: color-mix(in srgb, var(--bg-2) 60%, transparent); stroke-width: 1.5; }
+.tsvg .axlab { fill: var(--muted); font-size: 11px; }
+/* the five team levels: a small legend, the reached one in full colour */
+.legend { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend .n { width: 18px; height: 18px; font-size: 10px; background: color-mix(in srgb, var(--lvc) 35%, var(--bg-3)); }
+.legend li.on { color: var(--text); font-weight: bold; }
+.legend li.on .n { background: var(--lvc); }
+/* the colour of the team level: red 0 … green 4 */
 .tl0 { --lvc: var(--c-red); } .tl1 { --lvc: var(--c-orange); } .tl2 { --lvc: var(--c-amber); } .tl3 { --lvc: var(--c-lime); } .tl4 { --lvc: var(--c-green); }
 .actions { display: flex; gap: 10px; margin-top: auto; }
 .btn { flex: 1; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 999px; padding: 8px 12px; text-align: center; }
 .btn.primary { border-color: var(--accent); color: var(--accent); font-weight: bold; }
-
-/* ---------- variant B: the T big above the table ---------- */
-.vb .board { grid-template-columns: minmax(0, 1fr) 300px; }
-.vb .bigt { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 260px); justify-content: center; align-items: center; gap: 24px;
-            padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
-.vb .cards { gap: 10px; padding-top: 0; }
-.vb .seat { width: 84px; }
-.vb .pc { width: 84px; height: 118px; border-top-width: 5px; border-radius: 9px; gap: 4px; }
-.vb .pc svg { width: 44px; height: 52px; }
-.vb .pc .ttl { font-size: 10px; }
-.bigt { display: none; }
 
 /* ---------- deck bar at the bottom ---------- */
 .deck { height: 118px; border-top: 1px solid var(--line); background: var(--bg-2); display: flex; gap: 10px; justify-content: center; align-items: center; padding: 8px; overflow-x: auto; }
@@ -116,18 +122,16 @@ body .lv0 { --a: var(--c-grey); } body .lv1 { --a: var(--c-cyan); } body .lv2 { 
 
 /* ---------- phones ---------- */
 @media (max-width: 799.98px) {
-    .board, .vb .board { grid-template-columns: 1fr; }
+    .board { grid-template-columns: 1fr; }
     .table { padding: 12px; gap: 12px; }
     .cards { gap: 8px; }
-    .seat, .vb .seat { width: 62px; }
-    .pc, .vb .pc { width: 62px; height: 88px; border-radius: 8px; border-top-width: 4px; gap: 2px; }
-    .pc svg, .vb .pc svg { width: 32px; height: 38px; }
-    .pc .ttl, .vb .pc .ttl { font-size: 8.5px; text-align: center; line-height: 1.1; }
+    .seat { width: 62px; }
+    .pc { width: 62px; height: 88px; border-radius: 8px; border-top-width: 4px; gap: 2px; }
+    .pc svg { width: 32px; height: 38px; }
+    .pc .ttl { font-size: 8.5px; text-align: center; line-height: 1.1; }
     .seat .nm { font-size: 11px; }
     .result { border-left: 0; border-top: 1px solid var(--line); padding: 12px; }
     .tsvg { max-width: 260px; }
-    .vb .bigt { grid-template-columns: 1fr; }
-    .vb .result .tbox { display: none; }
     .deck { height: 96px; justify-content: flex-start; }
     .dkc { width: 52px; height: 74px; }
     .dkc svg { width: 28px; height: 33px; }

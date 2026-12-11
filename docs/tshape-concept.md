@@ -62,18 +62,23 @@ die Zahl, über die man später Themen vergleicht.
 
 ## 5. Darstellung nach dem Aufdecken
 
-Ersetzt für dieses Set das Balkenhistogramm („spread“) in der Ergebnis-Spalte, sonst bleibt das Board gleich
-(Karten am Tisch zeigen wie immer, wer was gelegt hat).
+Ersetzt für dieses Set das Balkenhistogramm („spread“) **in der Ergebnis-Spalte** – wie jedes Ergebnis dort, sonst bleibt
+das Board gleich (Karten am Tisch zeigen wie immer, wer was gelegt hat). Andreas, 2026-12-11: nur diese Variante (A);
+ein großes T über dem Tisch (B) bricht mit der Konvention des Boards. Mockup: `mockups/tshape/`.
 
-- **Ein großes T**:
-  - **Querbalken = Breite**: von der Mitte nach links und rechts gefüllt bis zum Anteil ab Stufe 3; Skala
-    100 % · 50 % · 0 · 50 % · 100 % wie in der Vorlage. Beschriftung: „Breadth: 2 of 5 can do it on their own“.
-  - **Stamm = Tiefe**: vier Segmente 1–4 von oben nach unten, gefüllt bis zur höchsten Stufe. Neben jedem Segment
-    kleine Punkte/Zahl, wie viele genau diese Stufe gelegt haben (damit die Verteilung nicht verloren geht).
-    Beschriftung: „Depth: up to 4 – can teach“.
-- **Team-Stufe in Worten** darunter, z. B. „Depends on one person“, farblich von rot (0) bis grün (4).
+- **Kopf über dem T** (Breite): „↔ Breadth“, rechts klein „2 of 5 on their own“; darunter groß die erreichte
+  **Team-Stufe** mit Zahl und Text, z. B. „2 · Depends on one person“, in ihrer Farbe (rot 0 … grün 4). Einen eigenen
+  Kasten „Team level“ gibt es nicht mehr – die Team-Stufe ist die Beschriftung des Querbalkens.
+- **Ein T**:
+  - **Querbalken = Breite**, gezeichnet als **Team-Stufe 0–4**: Marken 0 in der Mitte, 1–4 gespiegelt nach außen
+    (statt der %-Skala der Vorlage); gefüllt von der Mitte bis zur erreichten Stufe (Stufe 0: nur ein Punkt in der
+    Mitte). Jede Marke hat ihren Text als Tooltip; die erreichte Marke ist hervorgehoben.
+  - **Stamm = Tiefe**: vier Segmente 1–4 von oben nach unten, gefüllt bis zur höchsten Stufe, links die Stufentexte,
+    rechts Punkte und Zahl, wie viele genau diese Stufe gelegt haben; „0 new to me“ als Zeile unter dem Stamm.
+- Darunter **„Depth: up to 4 – can teach“** und eine kleine **Legende der fünf Team-Stufen** (die erreichte fett und
+  farbig, die anderen gedämpft; Tooltip mit der Regel).
 - Anonym-Modus: funktioniert ohne Änderung (das T zeigt keine Namen).
-- Handy: T schmaler, Beschriftungen unter dem T.
+- Handy: die Ergebnis-Spalte unter dem Tisch wie heute, das T in voller Breite (Beschriftung bleibt am Stamm).
 
 ## 6. Später (nicht im ersten Schnitt)
 

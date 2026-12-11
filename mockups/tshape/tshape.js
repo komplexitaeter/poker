@@ -28,7 +28,6 @@ const q = new URLSearchParams(location.search);
 const S = {
     state: Math.min(4, Math.max(0, parseInt(q.get('state') ?? '2', 10) || 0)),
     mode: q.get('mode') === 'light' ? 'light' : 'dark',
-    layout: q.get('layout') === 'b' ? 'b' : 'a',
     minTwo: parseInt(q.get('min') ?? '2', 10) || 2,   // level 3: at least this many "on my own" or better
     half: parseInt(q.get('half') ?? '50', 10) || 50,   // level 4: at least this share "on my own" or better
     cards: null,
@@ -81,40 +80,44 @@ function card(level, cls) {
     return c;
 }
 
-/* the big T: crossbar = breadth (from the middle outwards), stem = depth (segments 1-4, people per level beside) */
-function tShape(cards, big) {
+/* the T: crossbar = breadth, drawn as the team level 0-4 from the middle outwards (marks 0 in the middle, 1-4 to both
+ * sides, each mark with its level text as tooltip); stem = depth (segments 1-4, people per level beside) */
+function tShape(cards) {
     const n = cards.length;
     const depth = Math.max(...cards);
-    const c3 = cards.filter(c => c >= 3).length;
-    const share = n === 0 ? 0 : c3 / n;
-    const W = 320, X0 = 20, X1 = 300, MID = 160, HALF = 140, BY = 34, BH = 34, SX = 135, SW = 50, SY = BY + BH, SH = 58;
-    const s = el('svg', { class: 'tsvg tl' + teamLevel(cards), viewBox: `0 0 ${W} ${SY + 4 * SH + 30}`, role: 'img',
-        'aria-label': `T-shape: breadth ${c3} of ${n} can do it on their own, depth up to ${depth} – ${LEVELS[depth].short}` });
-    // the scale of the breadth: 100% 50% 0 50% 100% (the workshop template)
+    const lv = teamLevel(cards);
+    const W = 320, X0 = 20, X1 = 300, MID = 160, STEP = 35, BY = 22, BH = 30, SX = 135, SW = 50, SY = BY + BH, SH = 54;
+    const s = el('svg', { class: 'tsvg tl' + lv, viewBox: `0 0 ${W} ${SY + 4 * SH + 30}`, role: 'img',
+        'aria-label': `T-shape: breadth – team level ${lv}, ${TEAM[lv].name}; depth up to ${depth} – ${LEVELS[depth].short}` });
+    // the marks 0-4 above the crossbar, mirrored (0 in the middle, 4 at both ends); the reached one stands out
     const axis = el('g', { class: 'axis' }, s);
-    [[X0, '100%', 'start'], [MID - HALF / 2, '50%', 'middle'], [MID, '0', 'middle'], [MID + HALF / 2, '50%', 'middle'], [X1, '100%', 'end']].forEach(([x, t, a]) => {
-        el('text', { x, y: BY - 8, 'text-anchor': a }, axis, t);
-        el('line', { class: 'tick', x1: x, x2: x, y1: BY - 4, y2: BY }, axis);
-    });
-    el('text', { x: X0, y: 10, class: big ? 't-big' : '' }, s, 'Breadth');
-    // crossbar
+    for (let k = 0; k <= 4; k++) {
+        (k === 0 ? [MID] : [MID - k * STEP, MID + k * STEP]).forEach(x => {
+            const g = el('g', { class: 'mark' + (k === lv ? ' on' : '') + (k <= lv ? ' in' : '') }, axis);
+            el('title', {}, g, k + ' ' + TEAM[k].name);
+            el('rect', { x: x - 12, y: BY - 20, width: 24, height: 20, fill: 'transparent' }, g);
+            el('text', { x, y: BY - 7, 'text-anchor': 'middle' }, g, String(k));
+            el('line', { class: 'tick', x1: x, x2: x, y1: BY - 3, y2: BY + BH }, g);
+        });
+    }
+    // crossbar: the track, filled from the middle to the reached level (level 0: only a dot in the middle)
     el('rect', { class: 'track', x: X0, y: BY, width: X1 - X0, height: BH, rx: 6 }, s);
-    if (share > 0) el('rect', { class: 'fill', x: MID - share * HALF, y: BY, width: 2 * share * HALF, height: BH, rx: 6 }, s);
-    el('line', { x1: MID, x2: MID, y1: BY, y2: BY + BH, stroke: 'var(--line-strong)', 'stroke-dasharray': '2 3' }, s);
+    if (lv > 0) el('rect', { class: 'fill', x: MID - lv * STEP, y: BY, width: 2 * lv * STEP, height: BH, rx: 6 }, s);
+    else el('circle', { class: 'fill', cx: MID, cy: BY + BH / 2, r: 6 }, s);
+    for (let k = 1; k < 4; k++) [MID - k * STEP, MID + k * STEP].forEach(x =>
+        el('line', { class: 'div', x1: x, x2: x, y1: BY + 4, y2: BY + BH - 4 }, s));
     // stem: segments 1 (top) … 4 (bottom)
     for (let k = 1; k <= 4; k++) {
         const y = SY + (k - 1) * SH;
         el('rect', { class: 'seg' + (k <= depth ? ' on' : ''), x: SX, y, width: SW, height: SH }, s);
         el('text', { class: 'seglab' + (k <= depth ? ' on' : ''), x: SX - 8, y: y + SH / 2 + 4, 'text-anchor': 'end' }, s, k + ' ' + LEVELS[k].short);
-        const count = cards.filter(c => c === k).length;
-        drawDots(s, SX + SW + 10, y + SH / 2, count);
+        drawDots(s, SX + SW + 10, y + SH / 2, cards.filter(c => c === k).length);
     }
-    el('text', { x: X1, y: SY + 4 * SH - 4, 'text-anchor': 'end', class: big ? 't-big' : '' }, s, 'Depth');
-    // nobody on level 0 has a segment: a line below the stem
-    const c0 = cards.filter(c => c === 0).length;
+    el('text', { class: 'axlab', x: X1, y: SY + 4 * SH - 4, 'text-anchor': 'end' }, s, 'Depth ↓');
+    // level 0 has no segment: a line below the stem
     const y0 = SY + 4 * SH + 18;
     el('text', { class: 'seglab', x: SX - 8, y: y0 + 4, 'text-anchor': 'end' }, s, '0 new to me');
-    drawDots(s, SX + SW + 10, y0, c0, true);
+    drawDots(s, SX + SW + 10, y0, cards.filter(c => c === 0).length, true);
     return s;
 }
 function drawDots(s, x, y, count, hollow) {
@@ -126,27 +129,42 @@ function drawDots(s, x, y, count, hollow) {
     el('text', { class: 'cnt', x: x + 4 + shown * 11 + 2, y: y + 4 }, s, String(count));
 }
 
+/* above the T: what the crossbar says – the breadth as the team level, the reached text large */
+function breadthHead(cards) {
+    const lv = teamLevel(cards);
+    const n = cards.length, c3 = cards.filter(c => c >= 3).length;
+    const box = h('div', 'bhead tl' + lv);
+    const top = h('div', 'bh-k');
+    top.append(h('span', null, '↔ Breadth'), h('span', 'bh-of', `${c3} of ${n} on their own`));
+    const name = h('div', 'bh-name');
+    name.append(h('span', 'n', String(lv)), h('b', null, TEAM[lv].name));
+    box.append(top, name);
+    return box;
+}
 function facts(cards) {
-    const n = cards.length, depth = Math.max(...cards), c3 = cards.filter(c => c >= 3).length;
+    const depth = Math.max(...cards);
     const ul = h('ul', 'facts');
-    const a = h('li'); a.append(h('b', null, 'Breadth: '), document.createTextNode(`${c3} of ${n} can do it on their own`));
     const b = h('li'); b.append(h('b', null, 'Depth: '), document.createTextNode(depth === 0 ? 'nobody – new to everyone' : `up to ${depth} – ${LEVELS[depth].short}`));
-    ul.append(a, b);
+    ul.append(b);
     return ul;
 }
-function levelBox(cards) {
+/* the five team levels as a small legend, the reached one marked */
+function legend(cards) {
     const lv = teamLevel(cards);
-    const box = h('div', 'level tl' + lv);
-    const t = h('div');
-    t.append(h('small', null, 'Team level'), h('b', null, TEAM[lv].name), h('small', null, TEAM[lv].rule));
-    box.append(h('span', 'n', String(lv)), t);
-    return box;
+    const ol = h('ol', 'legend');
+    ol.start = 0;
+    TEAM.forEach((t, k) => {
+        const li = h('li', 'tl' + k + (k === lv ? ' on' : ''));
+        li.title = t.rule;
+        li.append(h('span', 'n', String(k)), document.createTextNode(t.name));
+        ol.appendChild(li);
+    });
+    return ol;
 }
 
 /* ---------- render ---------- */
 function render() {
     document.body.classList.toggle('light-theme', S.mode === 'light');
-    document.body.classList.toggle('vb', S.layout === 'b');
     document.getElementById('brand').src = '../../src/brand_' + (S.mode === 'light' ? 'light' : 'dark') + '.svg';
     const cards = S.cards;
     document.getElementById('item_key').textContent = S.key;
@@ -160,20 +178,10 @@ function render() {
         seats.appendChild(seat);
     });
 
-    const big = document.getElementById('bigt');
-    big.replaceChildren();
     const res = document.getElementById('result_t');
-    res.replaceChildren();
-    if (S.layout === 'b') {
-        const side = h('div');
-        side.style.display = 'grid'; side.style.gap = '12px';
-        side.append(facts(cards), levelBox(cards));
-        big.append(tShape(cards, true), side);
-    } else {
-        const box = h('div', 'tbox');
-        box.append(tShape(cards, false));
-        res.append(box, facts(cards), levelBox(cards));
-    }
+    const box = h('div', 'tbox');
+    box.append(tShape(cards));
+    res.replaceChildren(breadthHead(cards), box, facts(cards), legend(cards));
 
     const deck = document.getElementById('deck');
     deck.replaceChildren();
@@ -182,7 +190,6 @@ function render() {
     ['☕', '?'].forEach(t => { const c = h('div', 'dkc ctl'); c.textContent = t; deck.appendChild(c); });
 
     document.querySelectorAll('[data-state]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.state) === S.state && !S.shuffled)));
-    document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === S.layout)));
     document.getElementById('m_mode').textContent = S.mode === 'light' ? 'dark' : 'light';
     document.getElementById('m_people_v').textContent = String(cards.length);
     document.getElementById('m_min_v').textContent = String(S.minTwo);
@@ -204,7 +211,6 @@ function shuffle() {
 document.addEventListener('DOMContentLoaded', () => {
     if (q.get('clean') === '1') document.body.classList.add('clean');
     document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => setState(Number(b.dataset.state))));
-    document.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { S.layout = b.dataset.layout; render(); }));
     document.getElementById('m_mode').addEventListener('click', () => { S.mode = S.mode === 'light' ? 'dark' : 'light'; render(); });
     document.getElementById('m_shuffle').addEventListener('click', shuffle);
     document.getElementById('m_people').addEventListener('input', shuffle);
