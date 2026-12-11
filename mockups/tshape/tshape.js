@@ -132,9 +132,9 @@ function drawDots(s, x, y, count, hollow) {
     if (count === 0) { el('text', { x, y: y + 4 }, s, '–'); return; }
     const shown = Math.min(count, 6);
     for (let i = 0; i < shown; i++) {
-        el('circle', { class: 'dot', cx: x + 4 + i * 11, cy: y, r: 4, ...(hollow ? { fill: 'none', stroke: 'var(--text)', 'stroke-width': 1.3 } : {}) }, s);
+        el('circle', { class: hollow ? 'dot zero' : 'dot', cx: x + 4 + i * 11, cy: y, r: 4 }, s);
     }
-    el('text', { class: 'cnt', x: x + 4 + shown * 11 + 2, y: y + 4 }, s, String(count));
+    el('text', { class: hollow ? 'cnt zero' : 'cnt', x: x + 4 + shown * 11 + 2, y: y + 4 }, s, String(count));
 }
 
 /* the head: one line per bar, each with its colour dot */

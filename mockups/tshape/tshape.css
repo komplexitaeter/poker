@@ -66,6 +66,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tsvg .blab { fill: var(--text); font-size: 12px; }
 .tsvg .seglab.on { fill: var(--text); }
 .tsvg .dot { fill: var(--text); }
+/* level 0 above the crossbar: muted, hollow dots - still outside the T */
+.tsvg .dot.zero { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.tsvg .cnt.zero { fill: var(--muted); font-weight: normal; }
 .tsvg .cnt { fill: var(--text); font-weight: bold; }
 /* traffic light of the result only (red = a problem … green = fine); the cards stay neutral */
 .b0, .d0, .v0 { --tone: var(--c-red); } .b1, .d1, .v1 { --tone: var(--c-orange); } .b2, .d2, .v2 { --tone: var(--c-amber); }
