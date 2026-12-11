@@ -371,8 +371,15 @@ waren zu kompliziert; das Schild mit Abprall-Animation „brauchen wir auf jeden
 Offen fürs Planning: Nachrichtenformat (Aktivieren, `blocked`-Echo), Anzeige für den Schild-Besitzer (aktiv / verbraucht),
 Verhalten alter Clients.
 
+### B-172 Supporter-Tokens mit Wallet-Codes (Creem)
+Status: Idee (Andreas, 2026-12-11), **ersetzt B-146** (Abo). Richtung, nicht wörtlich: Token-Pakete über Creem
+(Merchant of Record) kaufen; jeder Kauf ist ein Wallet mit teilbarem Code (Team-Kaffeekasse, Backup ohne Login);
+nach dem Tageskontingent (B-139) kostet ein Wurf 1 Token aus dem ersten Wallet mit Guthaben; ohne Guthaben Hinweis
+zum Aufladen. Konzept mit Anpassungen an unsere Architektur (Code ≈ 80 Bit, nie in der URL-Query, bezahlte Würfe über
+die API statt nur poker-msg, kein Live-Sync über Teams): `docs/supporter-tokens-concept.md`. Offen: siehe dort.
+
 ### B-146 Supporter-Abo: mehr Reaktionen pro Tag
-Status: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
+Status: ersetzt durch B-172 (Andreas, 2026-12-11). Vorher: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
 einfachen Zustand „Supporter ja/nein“: Supporter bekommen mehr Reaktionen pro Tag (z. B. 10× oder 20× statt 1×, evtl.
 nach Höhe des Abos). Kandidat: Steady (deutscher Anbieter, kauft Lizenz und verkauft weiter, Steuerabrechnung je
 Auszahlung; OAuth-API für den Mitgliedsstatus, Supporter braucht ein Steady-Konto, wir keine E-Mail-Adressen).
