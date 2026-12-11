@@ -2722,7 +2722,7 @@ function loadCardConfig() {
      */
     return Promise.all([
         fetchConfigFile('./cards.json?v=3'),          // bump when cards.json changes (Safari keeps it cached)
-        fetchConfigFile('./card_catalog.json?v=20'),  // bump when card_catalog.json changes
+        fetchConfigFile('./card_catalog.json?v=21'),  // bump when card_catalog.json changes
     ]).then((files) => {
         if (files[0] === null && files[1] === null) {
             console.log('card config missing, trying again');

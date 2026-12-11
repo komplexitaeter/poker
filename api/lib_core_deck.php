@@ -25,6 +25,8 @@ const DECK_GROUP_HINTS = [
         . 'Advise, Inquire, Delegate) fits a decision.',
     'animals' => 'Animals (B-144): each animal says what to do next with an item - ant 0 just do it, mouse ½, dog 1 our '
         . 'standard size, horse 3 too big but kept, elephant and whale too big for a sprint (split it / a spike first).',
+    'tshape' => 'Self-assessment per topic: each person shows how well they know it (0 new to me ... 4 can teach); after '
+        . 'the reveal the board shows the team\'s breadth and depth as a T; only the distribution counts, no agreed value.',
 ];
 
 /*
@@ -374,6 +376,8 @@ function core_deck_list(mysqli $link, array $actor): array
                 'explanation' => DECK_GROUP_HINTS[$group['id']] ?? '',
                 // B-144: a page that explains the set (catalog "howto": one or a list of {url, label, lang}), the first
                 'howto' => catalog_howto($group['howto'] ?? null),
+                // B-176: how the board shows the revealed cards instead of the spread (catalog "result_view"), else null
+                'result_view' => is_string($group['result_view'] ?? null) ? $group['result_view'] : null,
                 'cards' => array_values(array_map(fn($key) => $card($by_key[$key]), array_filter($variant['cards'],
                     fn($key) => isset($by_key[$key])))),
             ];

@@ -169,3 +169,20 @@ test('Traffic lights (B-174): the squad health check as an example of the set, a
   const group = catalog.groups.find(g => g.id === 'traffic') as Group & { howto?: { url: string; label: string } };
   expect(group.howto).toEqual({ url: 'https://www.komplexitaeter.de/methode/squad-health-check/', label: 'Example: Squad Health Check', lang: 'de' });
 });
+
+test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), result_view tshape, variant tshape', () => {
+  const group = catalog.groups.find(g => g.id === 'tshape') as Group & { range?: boolean; result_view?: string };
+  expect(group).toMatchObject({ name: 'T-Shape', range: false, result_view: 'tshape' });
+  expect(group.cards.map(c => [c.card_key, c.value, c.numeric_value, c.heading])).toEqual([
+    ['tshape0', '0', 0, 'new to me'], ['tshape1', '1', 1, 'heard of it'], ['tshape2', '2', 2, 'with help'],
+    ['tshape3', '3', 3, 'on my own'], ['tshape4', '4', 4, 'can teach']]);
+  expect(group.cards.map(c => c.description)).toEqual(['Never heard of it.',
+    "I roughly know what it is, but I can't do anything on my own.", 'If someone helps me, I can pitch in.',
+    'I can do it on my own.', 'I can guide or train others in it.']);
+  for (const card of group.cards) expect(card.legacy_index, card.card_key).toBeUndefined();
+  expect(group.variants).toEqual([{ id: 'tshape', cards: group.cards.map(c => c.card_key), preset_mapping: 'TShape' }]);
+  // the name stands in one place (the group): the variant has none
+  expect((group.variants[0] as { name?: string }).name).toBeUndefined();
+  const orders = group.cards.map(c => c.sort_order);
+  expect(orders).toEqual([...orders].sort((a, b) => a - b));
+});
