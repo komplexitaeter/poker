@@ -10,7 +10,7 @@ Stand 2026-12-11, Kai (Konzept), Delia (Mockup `mockups/tshape/`). Grundlage: An
    („Tag Manager“, „Typo3-Extensions“, „Automatisierte Tests“ …). Keine festen Items im Setup – die Themen sind je
    Team verschieden; höchstens ein Beispiel-Item, das man löscht (offen).
 2. **Selbsteinschätzen** (Schritt 2): Je Thema legt jede Person verdeckt **ihre eigene** Stufe 0–4.
-3. **Aufdecken**: Statt des Balkenhistogramms zeigt das Board ein **T** für dieses Thema: Breite, Tiefe und eine
+3. **Aufdecken**: Statt des Balkenhistogramms zeigt das Board ein **T** für dieses Thema: Breite, Tiefe und
    ein Gesamturteil in Worten.
 4. **Weiter zum nächsten Thema** („Next item“). Das Item behält das Urteil als Ergebnis.
 5. Schritte 3–5 der Vorlage (Maßnahmen, Top-Themen, Alltag) bleiben außerhalb der App bzw. im Gespräch.
