@@ -1415,7 +1415,7 @@ test('a drag that the browser cancels lands in the bucket it was over; no native
 });
 
 /* B-171: Board settings -> Game links to the (German) page about Magic Estimation - only for readers of German */
-test('Game tab: "How Magic Estimation works" for German readers, none for others', async ({ browser }) => {
+test('Game tab: "How Magic Estimation works" for German readers while Magic Estimation is chosen, none for others', async ({ browser }) => {
   for (const [locale, shown] of [['de-DE', true], ['en-US', false]] as const) {
     const page = await newPlayer(browser, { viewport: DESKTOP, locale });
     const url = await createTeam(page, 'Magic Howto ' + locale);
@@ -1428,6 +1428,9 @@ test('Game tab: "How Magic Estimation works" for German readers, none for others
       await expect(link).toHaveCount(0);
       continue;
     }
+    await expect(link).toBeHidden(); // Poker chosen: the link would read as Poker's
+    await page.locator('#cet_game label', { hasText: 'Magic Estimation' }).click();
+    await expect(page.locator('html')).toHaveClass(/pk-magic/);
     await expect(link).toBeVisible();
     await expect(link).toHaveText('How Magic Estimation works');
     await expect(link).toHaveAttribute('href', 'https://www.komplexitaeter.de/methode/magic-estimation/');

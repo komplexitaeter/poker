@@ -41,6 +41,7 @@ Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe 
 - **R17 (2026-12-11) – Magic-Estimation-Artikel** (#389): `?setup=magic` (#386), Link „How Magic Estimation works“ im
   Tab „Game“ (nur deutschsprachige Browser) und leise Release Notes (#388), Messung des roten Punkts (#387, B-164);
   Release Notes 2026.16 leise.
+  Hotfix 2026-12-11: Link „How Magic Estimation works“ nur, wenn Magic Estimation gewählt ist (stand unter dem Poker-Text).
 - **R15 (2026-12-03/04) – Magic Estimation (beta), Animals, Methoden-Artikel** (#379, poker-msg #20; Release Notes 2026.15):
   B-169 (Magic Estimation, Live-Bewegung, Statistik `MAGIC_ROUND`), B-144 (Animals als Standard-Set, `?setup=animals`,
   kein Beispielset mehr für neue Teams; Live-SQL: 952 Beispielsets umgestellt, 938 ungenutzte gelöscht, 15 behalten),
