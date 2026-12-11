@@ -771,8 +771,8 @@ MP4 (H.264) + WebM, je unter 2 MB, 16:9, dazu ein Standbild (JPG) als Vorschau; 
 Team Assessment, Squad Health Check, Delegation Poker, Konsent.
 Entscheidungen (Andreas, 2026-12-11): Oberfläche bleibt englisch wie die App, Inhalte (Teamname, Items, Notiz) deutsch
 und erfunden, keine echten Teamnamen. Aufnahme per Playwright-Skript `tools/clips/` gegen die lokale Testinstanz
-(Adresse wählbar), Umwandlung mit ffmpeg; die Clips kommen nicht ins Repo, sondern als Download (erste Runde im Chat,
-später manueller GitHub-Workflow „clips“ mit ZIP-Artefakt, nach jedem Release neu erzeugbar).
+(Adresse wählbar), Umwandlung mit ffmpeg; die Clips kommen nicht ins Repo, sondern als Download im Chat; kein Workflow – die
+Clips sind eine Vorschau und dürfen hinter der App zurückliegen, bei Bedarf lokal neu erzeugen).
 
 ### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
 Status: umgesetzt, Hotfix (2026-12-11), dazu Link „Example: Squad Health Check“ beim Set Ampel. Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.
