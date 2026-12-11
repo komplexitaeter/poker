@@ -2894,15 +2894,19 @@ body:not(.light-theme) .pc.is-status { --sym-calm: color-mix(in srgb, currentCol
 }
 
 /* B-176 (Andreas): a layout for the T-Shape set only (card_catalog.json card_layout "tall-symbol", class lay-tall-symbol
- * from cards.js on table cards): the symbol much larger (0.72 of the card width on every card; on narrow cards it gives
- * way to the texts, never below the standard 0.4), heading and description move down to the bottom edge. Placed after the deck layouts above (same
- * weight as their #cbox rules, so the later one counts); the standard layouts of every other set stay as they are. */
+ * from cards.js on table cards): the symbol as large as the card allows, the same size on every card (no shrinking, so
+ * the Ts stand level side by side), heading and description at the bottom edge; the description at most three lines
+ * (the T-Shape texts take two or three on a desktop card), one on small cards (phones: rather symbol than text). Placed after the deck layouts above (same weight as their
+ * #cbox rules, so the later one counts); the standard layouts of every other set stay as they are. */
 #cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) { padding-top: calc(var(--card-w) * 0.1); }
-#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) {
-    flex: 0 1 calc(var(--card-w) * 0.72); /* the same size on every card, so the Ts stand level side by side */
-    min-height: calc(var(--card-w) * 0.4);
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) { flex: 0 0 calc(var(--card-w) * 0.8); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .ttl { margin-top: auto; padding-top: calc(var(--card-w) * 0.03); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .txt { -webkit-line-clamp: 3; }
+
+@container (max-width: 119.98px) {
+    #cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) { flex-basis: calc(var(--card-w) * 0.72); }
+    #cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .txt { -webkit-line-clamp: 1; }
 }
-#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .ttl { margin-top: auto; padding-top: calc(var(--card-w) * 0.04); }
 
 /* R3 review E4: descriptions of the short decks (traffic lights, Delegation) end on a whole line with an ellipsis
  * as well, instead of being cut by the card's edge on narrow cards (phones). As many lines as fit below the

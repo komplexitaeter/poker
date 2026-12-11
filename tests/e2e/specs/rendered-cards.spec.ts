@@ -290,7 +290,8 @@ test('table card layout: lay-tall-symbol only on T-Shape table cards', async ({ 
     const txt = el.querySelector('.txt')!.getBoundingClientRect();
     return { w: card.width, mot: mot.height, gap: card.bottom - txt.bottom };
   });
-  expect(box.mot).toBeGreaterThan(box.w * 0.5);
+  expect(box.mot).toBeGreaterThan(box.w * 0.7);
+  expect(box.gap).toBeGreaterThanOrEqual(0); // the description stays inside the card
   expect(box.gap).toBeLessThan(box.w * 0.25);
   await setTeamDeck(page, url, 'delegation');
   await pickCard(page, 'dlg3');
