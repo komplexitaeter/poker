@@ -765,6 +765,7 @@ nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
 Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.
+Texte formatiert (Hotfix, Andreas, 2026-12-11): Beschreibungen zweizeilig als Markdown („🟢 **Grün:** …“ / „🔴 **Rot:** …“, Inhalt unverändert), Notiz „Wie steht es bei uns um dieses Thema? 🟢 läuft gut · 🟡 einiges hakt · 🔴 braucht dringend Aufmerksamkeit“.
 Neue Methodenseite `/methode/squad-health-check/` und Tool-Seite „Squad Health Check“ auf komplexitaeter.de (nur
 Teamname). Die Tool-Seite schickt `preset=HealthCheck`.
 
