@@ -21,7 +21,7 @@ Stand 2026-12-11, Kai (Konzept), Delia (Mockup `mockups/tshape/`). Grundlage: An
 | Karte | Kurztext (Karte) | Beschreibung (Tooltip/Legende) |
 |---|---|---|
 | 0 | new to me | Never heard of it. |
-| 1 | heard of it | I roughly know what it is, but I can't do anything on my own. |
+| 1 | heard of it | I know what it is about, but I can't work on it yet. |
 | 2 | with help | If someone helps me, I can pitch in. |
 | 3 | on my own | I can do it on my own. |
 | 4 | can teach | I can guide or train others in it. |

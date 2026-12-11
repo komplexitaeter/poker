@@ -2893,6 +2893,21 @@ body:not(.light-theme) .pc.is-status { --sym-calm: color-mix(in srgb, currentCol
     #cbox[data-text-size="short"] .pc.sty-inverted:is(.has-info, .has-head):not(.is-ctl) > .tv-emoji:not(.tv-n2, .tv-n3) { font-size: calc(var(--card-w) * 0.46); }
 }
 
+/* B-176 (Andreas): a layout for the T-Shape set only (card_catalog.json card_layout "tall-symbol", class lay-tall-symbol
+ * from cards.js on table cards): the symbol as large as the card allows, the same size on every card (no shrinking, so
+ * the Ts stand level side by side), heading and description at the bottom edge; the description at most three lines
+ * (the T-Shape texts take two or three on a desktop card), one on small cards (phones: rather symbol than text). Placed after the deck layouts above (same weight as their
+ * #cbox rules, so the later one counts); the standard layouts of every other set stay as they are. */
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) { padding-top: calc(var(--card-w) * 0.1); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) { flex: 0 0 calc(var(--card-w) * 0.8); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .ttl { margin-top: auto; padding-top: calc(var(--card-w) * 0.03); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .txt { -webkit-line-clamp: 3; }
+
+@container (max-width: 119.98px) {
+    #cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) { flex-basis: calc(var(--card-w) * 0.72); }
+    #cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .txt { -webkit-line-clamp: 1; }
+}
+
 /* R3 review E4: descriptions of the short decks (traffic lights, Delegation) end on a whole line with an ellipsis
  * as well, instead of being cut by the card's edge on narrow cards (phones). As many lines as fit below the
  * heading on every card of both decks (measured: 3 from an 81 px card, else 2; touch, with the room for the
@@ -4138,9 +4153,24 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
 /* B-176 (Fred): no level played (only coffee or ? cards): one muted line instead of the T */
 .ts-empty { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 /* B-176 (Fred): #tshape sits in #spread; for a T-shape deck (#spread.ts-on) it takes the place of the chart and the
- * notes below it (estimate, stale, "no single value") */
+ * notes below it (estimate, "no single value"); the stale hint stays: the round does not count for the item (S1d) */
 .ts[hidden] { display: none; }
-#spread.ts-on > :not(.spread-head, #tshape) { display: none; }
+#spread.ts-on > :not(.spread-head, #tshape, #spread_stale) { display: none; }
+/* B-176 (Fred, Andreas): the T in mini in the collapsed sidebar (#rail_tshape in .rail-result, tshape.js) in place
+ * of the mini spread and the check; the same tone classes as the big T (ts-b, ts-d, ts-v) */
+.rail-tshape { display: flex; justify-content: center; margin-bottom: 2px; }
+.rail-tshape[hidden] { display: none; }
+.ts-svg.ts-mini { width: 32px; max-width: none; margin: 0; }
+.ts-svg.ts-mini .ts-line { stroke-width: 1; }
+.rail-tshape:not([hidden]) ~ .rail-shown { display: none; }
+/* B-176 (Fred, Andreas): a done T-shape item in the topic menu (topics.js topicDoneRow(), tshape.js): folded the T in
+ * mini and the verdict (.ts-done-sum in .ti-hist); unfolded the T of the result column, a little smaller (.ts-done) */
+.ti-hist:has(> .ts-done-sum) { flex-wrap: wrap; row-gap: 2px; max-width: 100%; }
+.ti-hist > .ts-done-sum { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text);
+    white-space: normal; }
+.ts-done-sum .ts-svg.ts-mini { flex: none; width: 14px; }
+.ts-done { padding: 6px 0 4px 16px; }
+.ts-done .ts-svg { max-width: 220px; margin: 0; }
 
 /* one column per deck card: the count, the bar (a stack of blocks, one per vote), the value;
  * the pointer below them */

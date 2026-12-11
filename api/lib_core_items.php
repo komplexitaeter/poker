@@ -513,7 +513,8 @@ function item_card_texts(mysqli $link, string $t, array $keys, array $catalog): 
  * The result of an item "like the export" (docs/api-v1-concept.md, 4.4): value (text of the result card, null if
  * none), card_key, chosen (picked by the team), votes of the last revealed round in deck order (text, card_key,
  * count) and as text "5 ×2, 8 ×3", rounds, last_round_date, done_date. null for an open item without any round,
- * distribution or chosen card.
+ * distribution or chosen card. B-176: with T-shape cards also tshape (tshape_summary(): breadth, with_help, depth,
+ * new_to_me, verdict), and votes_text names their levels ("new to me ×2, on my own ×1").
  */
 function item_result_out(array $item, array $cards): ?array
 {
@@ -535,9 +536,12 @@ function item_result_out(array $item, array $cards): ?array
         'card_key' => $card_key,
         'chosen' => $card_key !== null && (int)$item['result_auto'] === 0,
         'votes' => $votes,
-        'votes_text' => implode(', ', array_map(fn(array $vote): string => $vote['value'] . ' ×' . $vote['count'], $votes)),
+        // B-176: a T-shape card by its level text ("on my own ×2"), its value is only the digit
+        'votes_text' => implode(', ', array_map(fn(array $vote): string => (tshape_level($vote['card_key']) === null
+            ? $vote['value'] : TSHAPE_TEXT['levels'][tshape_level($vote['card_key'])]) . ' ×' . $vote['count'], $votes)),
         'rounds' => (int)$item['rounds_cnt'],
         'last_round_date' => $item['last_round_date'],
         'done_date' => $item['done_date'],
-    ] + (($item['estimated_by'] ?? null) === 'magic' ? ['estimated_by' => 'magic'] : []); // B-169: only from Magic Estimation
+    ] + (($item['estimated_by'] ?? null) === 'magic' ? ['estimated_by' => 'magic'] : []) // B-169: only from Magic Estimation
+      + (($tshape = tshape_summary($distribution)) !== null ? ['tshape' => $tshape] : []); // B-176: only with T-shape cards
 }

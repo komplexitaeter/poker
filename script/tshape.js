@@ -43,6 +43,10 @@ const TSHAPE_TEXT = {
     onOwn: (wide, n) => wide + ' of ' + n + ' can do it alone',
     withHelp: help => help + ' more with help',
     noLevels: 'No skill card played – only coffee or ? cards.',
+    // B-176: a done item in the export (Copy / Download CSV): the verdict with breadth and depth in one cell
+    exportResult: (verdict, breadth, depth) => verdict + ' (Breadth: ' + breadth + '; Depth: ' + depth + ')',
+    showDone: 'Show the T',
+    hideDone: 'Hide the T',
     aria: (breadth, wide, n, depth, verdict) => 'T-shape. Breadth: ' + breadth + ', ' + wide + ' of ' + n
         + ' can do it alone. Depth: ' + depth + '. Overall: ' + verdict + '.',
 };
@@ -53,7 +57,7 @@ const TSHAPE_CLASS = {
     svg: 'ts-svg', body: 'ts-body', line: 'ts-line', fill: 'ts-fill', divider: 'ts-sdiv',
     reserve: 'ts-res', reserveBg: 'ts-res-bg', reserveLine: 'ts-res-ln',
     breadthLabel: 'ts-blab', levelLabel: 'ts-seglab', levelOn: 'ts-on', dot: 'ts-dot', count: 'ts-cnt', zero: 'ts-zero',
-    verdict: 'ts-verdict', empty: 'ts-empty',
+    verdict: 'ts-verdict', empty: 'ts-empty', mini: 'ts-mini',
     breadthTone: tone => 'ts-b' + tone, depthTone: depth => 'ts-d' + depth, verdictTone: tone => 'ts-v' + tone,
 };
 
@@ -231,6 +235,7 @@ function updateTshape(json, revealed) {
     if (!show) {
         if (box.dataset.key !== '') box.replaceChildren();
         box.dataset.key = '';
+        syncTshapeRail(null);
         return false;
     }
     const players = (json.players || []).filter(player => typeof isLateCardKey !== 'function'
@@ -241,11 +246,111 @@ function updateTshape(json, revealed) {
     box.dataset.key = key;
     if (levels.length === 0) {
         box.replaceChildren(tsEl('p', TSHAPE_CLASS.empty, TSHAPE_TEXT.noLevels));
+        syncTshapeRail(null);
         return true;
     }
     const m = tshapeMeasure(levels);
     const b = tshapeBreadth(m);
     const v = tshapeVerdict(m);
     box.replaceChildren(tshapeHead(m, b), tshapeSvg(m, b, v, levels), tshapeVerdictLine(v));
+    syncTshapeRail({ m, b, v });
     return true;
+}
+
+/* B-176 (Andreas): the T in mini for the collapsed sidebar (#rail_tshape, in place of the mini spread and the check):
+ * the crossbar filled to the breadth in its tone, the stem down to the depth in its tone, a dot in the tone of the
+ * verdict below it; no texts, dots per level or hatching. The verdict as title and aria-label. */
+function tshapeMiniSvg(m, b, v) {
+    const C = TSHAPE_CLASS;
+    const W = 32, X0 = 1, X1 = 31, MID = 16, BY = 1, TH = 7, SW = 8, SX = MID - SW / 2, SY = BY + TH, SEG = 5;
+    const SB = SY + 4 * SEG;
+    const outline = 'M' + (X0 + 2) + ' ' + BY + 'H' + (X1 - 2) + 'a2 2 0 0 1 2 2V' + (SY - 2) + 'a2 2 0 0 1-2 2H' + (SX + SW)
+        + 'V' + (SB - 2) + 'a2 2 0 0 1-2 2H' + (SX + 2) + 'a2 2 0 0 1-2-2V' + SY + 'H' + (X0 + 2) + 'a2 2 0 0 1-2-2V' + (BY + 2)
+        + 'a2 2 0 0 1 2-2z';
+    const svg = tsSvg('svg', { class: C.svg + ' ' + C.mini, viewBox: '0 0 ' + W + ' ' + (SB + 10), role: 'img',
+        'aria-label': TSHAPE_TEXT.overall + ' ' + v.text });
+    tsSvg('title', {}, svg, TSHAPE_TEXT.overall + ' ' + v.text);
+    const id = 'ts_mini' + (++gTshapeClip);
+    tsSvg('path', { d: outline }, tsSvg('clipPath', { id }, tsSvg('defs', {}, svg)));
+    tsSvg('path', { d: outline, class: C.body, fill: 'none' }, svg);
+    const inside = tsSvg('g', { 'clip-path': 'url(#' + id + ')' }, svg);
+    if (m.depth > 0) {
+        tsSvg('rect', { class: C.fill + ' ' + C.depthTone(m.depth), x: SX, y: SY, width: SW, height: m.depth * SEG,
+            fill: 'currentColor', 'data-ts': 'stem', 'data-depth': m.depth }, inside);
+    }
+    const w = m.wide / m.n * (X1 - X0) / 2;
+    if (w > 0) {
+        tsSvg('rect', { class: C.fill + ' ' + C.breadthTone(b.tone), x: MID - w, y: BY, width: 2 * w, height: TH,
+            fill: 'currentColor', 'data-ts': 'bar' }, inside);
+    }
+    tsSvg('path', { d: outline, class: C.line, fill: 'none', stroke: 'currentColor', 'stroke-width': 1 }, svg);
+    tsSvg('circle', { class: C.fill + ' ' + C.verdictTone(v.tone), cx: MID, cy: SB + 6, r: 3.5, fill: 'currentColor',
+        'data-ts': 'verdict' }, svg);
+    return svg;
+}
+
+/* the mini T in the rail: drawn from { m, b, v } of the shown T, or hidden (null: no T) */
+function syncTshapeRail(t) {
+    const rail = document.getElementById('rail_tshape');
+    if (rail === null) return;
+    const key = t === null ? '' : [t.m.n, t.m.depth, t.m.wide, t.b.tone, t.v.tone].join(',');
+    if (rail.dataset.key === key && rail.hidden === (t === null)) return;
+    rail.dataset.key = key;
+    rail.hidden = t === null;
+    if (t === null) {
+        rail.replaceChildren();
+        rail.removeAttribute('title');
+        return;
+    }
+    rail.title = TSHAPE_TEXT.overall + ' ' + t.v.text;
+    rail.replaceChildren(tshapeMiniSvg(t.m, t.b, t.v));
+}
+
+/* ---------- B-176 (Andreas): a done item of the topic menu (topics.js topicDoneRow(), export) ----------
+ * Whether a done item is a T-shape item tells its saved distribution ({card key: votes} of the last revealed round),
+ * not the team's deck (it may have changed since): votes on tshape0-4. The same rules as the board. */
+
+/* { levels, m, b, v } of a saved distribution, or null without a T-shape card in it */
+function tshapeOfDistribution(distribution) {
+    const levels = [];
+    TSHAPE_KEYS.forEach((key, level) => {
+        const votes = distribution && Number(distribution[key]) > 0 ? Number(distribution[key]) : 0;
+        for (let i = 0; i < votes; i++) levels.push(level);
+    });
+    if (levels.length === 0) return null;
+    const m = tshapeMeasure(levels);
+    return { levels, m, b: tshapeBreadth(m), v: tshapeVerdict(m) };
+}
+
+/* the level of a T-shape card as text ("on my own"), null for another card */
+function tshapeLevelText(key) {
+    const level = TSHAPE_KEYS.indexOf(String(key));
+    return level < 0 ? null : TSHAPE_TEXT.levels[level];
+}
+
+/* the result cell of the export: "Well set up (Breadth: Most of us can do it; Depth: We can teach it)" */
+function tshapeExportResult(ts) {
+    return TSHAPE_TEXT.exportResult(ts.v.text, ts.b.text, TSHAPE_TEXT.depth[ts.m.depth]);
+}
+
+/* the folded line: the T in mini and the verdict (in the button that unfolds it) */
+function tshapeDoneSummary(ts) {
+    const sum = tsEl('span', 'ts-done-sum ' + TSHAPE_CLASS.verdictTone(ts.v.tone));
+    sum.dataset.ts = 'done-verdict';
+    const mini = tshapeMiniSvg(ts.m, ts.b, ts.v);
+    mini.setAttribute('aria-hidden', 'true'); // the verdict follows as text (and the row's title says it)
+    mini.removeAttribute('aria-label');
+    mini.querySelector('title').remove();
+    sum.append(mini, tsEl('span', 'ts-done-v', ts.v.text));
+    return sum;
+}
+
+/* unfolded: the same T as in the result column (head, T with the level dots, verdict), a little smaller */
+function tshapeDoneView(ts, id) {
+    const box = tsEl('div', 'ts ts-done');
+    box.id = id;
+    box.setAttribute('aria-label', TSHAPE_TEXT.aria(ts.b.text, ts.m.wide, ts.m.n, TSHAPE_TEXT.depth[ts.m.depth], ts.v.text));
+    box.setAttribute('role', 'group');
+    box.append(tshapeHead(ts.m, ts.b), tshapeSvg(ts.m, ts.b, ts.v, ts.levels), tshapeVerdictLine(ts.v));
+    return box;
 }

@@ -1237,6 +1237,8 @@ function topicDoneRow(item) {
 
     const hasDist = topicDistKeys(item.distribution).length > 0;
     const open = hasDist && gTopicDistOpen.has(item.id);
+    // B-176: an item estimated with the T-shape cards: the T and its verdict instead of the spread (tshape.js)
+    const ts = hasDist && typeof tshapeOfDistribution === 'function' ? tshapeOfDistribution(item.distribution) : null;
     const sum = document.createElement(hasDist ? 'button' : 'span');
     sum.className = 'ti-hist';
     if (hasDist) {
@@ -1245,7 +1247,8 @@ function topicDoneRow(item) {
         sum.dataset.tiId = String(item.id);
         sum.setAttribute('aria-expanded', open ? 'true' : 'false');
         sum.setAttribute('aria-controls', 'ti_dist_' + item.id);
-        sum.title = open ? 'Hide the spread' : 'Show the spread';
+        sum.title = ts !== null ? (open ? TSHAPE_TEXT.hideDone : TSHAPE_TEXT.showDone)
+            : (open ? 'Hide the spread' : 'Show the spread');
         const tri = svgEl('svg', { class: 'ti-tri', width: 8, height: 8, viewBox: '0 0 8 8', 'aria-hidden': 'true' });
         tri.appendChild(svgEl('polygon', { points: '1,0 7,4 1,8' }));
         sum.appendChild(tri);
@@ -1260,6 +1263,7 @@ function topicDoneRow(item) {
         res.append(textElement('span', 'ti-res-lab', 'agreed'), value);
         sum.appendChild(res);
     }
+    if (ts !== null) sum.appendChild(tshapeDoneSummary(ts));
     // B-169: a value from Magic Estimation says so instead of the rounds of Planning Poker
     const rounds = item.estimated_by === 'magic' ? 'magic estimation'
         : (item.rounds_cnt === 1 ? '1 round' : (item.rounds_cnt > 0 ? item.rounds_cnt + ' rounds' : 'no round'));
@@ -1289,7 +1293,7 @@ function topicDoneRow(item) {
     l2.append(sum, grow, acts);
     li.append(line, l2);
     if (hasDist) {
-        const dist = topicDistView(item);
+        const dist = ts !== null ? tshapeDoneView(ts, 'ti_dist_' + item.id) : topicDistView(item);
         dist.hidden = !open;
         li.appendChild(dist);
     }
@@ -1362,7 +1366,9 @@ function topicExportValue(key) {
  * "Agreed value" (topicExportValue: its text, "½", "?", else its name, e.g. "sad ×1, angry ×1"), an unknown key by
  * itself; '' without a distribution */
 function topicExportVotes(distribution) {
-    return topicDistKeys(distribution).map(key => topicExportValue(key) + ' ×' + distribution[key]).join(', ');
+    // B-176: a T-shape card by its level ("on my own ×2"), as on the card
+    const text = key => (typeof tshapeLevelText === 'function' && tshapeLevelText(key)) || topicExportValue(key);
+    return topicDistKeys(distribution).map(key => text(key) + ' ×' + distribution[key]).join(', ');
 }
 
 /* the rows of the table: the header row and one row per item (plain strings) */
@@ -1370,11 +1376,14 @@ function topicExportRows(items) {
     const rows = [TOPIC_EXPORT_HEAD];
     items.forEach(item => {
         const date = topicParseDate(item.last_round_date);
+        // B-176: a T-shape item without an agreed value: the verdict with breadth and depth (tshape.js)
+        const ts = item.result_card_key == null && typeof tshapeOfDistribution === 'function'
+            ? tshapeOfDistribution(item.distribution) : null;
         rows.push([
             item.ext_id || '',
             item.heading || '',
             item.description || '',
-            topicExportValue(item.result_card_key),
+            ts !== null ? tshapeExportResult(ts) : topicExportValue(item.result_card_key),
             topicExportVotes(item.distribution),
             String(item.rounds_cnt || 0),
             date === null ? '' : isoLocalDate(date),
