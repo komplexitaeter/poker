@@ -3,6 +3,8 @@
  * B-176 T-Shape: the summary of a T-shape distribution for the API, MCP and the export (item_result_out()). THE SAME
  * RULES AND TEXTS AS script/tshape.js (tshapeMeasure, tshapeBreadth, tshapeVerdict, TSHAPE_TEXT) - change both together.
  * Only the cards tshape0 (level 0) ... tshape4 (level 4) count; coffee, ? and "joined in" do not.
+ * with_help is the plain count of level 2; as the reserve ("+n with help" in words, hatched on the board) it counts only
+ * from depth TSHAPE_RESERVE_MIN_DEPTH (tshapeReserve() in script/tshape.js).
  */
 
 /* card keys by level (card_catalog.json group "tshape") */
@@ -11,6 +13,8 @@ const TSHAPE_KEYS = ['tshape0', 'tshape1', 'tshape2', 'tshape3', 'tshape4'];
 /* "Most of us can do it" (breadth) and "Well set up" (verdict, depth 4) from this share of the players */
 const TSHAPE_MOST_SHARE = 0.5;
 const TSHAPE_SETUP_SHARE = 0.5;
+/* the reserve ("with help", level 2) counts only from this depth: someone has to guide them (Andreas 2026-12-11) */
+const TSHAPE_RESERVE_MIN_DEPTH = 4;
 
 /* the texts of script/tshape.js TSHAPE_TEXT (levels, depth, breadth, verdict) */
 const TSHAPE_TEXT = [

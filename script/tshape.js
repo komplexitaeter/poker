@@ -5,7 +5,8 @@
  * mockups/tshape/). Each person plays their own level 0-4 (tshape0 … tshape4); coffee and ? do not count.
  *   depth   (the stem)     = the highest level played
  *   breadth (the crossbar) = the number of people on their own (level 3 or 4), drawn from the middle outwards;
- *                            the people "with help" (level 2) hatched beyond it as the reserve
+ *                            the people "with help" (level 2) hatched beyond it as the reserve, only when someone
+ *                            can teach (depth TSHAPE_RESERVE_MIN_DEPTH)
  *   verdict                = both together, in the order of TSHAPE_TEXT.verdict
  * Updated by updateSide() (script.js) with every board state; reads nothing of other files at the top level.
  * Plain text only (textContent); no names, so the anonymous mode needs nothing of its own.
@@ -14,6 +15,8 @@
 /* the shares: "Most of us can do it" (breadth) and "Well set up" (verdict, depth 4) from this share of the players */
 const TSHAPE_MOST_SHARE = 0.5;
 const TSHAPE_SETUP_SHARE = 0.5;
+/* the reserve ("with help", level 2) counts only from this depth: someone has to guide them (Andreas 2026-12-11) */
+const TSHAPE_RESERVE_MIN_DEPTH = 4;
 
 /* the card keys by level (card_catalog.json group "tshape") */
 const TSHAPE_KEYS = ['tshape0', 'tshape1', 'tshape2', 'tshape3', 'tshape4'];
@@ -84,6 +87,11 @@ function tshapeMeasure(levels) {
         help: levels.filter(level => level === 2).length,  // the reserve: with help
         zero: levels.filter(level => level === 0).length,  // new to me (outside the T)
     };
+}
+
+/* the reserve drawn and named: the people "with help", 0 below TSHAPE_RESERVE_MIN_DEPTH (nobody to guide them) */
+function tshapeReserve(m) {
+    return m.depth >= TSHAPE_RESERVE_MIN_DEPTH ? m.help : 0;
 }
 
 /* breadth: text and tone 0 (red) … 4 (green) */
@@ -186,11 +194,12 @@ function tshapeSvg(m, b, v, levels) {
     for (let k = 1; k < 4; k++) {
         tsSvg('line', { class: C.divider, x1: SX, x2: SX + SW, y1: SY + k * SEG, y2: SY + k * SEG }, inside);
     }
-    // the crossbar: breadth from the middle outwards, the reserve hatched beyond it
+    // the crossbar: breadth from the middle outwards, the reserve hatched beyond it (only with a teacher)
+    const reserve = tshapeReserve(m);
     const w = m.wide / m.n * HALF;
-    const r = m.help / m.n * HALF;
+    const r = reserve / m.n * HALF;
     if (r > 0) {
-        tsSvg('rect', { class: C.reserve + ' ' + C.breadthTone(b.tone), x: MID - w - r, y: BY, width: 2 * (w + r), height: TH,
+        tsSvg('rect', { class: C.reserve + ' ' + C.breadthTone(b.tone), 'data-ts': 'reserve', x: MID - w - r, y: BY, width: 2 * (w + r), height: TH,
             fill: 'url(#' + id + 'h)' }, inside);
     }
     if (w > 0) {
@@ -201,7 +210,7 @@ function tshapeSvg(m, b, v, levels) {
 
     // labels outside the T: breadth on top, the levels left of the stem, the people per level right of it
     tsSvg('text', { class: C.breadthLabel, x: MID, y: 13, 'text-anchor': 'middle', fill: 'currentColor', 'data-ts': 'breadth' },
-        svg, TSHAPE_TEXT.onOwn(m.wide, m.n) + (m.help > 0 ? ' · ' + TSHAPE_TEXT.withHelp(m.help) : ''));
+        svg, TSHAPE_TEXT.onOwn(m.wide, m.n) + (reserve > 0 ? ' · ' + TSHAPE_TEXT.withHelp(reserve) : ''));
     for (let k = 1; k <= 4; k++) {
         const y = SY + (k - 1) * SEG + SEG / 2;
         tsSvg('text', { class: C.levelLabel + (k <= m.depth ? ' ' + C.levelOn : ''), x: SX - 10, y: y + 4,
