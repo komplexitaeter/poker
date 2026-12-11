@@ -771,15 +771,14 @@ muss das Team von Hand als Items anlegen und „Hide names“ selbst einschalten
 Emoticon, nach dem Aufdecken nur die Verteilung ohne Namen, am Ende gemeinsame Reflexion.
 
 Wunsch:
-1. **Setup `assessment`** (TEAM_SETUPS, wie `animals`/`magic`): Deck Emoticons, `anonymous_mode = 1`, und die zwölf
-   Aussagen als Items in fester Reihenfolge (Heading = Thema, Description = Aussage, Keys z. B. `TA-01` … `TA-12`).
-   Die App kennt die Aussagen selbst (keine Item-Liste in der URL: zu lang, beliebiger Inhalt von außen). Sprache der
-   Aussagen: Deutsch, weil die Tool-Seite deutsch ist; englische Fassung offen.
-2. **Preset und Setup getrennt:** Auf der Tool-Seite wählt man das Kartenset (Emoticons, Stars, Traffic, Custom).
-   Das Setup soll das gewählte Set behalten, also eigener Parameter `setup=assessment` neben `preset=…`, statt
-   `preset=assessment`.
-3. **Parameter `anonymous=1|0`** für alle Tool-Einstiege, überschreibt den Standard des Setups. Die Tool-Seite bekommt
-   dafür eine Checkbox „Anonym abstimmen“ (beim Team Assessment vorausgewählt).
+1. **Setup `assessment`** über `preset=Assessment` (TEAM_SETUPS, wie `Animals`/`Magic`), ein Parameter reicht:
+   Deck fest Emoticons (andere Sets ergeben beim Assessment keinen Sinn), dazu die zwölf Aussagen als Items in fester
+   Reihenfolge (Heading = Thema, Description = Aussage, Keys z. B. `TA-01` … `TA-12`). Die App kennt die Aussagen
+   selbst (keine Item-Liste in der URL: zu lang, beliebiger Inhalt von außen). Sprache der Aussagen: Deutsch, weil die
+   Tool-Seite deutsch ist; englische Fassung offen.
+2. **Parameter `anonymous=1|0`** für den Tool-Einstieg: setzt `anonymous_mode` des neuen Teams. Fehlt er, gilt 0
+   (nicht anonym) – für alle Einstiege, auch beim Assessment. Auswählbar ist er auf der Website nur auf der Tool-Seite
+   „Team Assessment“ (Checkbox „Anonym abstimmen“); die anderen Tool-Seiten geben ihn nicht mit (Andreas, 2026-12-11).
 
 Die zwölf Aussagen (Thema – Aussage):
 - Vertrauen – Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.
@@ -795,8 +794,8 @@ Die zwölf Aussagen (Thema – Aussage):
 - Kundenfokus – Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.
 - Experimentieren – Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.
 
-WordPress-Seite danach: `functions.php` reicht ein Feld `tool_setup` der Tool-Seite als `&setup=` weiter (wie heute
-`tool_game` → `&game=`), dazu die Checkbox → `&anonymous=`. Offen: Squad Health Check als zweites Setup?
+WordPress-Seite danach: Tool-Seite „Team Assessment“ bietet nur noch das Set „Assessment“ an und bekommt die Checkbox;
+`functions.php` reicht sie als `&anonymous=1` weiter. Offen: Squad Health Check als zweites Setup?
 
 ### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
 Status: teilweise live R15 (2026-12-04): Katalog-Feld `howto` (Link je Set, mit Sprache), Artikel für Fibonacci, Consent,
