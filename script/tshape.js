@@ -45,6 +45,7 @@ const TSHAPE_TEXT = {
     overall: 'Overall:',
     onOwn: (wide, n) => wide + ' of ' + n + ' can do it alone',
     withHelp: help => help + ' more with help',
+    legendBlock: '\u2588', // the hatched block before "n more with help" (full block glyph, filled with the pattern)
     noLevels: 'No skill card played – only coffee or ? cards.',
     // B-176: a done item in the export (Copy / Download CSV): the verdict with breadth and depth in one cell
     exportResult: (verdict, breadth, depth) => verdict + ' (Breadth: ' + breadth + '; Depth: ' + depth + ')',
@@ -60,7 +61,7 @@ const TSHAPE_CLASS = {
     svg: 'ts-svg', body: 'ts-body', line: 'ts-line', fill: 'ts-fill', divider: 'ts-sdiv',
     reserve: 'ts-res', reserveBg: 'ts-res-bg', reserveLine: 'ts-res-ln',
     breadthLabel: 'ts-blab', levelLabel: 'ts-seglab', levelOn: 'ts-on', dot: 'ts-dot', count: 'ts-cnt', zero: 'ts-zero',
-    verdict: 'ts-verdict', empty: 'ts-empty', mini: 'ts-mini',
+    verdict: 'ts-verdict', empty: 'ts-empty', mini: 'ts-mini', legend: 'ts-leg',
     breadthTone: tone => 'ts-b' + tone, depthTone: depth => 'ts-d' + depth, verdictTone: tone => 'ts-v' + tone,
 };
 
@@ -209,8 +210,15 @@ function tshapeSvg(m, b, v, levels) {
     tsSvg('path', { d: outline, class: C.line, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, svg);
 
     // labels outside the T: breadth on top, the levels left of the stem, the people per level right of it
-    tsSvg('text', { class: C.breadthLabel, x: MID, y: 13, 'text-anchor': 'middle', fill: 'currentColor', 'data-ts': 'breadth' },
-        svg, TSHAPE_TEXT.onOwn(m.wide, m.n) + (reserve > 0 ? ' · ' + TSHAPE_TEXT.withHelp(reserve) : ''));
+    const label = tsSvg('text', { class: C.breadthLabel, x: MID, y: 13, 'text-anchor': 'middle', fill: 'currentColor',
+        'data-ts': 'breadth' }, svg, TSHAPE_TEXT.onOwn(m.wide, m.n) + (reserve > 0 ? ' · ' : ''));
+    if (reserve > 0) {
+        // B-176 (Andreas): the legend of the hatching, only when there is one: a block in its pattern and tone before
+        // "n more with help" (a glyph, so it sits in the centred line; hidden from screen readers, the T has its label)
+        tsSvg('tspan', { class: C.legend + ' ' + C.breadthTone(b.tone), fill: 'url(#' + id + 'h)', 'aria-hidden': 'true',
+            'data-ts': 'legend' }, label, TSHAPE_TEXT.legendBlock);
+        label.appendChild(document.createTextNode(' ' + TSHAPE_TEXT.withHelp(reserve)));
+    }
     for (let k = 1; k <= 4; k++) {
         const y = SY + (k - 1) * SEG + SEG / 2;
         tsSvg('text', { class: C.levelLabel + (k <= m.depth ? ' ' + C.levelOn : ''), x: SX - 10, y: y + 4,

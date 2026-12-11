@@ -4132,6 +4132,8 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
 .ts-svg .ts-res { opacity: 0.75; }
 .ts-svg .ts-res-bg { fill: color-mix(in srgb, var(--ts-tone) 22%, var(--bg-3)); }
 .ts-svg .ts-res-ln { stroke: var(--ts-tone); stroke-width: 2; }
+/* B-176 (Fred, Andreas): the legend of the hatching in the line above the T (a block glyph filled with the pattern) */
+.ts-svg .ts-blab .ts-leg { opacity: 0.75; }
 .ts-svg .ts-dot { fill: var(--text); }
 .ts-svg .ts-cnt { fill: var(--text); font-weight: bold; }
 /* level 0 above the crossbar: muted, hollow dots - still outside the T */
