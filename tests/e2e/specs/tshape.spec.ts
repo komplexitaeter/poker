@@ -48,13 +48,14 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   // 1) depth 2: only with outside help; two "new to me", the coffee does not count (n = 4)
   await round(alice, t, ids, ['tshape0', 'tshape2', 'tshape1', 'break01'], 'tshape0');
   await expect(alice.locator('#tshape')).toBeVisible();
-  await expect(alice.locator('#spread')).toBeHidden();
+  await expect(alice.locator('#spread')).toHaveClass(/ts-on/); // the T in place of the chart and its notes
+  await expect(alice.locator('#spread .spread-chart')).toBeHidden();
   await expect(alice.locator('#spread_note, #spread_est')).toHaveCount(2);
   await expect(alice.locator('#spread_note')).toBeHidden();
   await expect(alice.locator('#spread_est')).toBeHidden();
   await expect(alice.locator('#round_tip')).not.toContainText('Let them explain');
   await expect(breadth(alice)).toHaveText('Nobody on their own');
-  await expect(alice.locator('#tshape [data-ts="breadth"] .sub')).toHaveText(' (0 of 4 on their own)');
+  await expect(alice.locator('#tshape [data-ts="breadth"] .ts-sub')).toHaveText(' (0 of 4 on their own)');
   await expect(depth(alice)).toHaveText('We can pitch in with help');
   await expect(verdict(alice)).toHaveText('Only with outside help');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '2');
@@ -77,7 +78,7 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await newRound(alice, t);
   await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], 'tshape3');
   await expect(breadth(alice)).toHaveText('Most of us can do it');
-  await expect(alice.locator('#tshape [data-ts="breadth"] .sub')).toHaveText(' (3 of 4 on their own)');
+  await expect(alice.locator('#tshape [data-ts="breadth"] .ts-sub')).toHaveText(' (3 of 4 on their own)');
   await expect(depth(alice)).toHaveText('We can teach it');
   await expect(verdict(alice)).toHaveText('Well set up');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '0');
@@ -87,7 +88,8 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await newRound(alice, t);
   await setTeamDeck(alice, alice.url(), 'fib-classic');
   await round(alice, t, ids, ['five001', 'eight01', 'five001', 'three01'], 'five001');
-  await expect(alice.locator('#spread')).toBeVisible();
+  await expect(alice.locator('#spread .spread-chart')).toBeVisible();
+  await expect(alice.locator('#spread')).not.toHaveClass(/ts-on/);
   await expect(alice.locator('#tshape')).toBeHidden();
   await expect(alice.locator('#round_tip')).toContainText('Let them explain');
 });

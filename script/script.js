@@ -2722,7 +2722,7 @@ function loadCardConfig() {
      */
     return Promise.all([
         fetchConfigFile('./cards.json?v=3'),          // bump when cards.json changes (Safari keeps it cached)
-        fetchConfigFile('./card_catalog.json?v=21'),  // bump when card_catalog.json changes
+        fetchConfigFile('./card_catalog.json?v=22'),  // bump when card_catalog.json changes
     ]).then((files) => {
         if (files[0] === null && files[1] === null) {
             console.log('card config missing, trying again');
@@ -2855,9 +2855,10 @@ function updateSide(json, glide = true) {
     else if (json.players_count > 0) text = 'voting · ' + json.ready_players_count + ' of ' + json.players_count + ' voted';
     if (status.textContent !== text) status.textContent = text;
 
-    // B-176: a T-shape deck shows the T (tshape.js) in place of the spread and its notes
+    spread.hidden = !revealed;
+    // B-176: a T-shape deck shows the T (tshape.js, #tshape in #spread) in place of the chart and its notes
     const tshape = typeof updateTshape === 'function' && updateTshape(json, revealed);
-    spread.hidden = !revealed || tshape;
+    if (spread.classList.contains('ts-on') !== tshape) spread.classList.toggle('ts-on', tshape);
     updateTip(json, revealed);
 
     // the columns follow the deck, also before the reveal (they keep the spread's room)

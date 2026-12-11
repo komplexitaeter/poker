@@ -47,14 +47,14 @@ const TSHAPE_TEXT = {
         + ' on their own. Depth: ' + depth + '. Overall: ' + verdict + '.',
 };
 
-/* the class names of the markup in one place (mockup mockups/tshape/; the CSS is Delia's, style.css) */
+/* the class names of the markup in one place (style.css "T-shape result", Delia; structure in its comment) */
 const TSHAPE_CLASS = {
-    head: 'thead', row: 'tl-row', dot: 'dot', key: 'k', sub: 'sub',
-    box: 'tbox', svg: 'tsvg', body: 'tbody', line: 'tline', fill: 'fill', divider: 'sdiv',
-    reserve: 'res', reserveBg: 'res-bg', reserveLine: 'res-ln',
-    breadthLabel: 'blab', levelLabel: 'seglab', levelOn: 'on', count: 'cnt', zero: 'zero',
-    verdict: 'verdict', empty: 'tempty',
-    breadthTone: tone => 'b' + tone, depthTone: depth => 'd' + depth, verdictTone: tone => 'v' + tone,
+    head: 'ts-head', row: 'ts-row', point: 'ts-pt', key: 'ts-k', sub: 'ts-sub',
+    svg: 'ts-svg', body: 'ts-body', line: 'ts-line', fill: 'ts-fill', divider: 'ts-sdiv',
+    reserve: 'ts-res', reserveBg: 'ts-res-bg', reserveLine: 'ts-res-ln',
+    breadthLabel: 'ts-blab', levelLabel: 'ts-seglab', levelOn: 'ts-on', dot: 'ts-dot', count: 'ts-cnt', zero: 'ts-zero',
+    verdict: 'ts-verdict', empty: 'ts-empty',
+    breadthTone: tone => 'ts-b' + tone, depthTone: depth => 'ts-d' + depth, verdictTone: tone => 'ts-v' + tone,
 };
 
 /* is the team's deck a group with the T as its result (catalog "result_view": "tshape")? */
@@ -125,11 +125,11 @@ function tshapeHead(m, b) {
     const head = tsEl('div', C.head);
     const breadth = tsEl('div', C.row);
     breadth.dataset.ts = 'breadth';
-    breadth.append(tsEl('span', C.dot + ' ' + C.breadthTone(b.tone)), tsEl('span', C.key, TSHAPE_TEXT.breadthLabel),
+    breadth.append(tsEl('span', C.point + ' ' + C.breadthTone(b.tone)), tsEl('span', C.key, TSHAPE_TEXT.breadthLabel),
         tsEl('b', null, b.text), tsEl('span', C.sub, ' (' + TSHAPE_TEXT.onOwn(m.wide, m.n) + ')'));
     const depth = tsEl('div', C.row);
     depth.dataset.ts = 'depth';
-    depth.append(tsEl('span', C.dot + ' ' + C.depthTone(m.depth)), tsEl('span', C.key, TSHAPE_TEXT.depthLabel),
+    depth.append(tsEl('span', C.point + ' ' + C.depthTone(m.depth)), tsEl('span', C.key, TSHAPE_TEXT.depthLabel),
         tsEl('b', null, TSHAPE_TEXT.depth[m.depth]));
     head.append(breadth, depth);
     return head;
@@ -220,39 +220,32 @@ function tshapeVerdictLine(v) {
     return line;
 }
 
-/* the result section (#tshape, board.html): shown after the reveal for a T-shape deck, else hidden. Returns whether
- * it is shown (updateSide() hides the spread then). Drawn again only when the levels change. */
+/* the T (#tshape.ts in #spread, board.html): filled after the reveal for a T-shape deck, else hidden and empty. Returns
+ * whether it is shown (updateSide() hides the chart and the notes of the spread then, #spread.ts-on). Drawn again only
+ * when the levels change. */
 function updateTshape(json, revealed) {
     const box = document.getElementById('tshape');
     if (box === null) return false;
     const show = revealed && tshapeDeck(json);
     box.hidden = !show;
     if (!show) {
-        const old = box.querySelector('.ts-body');
-        if (box.dataset.key !== '' && old !== null) old.replaceChildren();
+        if (box.dataset.key !== '') box.replaceChildren();
         box.dataset.key = '';
         return false;
     }
     const players = (json.players || []).filter(player => typeof isLateCardKey !== 'function'
         || !isLateCardKey(player.display_card_key));
     const levels = tshapeLevels(players);
-    const key = levels.slice().sort().join(',');
-    if (box.dataset.key === key && box.querySelector('.ts-body') !== null && box.querySelector('.ts-body').childNodes.length > 0) return true;
+    const key = levels.slice().sort().join(',') || '-';
+    if (box.dataset.key === key) return true;
     box.dataset.key = key;
-    let body = box.querySelector('.ts-body');
-    if (body === null) {
-        body = tsEl('div', 'ts-body');
-        box.appendChild(body);
-    }
     if (levels.length === 0) {
-        body.replaceChildren(tsEl('p', TSHAPE_CLASS.empty, TSHAPE_TEXT.noLevels));
+        box.replaceChildren(tsEl('p', TSHAPE_CLASS.empty, TSHAPE_TEXT.noLevels));
         return true;
     }
     const m = tshapeMeasure(levels);
     const b = tshapeBreadth(m);
     const v = tshapeVerdict(m);
-    const tbox = tsEl('div', TSHAPE_CLASS.box);
-    tbox.appendChild(tshapeSvg(m, b, v, levels));
-    body.replaceChildren(tshapeHead(m, b), tbox, tshapeVerdictLine(v));
+    box.replaceChildren(tshapeHead(m, b), tshapeSvg(m, b, v, levels), tshapeVerdictLine(v));
     return true;
 }
