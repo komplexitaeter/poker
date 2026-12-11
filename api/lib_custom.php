@@ -671,6 +671,8 @@ const TEAM_SETUPS = array(
        result is the mood picture of the round stats as with any item. */
     'assessment' => array(
         'variant' => 'emotions',
+        // B-173 (Andreas, 2026-12-11): the team's note when the link brings none (text= of the tool link wins)
+        'note' => 'Lies die Aussage in Ruhe. Wie geht es dir damit, wenn du an dein Team denkst? Wähle die Karte, die dein Gefühl am besten beschreibt.',
         'items' => array(
             array('key' => 'TA-01', 'heading' => 'Vertrauen',
                   'description' => 'Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.'),
