@@ -1028,7 +1028,7 @@ test('the open overlay follows a new estimate; after leaving the focus is not lo
 test('B-174: descriptions and the note show up to eight lines, "more" stays for the next items and a reload', async ({ browser }) => {
   const { alice, t, ids } = await setup(browser, 'Topic UI Fold');
   const long = Array.from({ length: 20 }, (_, i) => `Line ${i + 1} of a long description.`).join('\n');
-  for (const [heading, description] of [['Short', '🟢 **Green:** all good\n🔴 **Red:** stuck'], ['Alpha', long], ['Beta', long]]) {
+  for (const [heading, description] of [['Short', '🟢 **Green:** all good\n🔴 **Red:** stuck'], ['Alpha', long], ['Beta', long], ['Gamma', 'Short\nagain']]) {
     expect((await alice.request.post(`/api/topic_item_add.php?t=${encodeURIComponent(t)}`,
       { form: { heading, description } })).ok()).toBeTruthy();
   }
@@ -1089,6 +1089,18 @@ test('B-174: descriptions and the note show up to eight lines, "more" stays for 
   await alice.reload();
   await expect(noteMore).toHaveText('less');
   await expect(more).toHaveText('less');
+
+  // "more" is kept, but a short item or note shows neither "more" nor "less"
+  expect((await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`,
+    { form: { topic: 'Short\nnote' } })).ok()).toBeTruthy();
+  await expect(noteText.locator('br')).toHaveCount(1);
+  await expect(noteMore).toBeHidden();
+  await next('Gamma');
+  await expect(desc.locator('br')).toHaveCount(1);
+  await expect(more).toBeHidden();
+  expect(await fits()).toBe(true);
+  expect(await alice.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('TOPIC_')).map(k => sessionStorage.getItem(k))))
+    .toEqual(['1', '1']);
 });
 
 test('the item limit: its own message, "+ Add item" off when all items count up to limits.total (review)', async ({ browser }) => {

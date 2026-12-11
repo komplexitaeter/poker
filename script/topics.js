@@ -221,9 +221,13 @@ function syncBoardNoteMore() {
     const more = document.getElementById('board_note_more');
     if (box === null || text === null || more === null) return;
     text.classList.toggle('open', gTopicNoteMore);
-    const cut = !gTopicNoteMore && text.scrollHeight > text.clientHeight + 1;
-    text.classList.toggle('cut', cut);
-    more.hidden = box.hidden || (!gTopicNoteMore && !cut);
+    // longer than its lines (style.css --note-lines), measured in both states: a short note has no "more"/"less"
+    // although "more" is kept (B-174)
+    const style = getComputedStyle(text);
+    const limit = (parseFloat(style.getPropertyValue('--note-lines')) || 3) * parseFloat(style.lineHeight) + 4;
+    const long = text.scrollHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) > limit + 1;
+    text.classList.toggle('cut', long && !gTopicNoteMore);
+    more.hidden = box.hidden || !long;
     more.textContent = gTopicNoteMore ? 'less' : 'more';
     more.setAttribute('aria-expanded', gTopicNoteMore ? 'true' : 'false');
 }
@@ -300,14 +304,15 @@ function topicItemView(item, openCount, nextHeading) {
     return parts;
 }
 
-/* "more" only when the description is cut (longer than eight lines) or unfolded */
+/* "more"/"less" only when the description is longer than eight lines (style.css .ti-desc.clamp), measured in both
+ * states: a short one has neither although "more" is kept (B-174) */
 function updateTopicMoreButton() {
     const desc = document.getElementById('ti_desc_view');
     const more = document.getElementById('ti_desc_more');
     if (desc === null || more === null) return;
-    const cut = !gTopicDescMore && desc.scrollHeight > desc.clientHeight + 1;
-    desc.classList.toggle('cut', cut);
-    more.hidden = !gTopicDescMore && !cut;
+    const long = desc.scrollHeight > 8 * parseFloat(getComputedStyle(desc).lineHeight) + 1;
+    desc.classList.toggle('cut', long && !gTopicDescMore);
+    more.hidden = !long;
 }
 
 function onTopicViewClick(event) {

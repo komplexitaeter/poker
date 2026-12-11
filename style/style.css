@@ -5964,6 +5964,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .ti-desc {
     width: 100%;
     font-size: var(--fs-s);
+    line-height: 1.5rem; /* B-174: fixed (as inherited before), eight of them are the cut below */
     color: var(--muted);
     overflow-wrap: anywhere;
 }
@@ -5972,7 +5973,7 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .ti-desc > :last-child { margin-bottom: 0; }
 
 .ti-desc.clamp {
-    max-height: 12em;
+    max-height: 12rem;
     max-height: 8lh; /* B-174: up to eight lines with their breaks and paragraphs; longer ones fade out ("more") */
     overflow: hidden;
 }
@@ -6487,6 +6488,10 @@ button.ti-hist:focus-visible { outline: 2px solid var(--accent); outline-offset:
 @media (max-width: 799.98px) {
     .board-note { margin-top: var(--space-2); padding: 0 6px 0 10px; }
     .board-note-text { --note-lines: 4; } /* B-174 */
+}
+
+@media (min-width: 800px) and (max-height: 800px) {
+    .board-note-text { --note-lines: 5; } /* B-174: low screens */
 }
 
 /* the topics menu: tabs Note · Open · Done with counters; the lists without the S1b line above them */
