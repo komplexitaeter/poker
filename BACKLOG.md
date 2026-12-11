@@ -763,6 +763,41 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-173 Team Assessment als Setup: Aussagen als Items, anonym ab Start
+Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode).
+Status: umgesetzt, Hotfix (2026-12-11): `preset=Assessment` / `setup=assessment` (Deck Emotions, Variante `emotions`; Frage: wie fühle ich mich, wenn das die Aussage zu unserem Team ist), Aussagen deutsch im Code (`TEAM_SETUPS` in `api/lib_custom.php`, keine englische Fassung), Ergebnis wie heute als Stimmungsbild der Rundenstatistik; `anonymous=1|0` an `index.php` und `api/addteam.php` für jedes Setup/Preset (Entscheidungen Andreas, 2026-12-11).
+Die Tool-Seite „Team Assessment“ auf komplexitaeter.de startet heute ein normales Board mit Emoticons; die Aussagen
+muss das Team von Hand als Items anlegen und „Hide names“ selbst einschalten. Neue Methodenseite
+`/methode/team-assessment/` (Entwurf) beschreibt den Ablauf: zwölf Aussagen, jede Person bewertet verdeckt mit einem
+Emoticon, nach dem Aufdecken nur die Verteilung ohne Namen, am Ende gemeinsame Reflexion.
+
+Wunsch:
+1. **Setup `assessment`** über `preset=Assessment` (TEAM_SETUPS, wie `Animals`/`Magic`), ein Parameter reicht:
+   Deck fest Emoticons (andere Sets ergeben beim Assessment keinen Sinn), dazu die zwölf Aussagen als Items in fester
+   Reihenfolge (Heading = Thema, Description = Aussage, Keys z. B. `TA-01` … `TA-12`). Die App kennt die Aussagen
+   selbst (keine Item-Liste in der URL: zu lang, beliebiger Inhalt von außen). Sprache der Aussagen: Deutsch, weil die
+   Tool-Seite deutsch ist; englische Fassung offen.
+2. **Parameter `anonymous=1|0`** für jeden Tool-Einstieg: Wird er mitgegeben, setzt er `anonymous_mode` des neuen
+   Teams. Fehlt er, bleibt es beim Standard der App wie heute (Andreas, 2026-12-11). Wo die Website ihn anbietet,
+   entscheidet die Website.
+
+Die zwölf Aussagen (Thema – Aussage):
+- Vertrauen – Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.
+- Verbindlichkeit – Auf Zusagen im Team kann ich mich verlassen. Klappt etwas nicht, sagen wir es früh.
+- Ehrlichkeit – Auch schlechte Nachrichten teilen wir offen und zeitnah.
+- Feedback – Wir geben uns regelmäßig Feedback, auch wenn es unangenehm ist.
+- Konflikte – Konflikte sprechen wir an und klären sie, statt sie liegen zu lassen.
+- Freude an der Zusammenarbeit – Ich arbeite gern mit diesem Team zusammen.
+- Rollen – Ich weiß, was ich zum Team beitrage, und wir verteilen Aufgaben nach unseren Stärken.
+- Unterstützung – Wenn jemand nicht weiterkommt, bekommt er schnell Hilfe.
+- Gemeinsames Ziel – Wir wissen, wofür wir als Team da sind und wem unsere Arbeit nützt.
+- Selbstbestimmung – Wir entscheiden selbst, wie wir arbeiten, und gestalten statt zu warten.
+- Kundenfokus – Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.
+- Experimentieren – Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.
+
+WordPress-Seite danach (nicht in diesem Repo): Tool-Seite „Team Assessment“ bietet nur noch das Set „Assessment“ an
+und bekommt eine Checkbox „Anonym abstimmen“, die als `&anonymous=` mitgeht; die anderen Tool-Seiten bieten sie nicht an. Offen: Squad Health Check als zweites Setup?
+
 ### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
 Status: teilweise live R15 (2026-12-04): Katalog-Feld `howto` (Link je Set, mit Sprache), Artikel für Fibonacci, Consent,
 Delegation Poker, Animals (deutsch, nur für deutschsprachige Browser); Release Notes können Links tragen. Offen: Gesamtschau

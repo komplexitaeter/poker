@@ -657,13 +657,47 @@ function example_set_cards(): array
 
 /*
  * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
- * group animals) as the team's deck. B-171 magic: the default deck, game mode Magic Estimation from the start. Used by api/addteam.php (setup=<name>) and the old tool link
+ * group animals) as the team's deck. B-171 magic: the default deck, game mode Magic Estimation from the start. B-173
+ * assessment: the emotions deck plus fixed statements as items (add_team()). Used by api/addteam.php (setup=<name>) and the old tool link
  * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
  */
 const TEAM_SETUPS = array(
     'animals' => array('variant' => 'animals'),
     // B-171: the default deck, the board plays Magic Estimation from the start (stroke limit: none)
     'magic' => array('game_mode' => 'magic'),
+    /* B-173 team assessment (Andreas, 2026-12-11): the catalog variant emotions (= preset "Emoticons", 6 cards; how do
+       I feel if this is the statement about our team) and twelve statements as open items in this order, the first
+       one active. German on purpose: they only come from the German tool page, there is no English version. The
+       result is the mood picture of the round stats as with any item. */
+    'assessment' => array(
+        'variant' => 'emotions',
+        'items' => array(
+            array('key' => 'TA-01', 'heading' => 'Vertrauen',
+                  'description' => 'Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.'),
+            array('key' => 'TA-02', 'heading' => 'Verbindlichkeit',
+                  'description' => 'Auf Zusagen im Team kann ich mich verlassen. Klappt etwas nicht, sagen wir es früh.'),
+            array('key' => 'TA-03', 'heading' => 'Ehrlichkeit',
+                  'description' => 'Auch schlechte Nachrichten teilen wir offen und zeitnah.'),
+            array('key' => 'TA-04', 'heading' => 'Feedback',
+                  'description' => 'Wir geben uns regelmäßig Feedback, auch wenn es unangenehm ist.'),
+            array('key' => 'TA-05', 'heading' => 'Konflikte',
+                  'description' => 'Konflikte sprechen wir an und klären sie, statt sie liegen zu lassen.'),
+            array('key' => 'TA-06', 'heading' => 'Freude an der Zusammenarbeit',
+                  'description' => 'Ich arbeite gern mit diesem Team zusammen.'),
+            array('key' => 'TA-07', 'heading' => 'Rollen',
+                  'description' => 'Ich weiß, was ich zum Team beitrage, und wir verteilen Aufgaben nach unseren Stärken.'),
+            array('key' => 'TA-08', 'heading' => 'Unterstützung',
+                  'description' => 'Wenn jemand nicht weiterkommt, bekommt er schnell Hilfe.'),
+            array('key' => 'TA-09', 'heading' => 'Gemeinsames Ziel',
+                  'description' => 'Wir wissen, wofür wir als Team da sind und wem unsere Arbeit nützt.'),
+            array('key' => 'TA-10', 'heading' => 'Selbstbestimmung',
+                  'description' => 'Wir entscheiden selbst, wie wir arbeiten, und gestalten statt zu warten.'),
+            array('key' => 'TA-11', 'heading' => 'Kundenfokus',
+                  'description' => 'Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.'),
+            array('key' => 'TA-12', 'heading' => 'Experimentieren',
+                  'description' => 'Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.'),
+        ),
+    ),
 );
 
 function team_setup_name(?string $name): ?string

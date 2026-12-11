@@ -171,3 +171,53 @@ test('tool link and addteam.php: game=magic with any preset gives that deck in M
   expect(await add('game=magic')).toEqual(['magic', 'fib-classic']);
   expect(await add('game=poker')).toEqual(['poker', 'fib-classic']);
 });
+
+/* B-173: preset=Assessment (tool link) / setup=assessment: emotions deck plus twelve statements as items, the first
+ * active; anonymous=1|0 sets the anonymous mode of any new board (mode and toggle, so it survives "New round") */
+test('tool link and addteam.php: Assessment brings the emotions deck and 12 items; anonymous=1|0 for any preset', async ({ request }) => {
+  const board = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));
+    const dao = async () => (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
+    const d = await dao();
+    const res = await request.get('/api/v1/items', { headers: { 'X-Poker-User': uid, 'X-Poker-Team': t } });
+    expect(res.status(), await res.text()).toBe(200);
+    const items = (await res.json()).items as { key: string, heading: string, description: string }[];
+    const newRound = async () => {
+      expect((await request.post(`/api/newround.php?${new URLSearchParams({ t })}`, asUser(uid))).ok()).toBeTruthy();
+      return (await dao()).anonymous_mode;
+    };
+    return { deck: d.deck.id, anonymous: d.anonymous_mode, toggle: d.anonymous_request_toggle, items, newRound };
+  };
+  const tool = async (params: Record<string, string>) => {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'x', team: 'Retro', ...params })}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    return board(new URL(res.headers()['location']).searchParams.get('t') as string);
+  };
+
+  const a = await tool({ preset: 'Assessment' });
+  expect(a.deck).toBe('emotions');
+  expect(a.anonymous).toBe(0);
+  expect(a.items.map(i => i.key)).toEqual(Array.from({ length: 12 }, (_, i) => `TA-${String(i + 1).padStart(2, '0')}`));
+  expect(a.items[0]).toMatchObject({ key: 'TA-01', heading: 'Vertrauen',
+    description: 'Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.' });
+  expect(a.items[11]).toMatchObject({ key: 'TA-12', heading: 'Experimentieren',
+    description: 'Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.' });
+
+  const anon = await tool({ preset: 'assessment', anonymous: '1' });
+  expect([anon.deck, anon.anonymous, anon.toggle, anon.items.length]).toEqual(['emotions', 1, 1, 12]);
+  expect(await anon.newRound()).toBe(1); // stays anonymous after "New round"
+
+  for (const value of ['0', 'yes', '2']) {
+    const b = await tool({ preset: 'Assessment', anonymous: value });
+    expect([b.deck, b.anonymous, b.toggle]).toEqual(['emotions', 0, 0]);
+  }
+  const shirt = await tool({ preset: 'T-shirt', anonymous: '1' });
+  expect([shirt.deck, shirt.anonymous, shirt.toggle, shirt.items.length]).toEqual(['tshirt', 1, 1, 0]);
+
+  const add = async (q: string) => board((await (await request.post(`/api/addteam.php?t=Z&${q}`)).json()).id as string);
+  const s = await add('setup=assessment&anonymous=1');
+  expect([s.deck, s.anonymous, s.toggle, s.items.length, s.items[0].key]).toEqual(['emotions', 1, 1, 12, 'TA-01']);
+  const p = await add('anonymous=0');
+  expect([p.deck, p.anonymous, p.items.length]).toEqual(['fib-classic', 0, 0]);
+});
