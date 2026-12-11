@@ -375,8 +375,8 @@ Verhalten alter Clients.
 Status: Idee (Andreas, 2026-12-11), **ersetzt B-146** (Abo). Richtung, nicht wörtlich: Token-Pakete über Creem
 (Merchant of Record) kaufen; jeder Kauf ist ein Wallet mit teilbarem Code (Team-Kaffeekasse, Backup ohne Login);
 nach dem Tageskontingent (B-139) kostet ein Wurf 1 Token aus dem ersten Wallet mit Guthaben; ohne Guthaben Hinweis
-zum Aufladen. Konzept mit Anpassungen an unsere Architektur (Code ≈ 80 Bit, nie in der URL-Query, bezahlte Würfe über
-die API statt nur poker-msg, kein Live-Sync über Teams): `docs/supporter-tokens-concept.md`. Offen: siehe dort.
+zum Aufladen (bei `0×` Münz-Symbol). Benutzer-Ebene, teamunabhängig; eigene Endpunkte, Abbuchung serverseitig, Live-Stand
+über eigenen poker-msg-Nachrichtentyp je Wallet. Konzept: `docs/supporter-tokens-concept.md`. Offen: siehe dort.
 
 ### B-146 Supporter-Abo: mehr Reaktionen pro Tag
 Status: ersetzt durch B-172 (Andreas, 2026-12-11). Vorher: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
