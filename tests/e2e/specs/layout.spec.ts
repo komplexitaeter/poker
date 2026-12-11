@@ -56,12 +56,12 @@ test('only the table scrolls, deck and New Round stay in view (B-46)', async ({ 
   }
 });
 
-test('phone: the note above the cards shows two lines and unfolds with "more" (B-46, B-52 S1c)', async ({ browser }) => {
+test('phone: the note above the cards shows four lines and unfolds with "more" (B-46, B-52 S1c, B-174)', async ({ browser }) => {
   const alice = await newPlayer(browser, { viewport: SMALL });
   const url = await createTeam(alice, 'Layout Topic');
   await joinAsPlayer(alice, url, 'Alice');
   const t = new URL(url).searchParams.get('t')!;
-  const topic = 'First line of a long topic that does not fit\n\nsecond paragraph\n\nthird paragraph';
+  const topic = 'First line of a long topic that does not fit\n\nsecond paragraph\n\nthird paragraph\n\nfourth paragraph\n\nfifth paragraph';
   await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`, { form: { topic } });
   await alice.reload();
 
@@ -102,8 +102,8 @@ test('large screen: the note above the cards, New Round at its foot next to the 
   await alice.keyboard.press('Escape');
   await expect(alice.locator('#topic_box')).toBeHidden();
 
-  // B-52 S1c: a long note: on the board above the cards (not in the column), cut to three lines; "more" unfolds
-  // it up to 40vh (then it scrolls)
+  // B-52 S1c: a long note: on the board above the cards (not in the column), cut to eight lines (B-174); "more"
+  // unfolds it up to 40vh (then it scrolls)
   const t = new URL(url).searchParams.get('t')!;
   const topic = Array.from({ length: 30 }, (_, i) => `Paragraph ${i + 1}`).join('\n\n');
   await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`, { form: { topic } });
@@ -117,9 +117,9 @@ test('large screen: the note above the cards, New Round at its foot next to the 
   expect(note.x + note.width).toBeLessThanOrEqual(table.x + table.width);
   expect(Math.round(table.y)).toBe(Math.round(head.y + head.height));
   expect(note.y + note.height).toBeLessThanOrEqual((await alice.locator('#cbox').boundingBox())!.y);
-  expect(note.height).toBeLessThan(100); // three lines
+  expect(note.height).toBeLessThan(220); // eight lines
   await alice.locator('#board_note_more').click();
-  await expect.poll(async () => (await alice.locator('#board_note').boundingBox())!.height).toBeGreaterThan(200);
+  await expect.poll(async () => (await alice.locator('#board_note').boundingBox())!.height).toBeGreaterThan(note.height + 40);
   expect((await alice.locator('#board_note').boundingBox())!.height).toBeLessThanOrEqual(800 * 0.4 + 10);
   expect(await alice.locator('#board_note_text').evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
   // the pen opens the menu on the note
