@@ -2855,7 +2855,9 @@ function updateSide(json, glide = true) {
     else if (json.players_count > 0) text = 'voting · ' + json.ready_players_count + ' of ' + json.players_count + ' voted';
     if (status.textContent !== text) status.textContent = text;
 
-    spread.hidden = !revealed;
+    // B-176: a T-shape deck shows the T (tshape.js) in place of the spread and its notes
+    const tshape = typeof updateTshape === 'function' && updateTshape(json, revealed);
+    spread.hidden = !revealed || tshape;
     updateTip(json, revealed);
 
     // the columns follow the deck, also before the reveal (they keep the spread's room)
@@ -3141,6 +3143,8 @@ function tipText(json, revealed) {
 
     // B-101: J.U.D.G.E. is a decision, not an estimate: own rules (also in anonymous mode)
     if (isJudgeDeck(json)) return withBreak(judgeTip(configs, json.anonymous_mode === 1));
+    // B-176: the T says it all (tshape.js); nobody is asked to explain a level
+    if (typeof tshapeDeck === 'function' && tshapeDeck(json)) return withBreak([]);
 
     // B-79: in anonymous mode always a general, gentle line – nobody is asked to explain
     if (json.anonymous_mode === 1) return withBreak(['Take the chance and talk about what you see.']);

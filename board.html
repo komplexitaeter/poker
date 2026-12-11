@@ -74,7 +74,8 @@
     <script defer src="script/whats_new.js?v=64" type="text/javascript"></script>
     <script defer src="script/presenter.js?v=9" type="text/javascript"></script>
     <script defer src="script/magic.js?v=40" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.64" type="text/javascript"></script>
+    <script defer src="script/tshape.js?v=1" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.65" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -300,6 +301,14 @@
                      active item (it became active while they were down) - in place of the estimate row, muted -->
                 <p id="spread_stale" class="spread-note" hidden></p>
                 <p id="spread_note" class="spread-note" hidden>No single value for this deck &ndash; the spread is what you talk about.</p>
+            </section>
+            <!-- B-176: the result of a T-shape deck (catalog result_view "tshape") in place of the spread: breadth and depth
+                 as a T and a verdict; drawn by tshape.js (updateTshape(), textContent only) into .ts-body -->
+            <section id="tshape" class="tshape" hidden aria-label="Result: T-shape">
+                <div class="spread-head">
+                    <h2 class="side-label">result</h2>
+                </div>
+                <div class="ts-body"></div>
             </section>
             <!-- B-70: what to do now (set by updateTip() in script.js; large screens only). Before the
                  reveal at the top of the spread's (kept) room, then below the spread; nothing moves. -->
