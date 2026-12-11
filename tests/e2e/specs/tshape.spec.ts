@@ -58,7 +58,8 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(breadth(alice)).toHaveText('Nobody on their own');
   // "x of n on their own" once, above the T (not again in the head)
   await expect(alice.locator('#tshape .ts-sub')).toHaveCount(0);
-  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('0 of 4 can do it alone · 1 more with help');
+  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('0 of 4 can do it alone'); // depth 2: no reserve
+  await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(0);
   await expect(depth(alice)).toHaveText('We can pitch in with help');
   await expect(verdict(alice)).toHaveText('Only with help from outside the team');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '2');
@@ -76,6 +77,15 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '1');
   await expect(alice.locator('#tshape text[data-ts="breadth"]'))
     .toHaveText('1 of 5 can do it alone · 1 more with help');
+  await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(1); // depth 4: the reserve hatched
+
+  // depth 3 with a "with help": nobody can guide them, so no reserve (Andreas 2026-12-11); level 2 keeps its dot
+  await newRound(alice, t);
+  await round(alice, t, ids, ['tshape3', 'tshape2', 'tshape1', 'tshape0'], 'tshape3');
+  await expect(depth(alice)).toHaveText('We can do it');
+  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('2 of 5 can do it alone');
+  await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(0);
+  await expect(levelCount(alice, 2)).toHaveAttribute('data-level-count', '1');
 
   // 3) depth 4, three of four on their own (from half; ? does not count): well set up, most of us
   await newRound(alice, t);
@@ -246,7 +256,7 @@ test('T-shape API: closed items carry breadth, depth and verdict like the board 
   expect(mcp.isError, JSON.stringify(mcp)).toBeFalsy();
   expect(mcp.structuredContent.result.tshape).toMatchObject({ verdict: 'Depends on one person', depth: { level: 4 } });
   expect(mcp.content[0].text).toContain('T-shape: Depends on one person (breadth: Depends on one person, 1 of 5 alone, '
-    + '1 with help; depth: We can teach it)');
+    + '+1 with help; depth: We can teach it)');
 
   // a normal item: no tshape
   await setTeamDeck(alice, alice.url(), 'fib-classic');

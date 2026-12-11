@@ -47,6 +47,10 @@ seine **eigene Regel und eigene Texte**. n = Spieler mit Karte 0–4 (☕/? zäh
 
 **Querbalken = Breite** = **Anzahl der Personen ab Stufe 3** („on my own“), symmetrisch von der Mitte nach außen
 gezeichnet, Länge = Anzahl / n. Dazu hell schraffiert als „Reserve“ die Personen auf Stufe 2 („with help“).
+Die Reserve gilt **nur bei Tiefe 4** (jemand „can teach“, Andreas 2026-12-11: wer nur mit Hilfe kann, braucht jemanden,
+der anleitet). Bei kleinerer Tiefe keine Schraffur und kein „+n with help“ (Board, Mini-T, MCP-Text); die Stufe 2 bleibt
+mit ihren Punkten am Stamm, das API-Feld `with_help` bleibt die reine Anzahl. Konstante `TSHAPE_RESERVE_MIN_DEPTH`
+in `script/tshape.js` und `api/lib_tshape.php`.
 
 | Breite | Text |
 |---|---|
