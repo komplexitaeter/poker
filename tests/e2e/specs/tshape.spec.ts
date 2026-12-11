@@ -76,14 +76,20 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(verdict(alice)).toHaveText('Depends on one person');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '1');
   await expect(alice.locator('#tshape text[data-ts="breadth"]'))
-    .toHaveText('1 of 5 can do it alone · 1 more with help');
+    .toHaveText('1 of 5 can do it alone · █ 1 more with help');
   await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(1); // depth 4: the reserve hatched
+  // its legend: a hatched block before "1 more with help", hidden from screen readers (Andreas 2026-12-11)
+  const legend = alice.locator('#tshape text[data-ts="breadth"] [data-ts="legend"]');
+  await expect(legend).toHaveCount(1);
+  await expect(legend).toHaveAttribute('aria-hidden', 'true');
+  await expect(legend).toHaveAttribute('fill', /^url\(#ts_clip\d+h\)$/);
 
   // depth 3 with a "with help": nobody can guide them, so no reserve (Andreas 2026-12-11); level 2 keeps its dot
   await newRound(alice, t);
   await round(alice, t, ids, ['tshape3', 'tshape2', 'tshape1', 'tshape0'], 'tshape3');
   await expect(depth(alice)).toHaveText('We can do it');
   await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('2 of 5 can do it alone');
+  await expect(alice.locator('#tshape [data-ts="legend"]')).toHaveCount(0); // no reserve, no legend
   await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(0);
   await expect(levelCount(alice, 2)).toHaveAttribute('data-level-count', '1');
 
@@ -91,7 +97,7 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await newRound(alice, t);
   await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], 'tshape3');
   await expect(breadth(alice)).toHaveText('Most of us can do it');
-  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('3 of 4 can do it alone · 1 more with help');
+  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('3 of 4 can do it alone · █ 1 more with help');
   await expect(depth(alice)).toHaveText('We can teach it');
   await expect(verdict(alice)).toHaveText('Well set up');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '0');
@@ -197,7 +203,7 @@ test('T-shape done items: the T in mini, the verdict and the T unfolded; the exp
   await expect(view.locator('[data-ts="breadth"] b')).toHaveText('Most of us can do it');
   await expect(view.locator('[data-ts="depth"] b')).toHaveText('We can teach it');
   await expect(view.locator('[data-ts="verdict"] b')).toHaveText('Well set up');
-  await expect(view.locator('text[data-ts="breadth"]')).toHaveText('3 of 5 can do it alone · 1 more with help');
+  await expect(view.locator('text[data-ts="breadth"]')).toHaveText('3 of 5 can do it alone · █ 1 more with help');
   await expect(view.locator('.spread-col')).toHaveCount(0);
 
   // the export: the verdict with breadth and depth as the result, the votes by level
