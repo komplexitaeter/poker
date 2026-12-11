@@ -8535,3 +8535,5 @@ html.pk-magic :is(.sidebar, .side-rail, .side-grip, .side-hint) { display: none 
     .mg-top .mg-view button { padding: 0 11px; }
     .mg-top .mg-view .i { width: 18px; height: 18px; }
 }
+/* B-171: the Game tab's article link is hidden while Poker is chosen ([hidden] beats display: inline-flex) */
+.dm-howto[hidden] { display: none; }
