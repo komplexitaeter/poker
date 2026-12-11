@@ -27,7 +27,7 @@ const TSHAPE_TEXT = {
     depth: ['Unknown to us', 'We know what it is', 'We can pitch in with help', 'We can do it', 'We can teach it'],
     breadth: {
         none: 'Nobody on their own',
-        one: 'Depends on one person',
+        one: 'Only one of us can do it',
         enough: 'Enough of us can do it',
     },
     verdict: {

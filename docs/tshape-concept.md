@@ -55,7 +55,7 @@ in `script/tshape.js` und `api/lib_tshape.php`.
 | Breite | Text |
 |---|---|
 | 0 Personen | Nobody on their own |
-| 1 Person | Depends on one person |
+| 1 Person | Only one of us can do it |
 | ab 2 (`TSHAPE_ENOUGH`) | Enough of us can do it |
 
 Bewertet wird die **Anzahl**, nicht der Anteil (Andreas, 2026-12-11): Nicht alle müssen es können; es reicht, wenn das
@@ -87,7 +87,7 @@ das Board gleich. Andreas, 2026-12-11: nur diese Variante (A). Mockup: `mockups/
 - **Farbe = wie problematisch, nur im Ergebnis:** Stamm und Querbalken bekommen je ihre eigene Ampelfarbe (rot → grün
   nach ihrer Stufe), das Urteil ebenso. Die Karten am Tisch und im Deck bleiben neutral (grau → violett), damit „new to
   me“ einer Person nicht „rot“ ist.
-- **Kopf** (zwei Zeilen, je mit Farbpunkt): „↔ Breadth: **Depends on one person** (1 of 5 on their own)“ und
+- **Kopf** (zwei Zeilen, je mit Farbpunkt): „↔ Breadth: **Only one of us can do it** (1 of 5 on their own)“ und
   „↕ Depth: **We can teach it**“. Keine Legende mehr.
 - **Ein echtes T:** Querbalken und Stamm etwa gleich dick und nahtlos verbunden, der Stamm mittig direkt darunter, der
   Querbalken deutlich breiter. Der leere Teil ist die Kontur des T, die Füllung liegt darin. Keine Marken 4·3·2·1·0·1·2·3·4.

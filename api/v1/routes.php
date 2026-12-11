@@ -1079,7 +1079,7 @@ return [
                 'breadth' => ['type' => 'object', 'properties' => [
                     'count' => ['type' => 'integer', 'description' => 'People who can do it alone.'],
                     'of' => ['type' => 'integer', 'description' => 'People with a T-Shape card.'],
-                    'text' => ['type' => 'string', 'description' => 'e.g. "Depends on one person".'],
+                    'text' => ['type' => 'string', 'description' => 'e.g. "Only one of us can do it".'],
                 ], 'required' => ['count', 'of', 'text']],
                 'with_help' => ['type' => 'integer', 'description' => 'People who can pitch in with help (level 2).'],
                 'depth' => ['type' => 'object', 'properties' => [

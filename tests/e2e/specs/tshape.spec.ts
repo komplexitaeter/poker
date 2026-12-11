@@ -71,7 +71,7 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await newRound(alice, t);
   await expect(alice.locator('#tshape')).toBeHidden();
   await round(alice, t, ids, ['tshape4', 'tshape1', 'tshape2', 'tshape0'], 'tshape1');
-  await expect(breadth(alice)).toHaveText('Depends on one person');
+  await expect(breadth(alice)).toHaveText('Only one of us can do it');
   await expect(depth(alice)).toHaveText('We can teach it');
   await expect(verdict(alice)).toHaveText('Depends on one person');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '1');
@@ -226,7 +226,7 @@ test('T-shape API: closed items carry breadth, depth and verdict like the board 
         depth: { level: 2, text: 'We can pitch in with help' }, new_to_me: 2 },
       votes: 'new to me ×2, heard of it ×1, with help ×1, ☕ ×1' },
     { others: ['tshape4', 'tshape1', 'tshape2', 'tshape0'], own: 'tshape1', verdict: 'Depends on one person',
-      tshape: { breadth: { count: 1, of: 5, text: 'Depends on one person' }, with_help: 1,
+      tshape: { breadth: { count: 1, of: 5, text: 'Only one of us can do it' }, with_help: 1,
         depth: { level: 4, text: 'We can teach it' }, new_to_me: 1 },
       votes: 'new to me ×1, heard of it ×2, with help ×1, can teach ×1' },
     { others: ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], own: 'tshape3', verdict: 'Well set up',
@@ -263,7 +263,7 @@ test('T-shape API: closed items carry breadth, depth and verdict like the board 
   const mcp = (await rpc.json()).result;
   expect(mcp.isError, JSON.stringify(mcp)).toBeFalsy();
   expect(mcp.structuredContent.result.tshape).toMatchObject({ verdict: 'Depends on one person', depth: { level: 4 } });
-  expect(mcp.content[0].text).toContain('T-shape: Depends on one person (breadth: Depends on one person, 1 of 5 alone, '
+  expect(mcp.content[0].text).toContain('T-shape: Depends on one person (breadth: Only one of us can do it, 1 of 5 alone, '
     + '+1 with help; depth: We can teach it)');
 
   // a normal item: no tshape
