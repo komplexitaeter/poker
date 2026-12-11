@@ -56,9 +56,10 @@ in `script/tshape.js` und `api/lib_tshape.php`.
 |---|---|
 | 0 Personen | Nobody on their own |
 | 1 Person | Depends on one person |
-| ≥ 2, aber weniger als „Most“ | A few can do it |
-| ab „Most“ (Vorschlag: Hälfte) | Most of us can do it |
-| alle | Everyone can do it |
+| ab 2 (`TSHAPE_ENOUGH`) | Enough of us can do it |
+
+Bewertet wird die **Anzahl**, nicht der Anteil (Andreas, 2026-12-11): Nicht alle müssen es können; es reicht, wenn das
+Wissen nicht an einer Person hängt. Töne: 0 rot, 1 orange, ab 2 grün.
 
 Die einzelne Karte ist also Tiefe; Breite entsteht erst aus der Verteilung im Team.
 
@@ -71,11 +72,11 @@ Eine Zeile unter dem T fasst beide Balken zusammen, in dieser Reihenfolge geprü
 | Tiefe 0 | Nobody knows what this is | rot |
 | Tiefe ≤ 2 | Only with outside help | orange |
 | Breite = 1 Person | Depends on one person | gelb |
-| Tiefe 3, Breite ≥ 2 | Well covered, nobody to teach | hellgrün |
-| Tiefe 4, Breite ≥ „Well set up“ (Vorschlag: Hälfte) | Well set up | grün |
-| Tiefe 4, Breite ≥ 2, aber darunter | Well covered | hellgrün |
+| Tiefe 3 | Well covered, but nobody can teach it | hellgrün |
+| Tiefe 4 | Well set up | grün |
 
-Die Grenzen „Most of us“ und „Well set up“ sind im Mockup einstellbar (Regler, 20–100 %). Das Urteil (0–4) wird beim
+Seit 2026-12-11 (Andreas) ohne Anteils-Grenzen: „Well covered“ ohne Zusatz entfällt. Die Regler im Mockup
+(`mockups/tshape/`) zeigen noch den alten Stand. Das Urteil (0–4) wird beim
 „Next item“ als Ergebnis des Items gespeichert (wie heute der Wert bei Poker) – darüber vergleicht man später Themen.
 
 ## 5. Darstellung nach dem Aufdecken
@@ -118,6 +119,6 @@ das Board gleich. Andreas, 2026-12-11: nur diese Variante (A). Mockup: `mockups/
 ## 8. Offene Fragen an Andreas
 
 1. Breite ab Stufe 3 („on my own“), Stufe 2 nur als schraffierte Reserve – so ok?
-2. Texte und Grenzen in Abschnitt 3/4 so ok (Most of us / Well set up ab der Hälfte)?
+2. ~~Texte und Grenzen in Abschnitt 3/4 so ok?~~ Geklärt 2026-12-11: Anzahl statt Anteil (Abschnitt 3/4).
 3. Beispiel-Item im Setup oder leer starten?
 4. Soll das Urteil als Ergebnis gespeichert werden, oder reicht das Bild?

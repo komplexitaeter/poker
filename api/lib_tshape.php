@@ -10,9 +10,8 @@
 /* card keys by level (card_catalog.json group "tshape") */
 const TSHAPE_KEYS = ['tshape0', 'tshape1', 'tshape2', 'tshape3', 'tshape4'];
 
-/* "Most of us can do it" (breadth) and "Well set up" (verdict, depth 4) from this share of the players */
-const TSHAPE_MOST_SHARE = 0.5;
-const TSHAPE_SETUP_SHARE = 0.5;
+/* breadth "Enough of us can do it" from this many people on their own: the count, not the share (Andreas 2026-12-11) */
+const TSHAPE_ENOUGH = 2;
 /* the reserve ("with help", level 2) counts only from this depth: someone has to guide them (Andreas 2026-12-11) */
 const TSHAPE_RESERVE_MIN_DEPTH = 4;
 
@@ -23,9 +22,7 @@ const TSHAPE_TEXT = [
     'breadth' => [
         'none' => 'Nobody on their own',
         'one' => 'Depends on one person',
-        'few' => 'A few can do it',
-        'most' => 'Most of us can do it',
-        'all' => 'Everyone can do it',
+        'enough' => 'Enough of us can do it',
     ],
     'verdict' => [
         'unknown' => 'Nobody knows what this is',
@@ -33,7 +30,6 @@ const TSHAPE_TEXT = [
         'one' => 'Depends on one person',
         'noTeacher' => 'Well covered, but nobody can teach it',
         'setUp' => 'Well set up',
-        'covered' => 'Well covered',
     ],
 ];
 
@@ -64,12 +60,11 @@ function tshape_summary(array $distribution): ?array
     $zero = count(array_filter($levels, fn(int $l): bool => $l === 0)); // new to me
     // tshapeBreadth()
     $b = TSHAPE_TEXT['breadth'];
-    $breadth = $wide === 0 ? $b['none'] : ($wide === 1 ? $b['one'] : ($wide === $n ? $b['all']
-        : ($wide >= TSHAPE_MOST_SHARE * $n ? $b['most'] : $b['few'])));
+    $breadth = $wide === 0 ? $b['none'] : ($wide < TSHAPE_ENOUGH ? $b['one'] : $b['enough']);
     // tshapeVerdict(): the first rule that fits
     $v = TSHAPE_TEXT['verdict'];
-    $verdict = $depth === 0 ? $v['unknown'] : ($depth <= 2 ? $v['help'] : ($wide === 1 ? $v['one']
-        : ($depth === 3 ? $v['noTeacher'] : ($wide >= TSHAPE_SETUP_SHARE * $n ? $v['setUp'] : $v['covered']))));
+    $verdict = $depth === 0 ? $v['unknown'] : ($depth <= 2 ? $v['help'] : ($wide < TSHAPE_ENOUGH ? $v['one']
+        : ($depth === 3 ? $v['noTeacher'] : $v['setUp'])));
     return [
         'breadth' => ['count' => $wide, 'of' => $n, 'text' => $breadth],
         'with_help' => $help,
