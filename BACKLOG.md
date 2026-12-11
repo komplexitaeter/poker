@@ -371,8 +371,15 @@ waren zu kompliziert; das Schild mit Abprall-Animation „brauchen wir auf jeden
 Offen fürs Planning: Nachrichtenformat (Aktivieren, `blocked`-Echo), Anzeige für den Schild-Besitzer (aktiv / verbraucht),
 Verhalten alter Clients.
 
+### B-172 Supporter-Tokens mit Wallet-Codes (Creem)
+Status: Idee (Andreas, 2026-12-11), **ersetzt B-146** (Abo). Richtung, nicht wörtlich: Token-Pakete über Creem
+(Merchant of Record) kaufen; jeder Kauf ist ein Wallet mit teilbarem Code (Team-Kaffeekasse, Backup ohne Login);
+nach dem Tageskontingent (B-139) kostet ein Wurf 1 Token aus dem ersten Wallet mit Guthaben; ohne Guthaben Hinweis
+zum Aufladen (bei `0×` Münz-Symbol). Benutzer-Ebene, teamunabhängig; eigene Endpunkte, Abbuchung serverseitig, Live-Stand
+über eigenen poker-msg-Nachrichtentyp je Wallet. Konzept: `docs/supporter-tokens-concept.md`. Offen: siehe dort.
+
 ### B-146 Supporter-Abo: mehr Reaktionen pro Tag
-Status: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
+Status: ersetzt durch B-172 (Andreas, 2026-12-11). Vorher: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
 einfachen Zustand „Supporter ja/nein“: Supporter bekommen mehr Reaktionen pro Tag (z. B. 10× oder 20× statt 1×, evtl.
 nach Höhe des Abos). Kandidat: Steady (deutscher Anbieter, kauft Lizenz und verkauft weiter, Steuerabrechnung je
 Auszahlung; OAuth-API für den Mitgliedsstatus, Supporter braucht ein Steady-Konto, wir keine E-Mail-Adressen).
@@ -692,6 +699,35 @@ Datei im Repo, Kai entwirft die Notes je Rollout im Master-PR, Andreas gibt sie 
 dezenter Hinweis (Punkt am Menü), dahinter 3–5 Zeilen „Neu seit …“ in Alltagssprache mit Nutzen; Seite mit allen
 Einträgen. Quelle: eigene Nutzertexte je Rollout (nicht die `MILESTONES` aus `stats.php`). Optional: Hinweis auf die
 nächste Web-Sprechstunde in den Tagen davor. Noch genau zu überlegen.
+Trichter roter Punkt (Ben/Fred, 2026-12-09): Events `NOTES_DOT_SHOWN` (Punkt am `:feedback`-Menü gezeigt),
+`OPEN_FEEDBACK_DOT` (Feedback-Panel mit Punkt geöffnet), `WHATS_NEW_OPEN_DOT` („What's new“ geöffnet, während der Punkt
+da war) und `WHATS_NEW_OPEN` (jedes Öffnen); Beschriftung im Tab „Usage“ von `stats.php`. Auswertung je Tag und
+`player_id` (= UID, ungefähr eine Person bzw. ein Browser), Datum anpassen:
+```sql
+-- Trichter je Tag: Punkt gesehen -> davon Feedback mit Punkt geöffnet -> davon What's new mit Punkt geöffnet;
+-- dazu alle, die What's new geöffnet haben (mit oder ohne Punkt). Gleicher Tag, gleiche player_id.
+select /*+ MAX_EXECUTION_TIME(20000) */ d.day,
+       count(distinct d.player_id) as dot_shown,
+       count(distinct f.player_id) as feedback_with_dot,
+       count(distinct w.player_id) as whats_new_with_dot,
+       (select count(distinct o.player_id) from pok_analytics_events_tbl o
+         where o.event_code = 'WHATS_NEW_OPEN'
+           and o.creation_date >= d.day and o.creation_date < d.day + interval 1 day) as whats_new_any
+  from (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+         where event_code = 'NOTES_DOT_SHOWN'
+           and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) d
+  left join (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+              where event_code = 'OPEN_FEEDBACK_DOT'
+                and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) f
+         on f.day = d.day and f.player_id = d.player_id
+  left join (select distinct date(creation_date) as day, player_id from pok_analytics_events_tbl
+              where event_code = 'WHATS_NEW_OPEN_DOT'
+                and creation_date >= '2026-12-09' and creation_date < curdate() + interval 1 day) w
+         on w.day = d.day and w.player_id = f.player_id
+ group by d.day order by d.day;
+```
+Die Bereiche auf `creation_date` nutzen den Index `(creation_date, event_code, display_type)`; die Unterabfrage für
+`whats_new_any` rechnet mit `d.day` als Konstante je Tag und bleibt ebenfalls im Index.
 
 ### B-165 Feedback-Menü verständlicher
 Status: live R13 (2026-11-28), #326 – Variante C aus Delias Mockup (eine Seite: oben „Tell the makers“, darunter Tabelle mit Filter

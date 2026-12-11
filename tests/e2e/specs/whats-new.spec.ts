@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { newPlayer, createTeam, joinAsPlayer } from './helpers';
+import { newPlayer, createTeam, joinAsPlayer, pageReady } from './helpers';
 
 /**
  * B-164: "What's new" – release notes behind a line on top of the feedback panel, in a full-screen dialog.
@@ -242,4 +242,75 @@ test('items with lang: only for readers of that language; a release with none le
     await expect(rels.nth(0).locator('.wn-item-t')).toHaveText(german ? ['For everyone', 'Learn the methods'] : ['For everyone']);
     await expect(rels.nth(1).locator('.wn-item-t')).toHaveText(german ? ['Only German'] : ['Small fixes and improvements.']);
   }
+});
+
+/* B-164 funnel: the dot of an unseen release, the way to the notes (measure_event.php event codes) */
+test('funnel events: NOTES_DOT_SHOWN once per release, OPEN_FEEDBACK_DOT, WHATS_NEW_OPEN(_DOT)', async ({ browser }) => {
+  const bob = await newPlayer(browser, { viewport: { width: 1280, height: 900 } });
+  const url = await createTeam(bob, 'Notes Funnel');
+  await joinAsPlayer(bob, url, 'Bob');
+  await openFeedback(bob); // the B-57 dot gone for good
+  await bob.keyboard.press('Escape');
+  const events: string[] = [];
+  bob.on('request', r => {
+    const m = /measure_event\.php\?event_code=([A-Za-z0-9_-]+)/.exec(r.url());
+    if (m && /^(NOTES_DOT_SHOWN|OPEN_FEEDBACK_|WHATS_NEW_OPEN)/.test(m[1])) events.push(m[1]);
+  });
+
+  // a browser that saw an older release: the dot, counted once
+  await bob.evaluate(k => localStorage.setItem(k, '2026.3.1'), NOTES_KEY);
+  await bob.reload();
+  await expect(bob.locator('body')).toHaveClass(/\bfb-new\b/);
+  await expect.poll(() => events).toEqual(['NOTES_DOT_SHOWN']);
+  await bob.reload(); // the same release again: not counted again
+  await expect(bob.locator('body')).toHaveClass(/\bfb-new\b/);
+  await bob.waitForTimeout(500);
+  expect(events).toEqual(['NOTES_DOT_SHOWN']);
+
+  // the feedback panel while the dot is shown, then the notes
+  await bob.locator('#feedback_btn').click();
+  await expect.poll(() => events.slice(1)).toEqual(['OPEN_FEEDBACK_BOX', 'OPEN_FEEDBACK_DOT']);
+  await bob.locator('#wn_open').click();
+  await expect.poll(() => events.slice(3)).toEqual(['WHATS_NEW_OPEN', 'WHATS_NEW_OPEN_DOT']);
+  await bob.keyboard.press('Escape');
+
+  // without the dot: only the plain events
+  await bob.reload();
+  await bob.locator('#feedback_btn').click();
+  await bob.locator('#wn_open').click();
+  await expect.poll(() => events.slice(5)).toEqual(['OPEN_FEEDBACK_BOX', 'WHATS_NEW_OPEN']);
+});
+
+/* B-171: a release marked "quiet" is listed, but lights no dot: the newest release that is not quiet decides */
+test('a quiet release lights no dot; the newest loud one decides', async ({ browser }) => {
+  const bob = await newPlayer(browser, { viewport: { width: 1280, height: 900 } });
+  const url = await createTeam(bob, 'Notes Quiet');
+  await joinAsPlayer(bob, url, 'Bob');
+  await openFeedback(bob); // the B-57 dot gone for good
+  await bob.keyboard.press('Escape');
+  const latest = await latestRelease(bob);
+  let quiet = true;
+  await bob.route(/\/release_notes\.json/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    releases: [
+      { number: latest, date: '2099-01-02', quiet, items: [{ title: 'Small fixes and improvements.', text: '' }] },
+      { number: '2026.3', date: '2026-01-01', items: [{ title: 'Old', text: 'A.' }] },
+    ] }) }));
+  // seen the loud release below: the quiet newest one brings no dot
+  await bob.evaluate(k => localStorage.setItem(k, '2026.3'), NOTES_KEY);
+  await bob.reload();
+  await pageReady(bob);
+  await bob.waitForTimeout(800);
+  await expect(bob.locator('body')).not.toHaveClass(/\bfb-new\b/);
+  // listed all the same
+  await bob.locator('#feedback_btn').click();
+  await expect(bob.locator('#wn_open')).not.toHaveClass(/\bis-new\b/);
+  await bob.locator('#wn_open').click();
+  await expect(bob.locator('#whats_new .wn-rel')).toHaveCount(2);
+  await bob.keyboard.press('Escape');
+
+  // the same release not quiet: the dot
+  quiet = false;
+  await bob.evaluate(k => localStorage.setItem(k, '2026.3'), NOTES_KEY);
+  await bob.reload();
+  await expect(bob.locator('body')).toHaveClass(/\bfb-new\b/);
 });

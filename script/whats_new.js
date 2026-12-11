@@ -11,8 +11,8 @@
  * from before this feature but no NOTES_SEEN yet is a returning person and gets the dot once.
  * Texts come from our own file, but are still set via textContent only. */
 
-const NOTES_LATEST = '2026.15'; // the first release in release_notes.json (an E2E test checks they match)
-const NOTES_URL = './release_notes.json?v=58';
+const NOTES_LATEST = '2026.16'; // the first release in release_notes.json (an E2E test checks they match)
+const NOTES_URL = './release_notes.json?v=59';
 const NOTES_SEEN_KEY = 'NOTES_SEEN'; // literal in ensureUid() (script.js) too
 const NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -56,8 +56,45 @@ function initNotesDot() {
         storeNotesSeen(); // a new person: the current release counts as seen
         return;
     }
-    gNotesDot = seen === null || compareReleases(seen, NOTES_LATEST) < 0;
-    renderNotesDot();
+    if (seen !== null && compareReleases(seen, NOTES_LATEST) >= 0) return;
+    // B-171: a release marked "quiet" (release_notes.json) is listed but lights no dot: the newest release that is not
+    // quiet decides. Only a browser behind NOTES_LATEST asks for the notes (a small fetch, once per page)
+    notesData().then(data => {
+        const releases = data !== null && typeof data === 'object' && Array.isArray(data.releases) ? data.releases : [];
+        const loud = releases.find(rel => rel && rel.quiet !== true);
+        if (releases.length > 0 && loud === undefined) return; // only quiet ones: no dot
+        const number = loud !== undefined ? String(loud.number) : NOTES_LATEST;
+        gNotesDot = seen === null || compareReleases(seen, number) < 0;
+        renderNotesDot();
+        if (gNotesDot) logNotesDotShown(number);
+    }, () => {
+        // the notes could not be loaded: the dot as before (NOTES_LATEST)
+        gNotesDot = true;
+        renderNotesDot();
+        logNotesDotShown(NOTES_LATEST);
+    });
+}
+
+/* the one fetch of release_notes.json per page (the dot and the dialog share it); a failure may be tried again */
+let gNotesData = null;
+function notesData() {
+    if (gNotesData === null) {
+        gNotesData = fetch(NOTES_URL).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+        gNotesData.catch(() => { gNotesData = null; });
+    }
+    return gNotesData;
+}
+
+/* B-164 funnel (Andreas): the board showed the dot of an unseen release - once per browser and release */
+const NOTES_DOT_LOGGED_KEY = 'NOTES_DOT_LOGGED';
+function logNotesDotShown(number) {
+    try {
+        if (localStorage.getItem(NOTES_DOT_LOGGED_KEY) === number) return;
+        localStorage.setItem(NOTES_DOT_LOGGED_KEY, number);
+    } catch (e) {
+        return; // no storage: nothing (it would count on every load)
+    }
+    if (typeof measureEvent === 'function') measureEvent('NOTES_DOT_SHOWN');
 }
 
 function renderNotesDot() {
@@ -199,8 +236,7 @@ function loadNotes() {
     if (gNotesLoad === null) {
         const list = document.getElementById('wn_list');
         list.setAttribute('aria-busy', 'true');
-        gNotesLoad = fetch(NOTES_URL)
-            .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+        gNotesLoad = notesData()
             .then(data => renderNotes(data))
             .catch(error => {
                 console.log('release_notes.json failed', error);
@@ -224,6 +260,11 @@ function openNotes(opener = null) {
     loadNotes();
     syncNotesImages(); // the colour mode may have changed while the dialog was closed (the list is built once)
     storeNotesSeen();
+    // B-164 funnel: every opening, and whether the dot brought the person here
+    if (typeof measureEvent === 'function') {
+        measureEvent('WHATS_NEW_OPEN');
+        if (gNotesDot) measureEvent('WHATS_NEW_OPEN_DOT');
+    }
     if (gNotesDot) {
         gNotesDot = false;
         renderNotesDot();
