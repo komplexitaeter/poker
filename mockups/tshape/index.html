@@ -7,8 +7,8 @@
 <title>Agile Poker – T-Shape mockup (B-176)</title>
 <link rel="icon" href="../../src/favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../style/cards.css?v=7">
-<link rel="stylesheet" href="tshape.css?v=2">
-<script src="tshape.js?v=2" defer></script>
+<link rel="stylesheet" href="tshape.css?v=3">
+<script src="tshape.js?v=3" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,10 +39,10 @@
 
 <div class="mock" aria-label="Mockup controls">
     <div class="row"><b>mockup</b> <a href="questions.html">questions</a> · <a href="../">all</a></div>
-    <div class="row">team level: <button data-state="0">0</button><button data-state="1">1</button><button data-state="2">2</button><button data-state="3">3</button><button data-state="4">4</button></div>
+    <div class="row">example: <button data-state="0" title="Nobody knows what this is">0</button><button data-state="1" title="Only with outside help">1</button><button data-state="2" title="Depends on one person">2</button><button data-state="3" title="Well covered, nobody to teach">3</button><button data-state="5" title="Well covered">4a</button><button data-state="4" title="Well set up">4b</button></div>
     <div class="row"><button id="m_shuffle" type="button">shuffle cards</button> <label>people <input id="m_people" type="range" min="2" max="9" value="5"><span id="m_people_v"></span></label></div>
-    <div class="row"><label>level 3 from <input id="m_min" type="range" min="1" max="4"><span id="m_min_v"></span></label></div>
-    <div class="row"><label>level 4: share ≥ <input id="m_half" type="range" min="20" max="100" step="5"><span id="m_half_v"></span></label></div>
+    <div class="row"><label>"Most of us" from <input id="m_most" type="range" min="20" max="100" step="5"><span id="m_most_v"></span></label></div>
+    <div class="row"><label>"Well set up" from <input id="m_setup" type="range" min="20" max="100" step="5"><span id="m_setup_v"></span></label></div>
     <div class="row"><button id="m_mode" type="button">light</button></div>
 </div>
 </body>

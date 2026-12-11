@@ -11,8 +11,8 @@ Stand 2026-12-11, Kai (Konzept), Delia (Mockup `mockups/tshape/`). Grundlage: An
    Team verschieden; höchstens ein Beispiel-Item, das man löscht (offen).
 2. **Selbsteinschätzen** (Schritt 2): Je Thema legt jede Person verdeckt **ihre eigene** Stufe 0–4.
 3. **Aufdecken**: Statt des Balkenhistogramms zeigt das Board ein **T** für dieses Thema: Breite, Tiefe und eine
-   Team-Stufe in Worten.
-4. **Weiter zum nächsten Thema** („Next item“). Das Item behält die Team-Stufe als Ergebnis.
+   ein Gesamturteil in Worten.
+4. **Weiter zum nächsten Thema** („Next item“). Das Item behält das Urteil als Ergebnis.
 5. Schritte 3–5 der Vorlage (Maßnahmen, Top-Themen, Alltag) bleiben außerhalb der App bzw. im Gespräch.
    Später denkbar: Übersicht aller Themen als Reihe kleiner Ts (siehe 6.).
 
@@ -29,77 +29,89 @@ Stand 2026-12-11, Kai (Konzept), Delia (Mockup `mockups/tshape/`). Grundlage: An
 Dazu wie bei jedem Set die Kontrollkarten (☕, ?). Symbole: ein „T“, dessen Stamm je Stufe weiter gefüllt ist
 (0 leer … 4 voll) – Entwurf Delia. Englisch wie die App; die deutsche Fassung steht nur auf der Methodenseite.
 
-## 3. Breite und Tiefe – sind sie vertauscht?
+## 3. Breite und Tiefe – zwei Balken, je eigene Regel
 
-Ja, in der ersten Idee waren sie vertauscht. Im T-Modell ist der **senkrechte Strich die Tiefe** (wie gut kann man
-etwas) und der **waagerechte die Breite** (wie weit reicht es). Übertragen auf ein Team und ein Thema – so wie in
-der Vorlage (Folie 2):
+Im T-Modell ist der **senkrechte Strich die Tiefe** (wie gut kann man etwas) und der **waagerechte die Breite**
+(wie weit reicht es). Übertragen auf ein Team und ein Thema (Andreas, 2026-12-11, dritte Fassung): jeder Balken hat
+seine **eigene Regel und eigene Texte**. n = Spieler mit Karte 0–4 (☕/? zählen nicht).
 
-- **Tiefe** = wie gut das Team es kann = die **höchste Stufe**, die jemand gelegt hat (0–4). Das ist die
-  Selbsteinschätzung des Einzelnen – jede Karte ist ein Stück Tiefe.
-- **Breite** = wie viele im Team es tragen = **Anteil der Personen ab Stufe 3** („on my own“), 0–100 %.
-  Wie in der Vorlage von der Mitte nach außen gezeichnet (0 % in der Mitte, 100 % an beiden Enden).
+**Stamm = Tiefe** = die **höchste Stufe**, die jemand gelegt hat; der Stamm füllt sich bis dorthin.
+
+| Tiefe | Text |
+|---|---|
+| 0 | Unknown to us |
+| 1 | We know what it is |
+| 2 | We can pitch in with help |
+| 3 | We can do it |
+| 4 | We can teach it |
+
+**Querbalken = Breite** = **Anzahl der Personen ab Stufe 3** („on my own“), symmetrisch von der Mitte nach außen
+gezeichnet, Länge = Anzahl / n. Dazu hell schraffiert als „Reserve“ die Personen auf Stufe 2 („with help“).
+
+| Breite | Text |
+|---|---|
+| 0 Personen | Nobody on their own |
+| 1 Person | Depends on one person |
+| ≥ 2, aber weniger als „Most“ | A few can do it |
+| ab „Most“ (Vorschlag: Hälfte) | Most of us can do it |
+| alle | Everyone can do it |
 
 Die einzelne Karte ist also Tiefe; Breite entsteht erst aus der Verteilung im Team.
 
-## 4. Team-Stufe (abgeleitet, als Ergebnis des Items)
+## 4. Gesamturteil (als Ergebnis des Items)
 
-Aus den Karten (ohne ☕/?, nur Spieler) eine Stufe 0–4, angelehnt an Andreas' Liste und die Vorlage:
+Eine Zeile unter dem T fasst beide Balken zusammen, in dieser Reihenfolge geprüft:
 
-| Team-Stufe | Bedeutung | Regel (n = Personen mit 0–4) |
+| Bedingung | Urteil | Ampel |
 |---|---|---|
-| 0 | Nobody knows what this is | alle 0 |
-| 1 | Only with outside help | höchste Stufe 1 oder 2 (niemand kann es selbst) |
-| 2 | Depends on one person | genau eine Person ab 3 |
-| 3 | Well covered, nobody to teach | mindestens zwei ab 3, niemand 4 |
-| 4 | Well set up | mindestens eine 4 **und** mindestens die Hälfte ab 3 |
+| Tiefe 0 | Nobody knows what this is | rot |
+| Tiefe ≤ 2 | Only with outside help | orange |
+| Breite = 1 Person | Depends on one person | gelb |
+| Tiefe 3, Breite ≥ 2 | Well covered, nobody to teach | hellgrün |
+| Tiefe 4, Breite ≥ „Well set up“ (Vorschlag: Hälfte) | Well set up | grün |
+| Tiefe 4, Breite ≥ 2, aber darunter | Well covered | hellgrün |
 
-Lücke: mindestens zwei ab 3 und eine 4, aber weniger als die Hälfte ab 3 → Stufe 3 (zu dünn besetzt für „well set
-up“). Die Grenzen (zwei Personen, Hälfte) sind ein Vorschlag – im Mockup einstellbar zum Ausprobieren.
-
-Die Team-Stufe wird beim „Next item“ als Ergebnis des Items gespeichert (wie heute der Wert bei Poker). Sie ist
-die Zahl, über die man später Themen vergleicht.
+Die Grenzen „Most of us“ und „Well set up“ sind im Mockup einstellbar (Regler, 20–100 %). Das Urteil (0–4) wird beim
+„Next item“ als Ergebnis des Items gespeichert (wie heute der Wert bei Poker) – darüber vergleicht man später Themen.
 
 ## 5. Darstellung nach dem Aufdecken
 
 Ersetzt für dieses Set das Balkenhistogramm („spread“) **in der Ergebnis-Spalte** – wie jedes Ergebnis dort, sonst bleibt
-das Board gleich (Karten am Tisch zeigen wie immer, wer was gelegt hat). Andreas, 2026-12-11: nur diese Variante (A);
-ein großes T über dem Tisch (B) bricht mit der Konvention des Boards. Mockup: `mockups/tshape/`.
+das Board gleich. Andreas, 2026-12-11: nur diese Variante (A). Mockup: `mockups/tshape/`.
 
-- **Kopf über dem T** (Breite): „↔ Breadth“, rechts klein „2 of 5 on their own“; darunter groß die erreichte
-  **Team-Stufe** mit Zahl und Text, z. B. „2 · Depends on one person“, in ihrer Farbe (rot 0 … grün 4). Einen eigenen
-  Kasten „Team level“ gibt es nicht mehr – die Team-Stufe ist die Beschriftung des Querbalkens.
-- **Ein T**:
-  - **Querbalken = Breite**, gezeichnet als **Team-Stufe 0–4**: Marken 0 in der Mitte, 1–4 gespiegelt nach außen
-    (statt der %-Skala der Vorlage); gefüllt von der Mitte bis zur erreichten Stufe (Stufe 0: nur ein Punkt in der
-    Mitte). Jede Marke hat ihren Text als Tooltip; die erreichte Marke ist hervorgehoben.
-  - **Stamm = Tiefe**: vier Segmente 1–4 von oben nach unten, gefüllt bis zur höchsten Stufe, links die Stufentexte,
-    rechts Punkte und Zahl, wie viele genau diese Stufe gelegt haben; „0 new to me“ als Zeile unter dem Stamm.
-- Darunter **„Depth: up to 4 – can teach“** und eine kleine **Legende der fünf Team-Stufen** (die erreichte fett und
-  farbig, die anderen gedämpft; Tooltip mit der Regel).
+- **Farbe = wie problematisch, nur im Ergebnis:** Stamm und Querbalken bekommen je ihre eigene Ampelfarbe (rot → grün
+  nach ihrer Stufe), das Urteil ebenso. Die Karten am Tisch und im Deck bleiben neutral (grau → violett), damit „new to
+  me“ einer Person nicht „rot“ ist.
+- **Kopf** (zwei Zeilen, je mit Farbpunkt): „↔ Breadth: **Depends on one person** (1 of 5 on their own)“ und
+  „↕ Depth: **We can teach it**“. Keine Legende mehr.
+- **Ein echtes T:** Querbalken und Stamm etwa gleich dick und nahtlos verbunden, der Stamm mittig direkt darunter, der
+  Querbalken deutlich breiter. Der leere Teil ist die Kontur des T, die Füllung liegt darin. Keine Marken 4·3·2·1·0·1·2·3·4.
+- **Beschriftung außerhalb des T:** über dem Querbalken „1 of 5 on their own · +2 with help“; am Stamm links die
+  Stufentexte, rechts Punkte und Zahl je Stufe; „0 new to me“ als Zeile unter dem Stamm.
+- **Urteil** unter dem T: „Overall **Depends on one person**“ in seiner Ampelfarbe.
 - Anonym-Modus: funktioniert ohne Änderung (das T zeigt keine Namen).
 - Handy: die Ergebnis-Spalte unter dem Tisch wie heute, das T in voller Breite (Beschriftung bleibt am Stamm).
 
 ## 6. Später (nicht im ersten Schnitt)
 
-- Übersicht aller Themen: Reihe kleiner Ts (Team-T-Profil), sortiert nach Team-Stufe → Schritt 4 der Vorlage
+- Übersicht aller Themen: Reihe kleiner Ts (Team-T-Profil), sortiert nach Urteil → Schritt 4 der Vorlage
   („Top-Themen“).
 - Export/Screenshot des Profils.
-- MCP/REST: Team-Stufe in `items`.
+- MCP/REST: Urteil in `items`.
 
 ## 7. Umsetzung (grob, nach Freigabe)
 
 - **Katalog** (Ben/Delia): Gruppe `tshape` in `card_catalog.json`, 5 Karten mit Symbolen (Delia, `src/cards.svg`
   über `tools/cards/gen_symbols.py`), `howto` auf die Methodenseite.
 - **Ergebnis** (Fred): im Result-Bereich für Decks mit `result_view: "tshape"` (Katalog-Feld) das T statt des
-  Histogramms; Berechnung der Team-Stufe im Frontend aus den aufgedeckten Karten, beim „Next item“ als Ergebnis
+  Histogramms; Berechnung von Breite, Tiefe und Urteil im Frontend aus den aufgedeckten Karten, beim „Next item“ als Ergebnis
   gespeichert (Server prüft wie heute nur die Kartenart; Ben prüft, ob dafür ein eigener Ergebnis-Wert nötig ist).
 - **Setup** (Ben): `TEAM_SETUPS['tshape']` (Deck `tshape`, Notiz, ggf. Beispiel-Item), `preset=TShape`.
 - **Tests** (Tessa), **Texte** (Rita), **Versionshinweis** als echtes Release.
 
 ## 8. Offene Fragen an Andreas
 
-1. Breite ab Stufe 3 („on my own“) oder schon ab 2 („with help“)?
-2. Team-Stufen und Regeln in Tabelle 4 so ok? Texte?
+1. Breite ab Stufe 3 („on my own“), Stufe 2 nur als schraffierte Reserve – so ok?
+2. Texte und Grenzen in Abschnitt 3/4 so ok (Most of us / Well set up ab der Hälfte)?
 3. Beispiel-Item im Setup oder leer starten?
-4. Soll die Team-Stufe als Ergebnis gespeichert werden, oder reicht das Bild?
+4. Soll das Urteil als Ergebnis gespeichert werden, oder reicht das Bild?
