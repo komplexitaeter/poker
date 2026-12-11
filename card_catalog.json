@@ -101,6 +101,7 @@
     {
       "id": "emotions",
       "name": "Emotions",
+      "howto": {"url": "https://www.komplexitaeter.de/methode/team-assessment/", "label": "Example: Team Assessment", "lang": "de"},
       "style": "badge",
       "range": false,
       "cards": [
