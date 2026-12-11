@@ -217,7 +217,10 @@ function syncRailBars(revealed) {
     const bars = document.getElementById('rail_bars');
     const source = document.getElementById('spread_bars');
     if (bars === null || source === null) return;
-    const cols = revealed ? Array.from(source.children).map(col => ({
+    // B-176: a T-shape deck shows the T in mini instead (#rail_tshape, tshape.js)
+    const spread = document.getElementById('spread');
+    const tshape = spread !== null && spread.classList.contains('ts-on');
+    const cols = revealed && !tshape ? Array.from(source.children).map(col => ({
         n: parseInt(col.querySelector('.spread-count')?.textContent || '0', 10) || 0,
         top: col.classList.contains('top') || col.classList.contains('est'), // B-52 S1: or the result of the active item
     })) : [];

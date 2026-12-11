@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import { test, expect, Page, Browser } from '@playwright/test';
 import { newPlayer, joinAsPlayer, addPlayersViaApi, asUser, getSid, pickCard, setTeamDeck } from './helpers';
 
@@ -104,4 +105,94 @@ test('T-shape in anonymous mode: counts only, no names (B-176)', async ({ browse
   const text = await alice.locator('#tshape').innerText();
   for (const name of ['Alice', 'Ben', 'Cleo', 'Dan', 'Eve']) expect(text).not.toContain(name);
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '1');
+});
+
+test('T-shape in the collapsed column: the T in mini with the verdict, no mini spread; other decks keep it (B-176)', async ({ browser }) => {
+  const { alice, t, ids } = await setup(browser, 'TShape Rail');
+  const mini = alice.locator('#rail_tshape');
+  await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], 'tshape3');
+  // collapsed after the reveal (the column keeps its state per phase)
+  await alice.locator('#side_collapse').click();
+  await expect(alice.locator('.container')).toHaveClass(/side-collapsed/);
+  await alice.mouse.move(400, 400); // off the rail: no overlay by hover
+  await expect(mini).toBeVisible();
+  await expect(mini).toHaveAttribute('title', 'Overall: Well set up');
+  await expect(mini.locator('svg.ts-mini')).toHaveAttribute('aria-label', 'Overall: Well set up');
+  await expect(mini.locator('[data-ts="stem"]')).toHaveAttribute('data-depth', '4');
+  await expect(mini.locator('[data-ts="bar"]')).toHaveCount(1);
+  await expect(mini.locator('[data-ts="verdict"]')).toHaveClass(/ts-v4/);
+  await expect(alice.locator('#rail_bars i')).toHaveCount(0); // no mini spread
+  await expect(alice.locator('.rail-shown')).toBeHidden();    // and no check
+
+  await newRound(alice, t);
+  await round(alice, t, ids, ['tshape0', 'tshape2', 'tshape1', 'break01'], 'tshape0');
+  await expect(mini).toHaveAttribute('title', 'Overall: Only with help from outside the team');
+  await expect(mini.locator('[data-ts="bar"]')).toHaveCount(0);
+  await newRound(alice, t);
+  await expect(mini).toBeHidden();
+
+  // another deck: the mini spread again
+  await setTeamDeck(alice, alice.url(), 'fib-classic');
+  await round(alice, t, ids, ['five001', 'eight01', 'five001', 'three01'], 'five001');
+  await expect(alice.locator('.container')).toHaveClass(/side-collapsed/);
+  await expect(alice.locator('#rail_bars i').first()).toBeVisible();
+  await expect(mini).toBeHidden();
+});
+
+test('T-shape done items: the T in mini, the verdict and the T unfolded; the export with the levels (B-176)', async ({ browser }) => {
+  const { alice, t, ids } = await setup(browser, 'TShape Done');
+  const tq = encodeURIComponent(t);
+  const add = (heading: string) => alice.request.post(`/api/topic_item_add.php?t=${tq}`, { form: { heading } });
+  const close = async () => {
+    await alice.locator('#nextitem_btn').click();
+    await expect(alice.locator('#leave_item')).toBeVisible();
+    await alice.locator('#leave_item .leave-opt[data-mode="close"]').click();
+    await expect(alice.locator('#leave_item')).toBeHidden();
+  };
+
+  // 1) the item first, then the round: it counts
+  expect((await add('Kubernetes')).ok()).toBeTruthy();
+  await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'tshape3'], 'tshape1');
+  await expect(alice.locator('#spread_stale')).toBeHidden();
+  await close();
+
+  // 2) S1d: the cards were down before the item came - the hint says so beside the T, the round does not count
+  await newRound(alice, t);
+  expect((await alice.request.post(`/api/setc.php?t=${tq}&cardkey=tshape3`, asUser(ids[0]))).ok()).toBeTruthy();
+  expect((await add('Late item')).ok()).toBeTruthy();
+  await round(alice, t, ids.slice(1), ['tshape3', 'tshape3', 'tshape3'], 'tshape3');
+  await expect(alice.locator('#tshape')).toBeVisible();
+  await expect(alice.locator('#spread_stale')).toBeVisible();
+  await expect(alice.locator('#spread_stale')).toContainText('This round started before this item');
+  await close();
+
+  await alice.locator('#topic_btn').click();
+  await expect(alice.locator('#topic_box')).toBeVisible();
+  await alice.locator('#topic_tab_done').click();
+  const rows = alice.locator('#ti_done > li');
+  await expect(rows).toHaveCount(2);
+  const late = rows.filter({ hasText: 'Late item' });
+  await expect(late).toContainText('no round');
+  await expect(late.locator('.ts-done-sum')).toHaveCount(0);
+
+  const row = rows.filter({ hasText: 'Kubernetes' });
+  await expect(row.locator('.ti-rounds')).toHaveText('1 round');
+  await expect(row.locator('[data-ts="done-verdict"]')).toHaveText('Well set up');
+  await expect(row.locator('.ts-done-sum svg.ts-mini')).toHaveCount(1);
+  const button = row.locator('button.ti-hist');
+  await expect(button).toHaveAttribute('title', 'Show the T');
+  await button.click();
+  const view = alice.locator('#topic_box #ti_done li', { hasText: 'Kubernetes' }).locator('.ts-done');
+  await expect(view).toBeVisible();
+  await expect(view.locator('[data-ts="breadth"] b')).toHaveText('Most of us can do it');
+  await expect(view.locator('[data-ts="depth"] b')).toHaveText('We can teach it');
+  await expect(view.locator('[data-ts="verdict"] b')).toHaveText('Well set up');
+  await expect(view.locator('text[data-ts="breadth"]')).toHaveText('3 of 5 can do it alone · 1 more with help');
+  await expect(view.locator('.spread-col')).toHaveCount(0);
+
+  // the export: the verdict with breadth and depth as the result, the votes by level
+  const [download] = await Promise.all([alice.waitForEvent('download'), alice.locator('#ti_export_csv').click()]);
+  const csv = fs.readFileSync(await download.path() as string, 'utf8');
+  expect(csv).toContain('Kubernetes,,Well set up (Breadth: Most of us can do it; Depth: We can teach it),'
+    + '"heard of it ×1, with help ×1, on my own ×2, can teach ×1",1,');
 });

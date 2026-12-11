@@ -4138,9 +4138,24 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
 /* B-176 (Fred): no level played (only coffee or ? cards): one muted line instead of the T */
 .ts-empty { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 /* B-176 (Fred): #tshape sits in #spread; for a T-shape deck (#spread.ts-on) it takes the place of the chart and the
- * notes below it (estimate, stale, "no single value") */
+ * notes below it (estimate, "no single value"); the stale hint stays: the round does not count for the item (S1d) */
 .ts[hidden] { display: none; }
-#spread.ts-on > :not(.spread-head, #tshape) { display: none; }
+#spread.ts-on > :not(.spread-head, #tshape, #spread_stale) { display: none; }
+/* B-176 (Fred, Andreas): the T in mini in the collapsed sidebar (#rail_tshape in .rail-result, tshape.js) in place
+ * of the mini spread and the check; the same tone classes as the big T (ts-b, ts-d, ts-v) */
+.rail-tshape { display: flex; justify-content: center; margin-bottom: 2px; }
+.rail-tshape[hidden] { display: none; }
+.ts-svg.ts-mini { width: 32px; max-width: none; margin: 0; }
+.ts-svg.ts-mini .ts-line { stroke-width: 1; }
+.rail-tshape:not([hidden]) ~ .rail-shown { display: none; }
+/* B-176 (Fred, Andreas): a done T-shape item in the topic menu (topics.js topicDoneRow(), tshape.js): folded the T in
+ * mini and the verdict (.ts-done-sum in .ti-hist); unfolded the T of the result column, a little smaller (.ts-done) */
+.ti-hist:has(> .ts-done-sum) { flex-wrap: wrap; row-gap: 2px; max-width: 100%; }
+.ti-hist > .ts-done-sum { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text);
+    white-space: normal; }
+.ts-done-sum .ts-svg.ts-mini { flex: none; width: 14px; }
+.ts-done { padding: 6px 0 4px 16px; }
+.ts-done .ts-svg { max-width: 220px; margin: 0; }
 
 /* one column per deck card: the count, the bar (a stack of blocks, one per vote), the value;
  * the pointer below them */
