@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R17 (2026-12-11) – Magic-Estimation-Artikel** (#389): `?setup=magic` (#386), Link „How Magic Estimation works“ im
+  Tab „Game“ (nur deutschsprachige Browser) und leise Release Notes (#388), Messung des roten Punkts (#387, B-164);
+  Release Notes 2026.16 leise.
 - **R15 (2026-12-03/04) – Magic Estimation (beta), Animals, Methoden-Artikel** (#379, poker-msg #20; Release Notes 2026.15):
   B-169 (Magic Estimation, Live-Bewegung, Statistik `MAGIC_ROUND`), B-144 (Animals als Standard-Set, `?setup=animals`,
   kein Beispielset mehr für neue Teams; Live-SQL: 952 Beispielsets umgestellt, 938 ungenutzte gelöscht, 15 behalten),
@@ -377,6 +380,9 @@ Status: Idee (Andreas, 2026-12-11), **ersetzt B-146** (Abo). Richtung, nicht wö
 nach dem Tageskontingent (B-139) kostet ein Wurf 1 Token aus dem ersten Wallet mit Guthaben; ohne Guthaben Hinweis
 zum Aufladen (bei `0×` Münz-Symbol). Benutzer-Ebene, teamunabhängig; eigene Endpunkte, Abbuchung serverseitig, Live-Stand
 über eigenen poker-msg-Nachrichtentyp je Wallet. Konzept: `docs/supporter-tokens-concept.md`. Offen: siehe dort.
+Anlass (Feedback, Dezember 2026): „I would like to have more throw actions, not limited.“, „I need to be able to throw
+more than one fish.“, „Bring back fish spam 🐟“, „There are more fish in the sea. Why only one fish.“, „Let me throw
+unlimited fishes at the dude that isn't voting.“ Öffentliche Liste: Eintrag „Get more reactions“ (Andreas).
 
 ### B-146 Supporter-Abo: mehr Reaktionen pro Tag
 Status: ersetzt durch B-172 (Andreas, 2026-12-11). Vorher: Idee (Andreas, 2026-11-24). Statt Token/Codes (Prototyp zu kompliziert) eine bezahlte Mitgliedschaft mit einem
