@@ -31,20 +31,20 @@ const TSHAPE_TEXT = {
     },
     verdict: {
         unknown: 'Nobody knows what this is',
-        help: 'Only with outside help',
+        help: 'Only with help from outside the team',
         one: 'Depends on one person',
-        noTeacher: 'Well covered, nobody to teach',
+        noTeacher: 'Well covered, but nobody can teach it',
         setUp: 'Well set up',
         covered: 'Well covered',
     },
     breadthLabel: '↔ Breadth: ',
     depthLabel: '↕ Depth: ',
-    overall: 'Overall',
-    onOwn: (wide, n) => wide + ' of ' + n + ' on their own',
-    withHelp: help => '+' + help + ' with help',
-    noLevels: 'No level played – only coffee or ? cards.',
+    overall: 'Overall:',
+    onOwn: (wide, n) => wide + ' of ' + n + ' can do it alone',
+    withHelp: help => help + ' more with help',
+    noLevels: 'No skill card played – only coffee or ? cards.',
     aria: (breadth, wide, n, depth, verdict) => 'T-shape. Breadth: ' + breadth + ', ' + wide + ' of ' + n
-        + ' on their own. Depth: ' + depth + '. Overall: ' + verdict + '.',
+        + ' can do it alone. Depth: ' + depth + '. Overall: ' + verdict + '.',
 };
 
 /* the class names of the markup in one place (style.css "T-shape result", Delia; structure in its comment) */

@@ -178,7 +178,7 @@ test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), resul
     ['tshape3', '3', 3, 'on my own'], ['tshape4', '4', 4, 'can teach']]);
   expect(group.cards.map(c => c.description)).toEqual(['Never heard of it.',
     "I roughly know what it is, but I can't do anything on my own.", 'If someone helps me, I can pitch in.',
-    'I can do it on my own.', 'I can guide or train others in it.']);
+    'I can do it without help.', 'I can guide or train others in it.']);
   for (const card of group.cards) expect(card.legacy_index, card.card_key).toBeUndefined();
   // Delia: a T whose stem fills up with the level; one hue in five clear steps (ts0-ts4), the traffic light is the result's
   expect(group.cards.map(c => [c.symbol, c.color])).toEqual([['s-tshape-0', 'ts0'], ['s-tshape-1', 'ts1'],

@@ -284,7 +284,7 @@ test('tool link and addteam.php: HealthCheck brings the traffic lights, 10 items
 /* B-176: preset=TShape (tool link) / setup=tshape: the catalog set T-Shape, its note, no items; "Next item" keeps only
  * the distribution (range false = perspectives: no single value, like Emotions) */
 test('tool link and addteam.php: TShape brings the T-Shape set and its note, no items; Next item stores no single value', async ({ request }) => {
-  const NOTE = 'Add your topics as items. For each topic, pick the card that fits how well you know it yourself.';
+  const NOTE = 'Add your topics as items. For each topic, pick the card that fits how well you can do it yourself.';
   const board = async (t: string) => {
     const uid = (await (await request.post('/api/uid.php')).json()).id as string;
     await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));

@@ -736,7 +736,7 @@ const TEAM_SETUPS = array(
        team's T of breadth and depth) without items - the topics differ per team - and a note in English like the app */
     'tshape' => array(
         'variant' => 'tshape',
-        'note' => 'Add your topics as items. For each topic, pick the card that fits how well you know it yourself.',
+        'note' => 'Add your topics as items. For each topic, pick the card that fits how well you can do it yourself.',
     ),
 );
 

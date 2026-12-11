@@ -57,9 +57,9 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(breadth(alice)).toHaveText('Nobody on their own');
   // "x of n on their own" once, above the T (not again in the head)
   await expect(alice.locator('#tshape .ts-sub')).toHaveCount(0);
-  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('0 of 4 on their own · +1 with help');
+  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('0 of 4 can do it alone · 1 more with help');
   await expect(depth(alice)).toHaveText('We can pitch in with help');
-  await expect(verdict(alice)).toHaveText('Only with outside help');
+  await expect(verdict(alice)).toHaveText('Only with help from outside the team');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '2');
   await expect(levelCount(alice, 2)).toHaveAttribute('data-level-count', '1');
   await expect(alice.locator('#tshape [data-ts="stem"]')).toHaveAttribute('data-depth', '2');
@@ -74,13 +74,13 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(verdict(alice)).toHaveText('Depends on one person');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '1');
   await expect(alice.locator('#tshape text[data-ts="breadth"]'))
-    .toHaveText('1 of 5 on their own · +1 with help');
+    .toHaveText('1 of 5 can do it alone · 1 more with help');
 
   // 3) depth 4, three of four on their own (from half; ? does not count): well set up, most of us
   await newRound(alice, t);
   await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], 'tshape3');
   await expect(breadth(alice)).toHaveText('Most of us can do it');
-  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('3 of 4 on their own · +1 with help');
+  await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('3 of 4 can do it alone · 1 more with help');
   await expect(depth(alice)).toHaveText('We can teach it');
   await expect(verdict(alice)).toHaveText('Well set up');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '0');
