@@ -153,7 +153,7 @@ function tshapeDots(svg, x, y, count, zero) {
     return g;
 }
 
-/* the T (mockup tShape()): one outline, crossbar wide, the stem right below it in the middle, the fills inside.
+/* the T (mockup tShape()): one outline (all outer corners rounded), crossbar wide, the stem right below it in the middle, the fills inside.
  * Presentation attributes only as a fallback; style.css sets the colours by class. */
 let gTshapeClip = 0;
 function tshapeSvg(m, b, v, levels) {
@@ -163,8 +163,8 @@ function tshapeSvg(m, b, v, levels) {
     const svg = tsSvg('svg', { class: C.svg, viewBox: '0 0 ' + W + ' ' + (SB + 6), role: 'img',
         'aria-label': TSHAPE_TEXT.aria(b.text, m.wide, m.n, TSHAPE_TEXT.depth[m.depth], v.text) });
     const id = 'ts_clip' + (++gTshapeClip);
-    const outline = 'M' + (X0 + 8) + ' ' + BY + 'H' + (X1 - 8) + 'a8 8 0 0 1 8 8V' + SY + 'H' + (SX + SW) + 'V' + (SB - 8)
-        + 'a8 8 0 0 1-8 8H' + (SX + 8) + 'a8 8 0 0 1-8-8V' + SY + 'H' + X0 + 'V' + (BY + 8) + 'a8 8 0 0 1 8-8z';
+    const outline = 'M' + (X0 + 8) + ' ' + BY + 'H' + (X1 - 8) + 'a8 8 0 0 1 8 8V' + (SY - 8) + 'a8 8 0 0 1-8 8H' + (SX + SW) + 'V' + (SB - 8)
+        + 'a8 8 0 0 1-8 8H' + (SX + 8) + 'a8 8 0 0 1-8-8V' + SY + 'H' + (X0 + 8) + 'a8 8 0 0 1-8-8V' + (BY + 8) + 'a8 8 0 0 1 8-8z';
     const defs = tsSvg('defs', {}, svg);
     tsSvg('path', { d: outline }, tsSvg('clipPath', { id }, defs));
     const pattern = tsSvg('pattern', { id: id + 'h', width: 6, height: 6, patternUnits: 'userSpaceOnUse',
