@@ -763,6 +763,41 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-173 Team Assessment als Setup: Aussagen als Items, anonym ab Start
+Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode).
+Die Tool-Seite „Team Assessment“ auf komplexitaeter.de startet heute ein normales Board mit Emoticons; die Aussagen
+muss das Team von Hand als Items anlegen und „Hide names“ selbst einschalten. Neue Methodenseite
+`/methode/team-assessment/` (Entwurf) beschreibt den Ablauf: zwölf Aussagen, jede Person bewertet verdeckt mit einem
+Emoticon, nach dem Aufdecken nur die Verteilung ohne Namen, am Ende gemeinsame Reflexion.
+
+Wunsch:
+1. **Setup `assessment`** (TEAM_SETUPS, wie `animals`/`magic`): Deck Emoticons, `anonymous_mode = 1`, und die zwölf
+   Aussagen als Items in fester Reihenfolge (Heading = Thema, Description = Aussage, Keys z. B. `TA-01` … `TA-12`).
+   Die App kennt die Aussagen selbst (keine Item-Liste in der URL: zu lang, beliebiger Inhalt von außen). Sprache der
+   Aussagen: Deutsch, weil die Tool-Seite deutsch ist; englische Fassung offen.
+2. **Preset und Setup getrennt:** Auf der Tool-Seite wählt man das Kartenset (Emoticons, Stars, Traffic, Custom).
+   Das Setup soll das gewählte Set behalten, also eigener Parameter `setup=assessment` neben `preset=…`, statt
+   `preset=assessment`.
+3. **Parameter `anonymous=1|0`** für alle Tool-Einstiege, überschreibt den Standard des Setups. Die Tool-Seite bekommt
+   dafür eine Checkbox „Anonym abstimmen“ (beim Team Assessment vorausgewählt).
+
+Die zwölf Aussagen (Thema – Aussage):
+- Vertrauen – Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.
+- Verbindlichkeit – Auf Zusagen im Team kann ich mich verlassen. Klappt etwas nicht, sagen wir es früh.
+- Ehrlichkeit – Auch schlechte Nachrichten teilen wir offen und zeitnah.
+- Feedback – Wir geben uns regelmäßig Feedback, auch wenn es unangenehm ist.
+- Konflikte – Konflikte sprechen wir an und klären sie, statt sie liegen zu lassen.
+- Freude an der Zusammenarbeit – Ich arbeite gern mit diesem Team zusammen.
+- Rollen – Ich weiß, was ich zum Team beitrage, und wir verteilen Aufgaben nach unseren Stärken.
+- Unterstützung – Wenn jemand nicht weiterkommt, bekommt er schnell Hilfe.
+- Gemeinsames Ziel – Wir wissen, wofür wir als Team da sind und wem unsere Arbeit nützt.
+- Selbstbestimmung – Wir entscheiden selbst, wie wir arbeiten, und gestalten statt zu warten.
+- Kundenfokus – Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.
+- Experimentieren – Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.
+
+WordPress-Seite danach: `functions.php` reicht ein Feld `tool_setup` der Tool-Seite als `&setup=` weiter (wie heute
+`tool_game` → `&game=`), dazu die Checkbox → `&anonymous=`. Offen: Squad Health Check als zweites Setup?
+
 ### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
 Status: teilweise live R15 (2026-12-04): Katalog-Feld `howto` (Link je Set, mit Sprache), Artikel für Fibonacci, Consent,
 Delegation Poker, Animals (deutsch, nur für deutschsprachige Browser); Release Notes können Links tragen. Offen: Gesamtschau
