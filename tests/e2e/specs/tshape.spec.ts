@@ -195,6 +195,7 @@ test('T-shape done items: the T in mini, the verdict and the T unfolded; the exp
   const csv = fs.readFileSync(await download.path() as string, 'utf8');
   expect(csv).toContain('Kubernetes,,Well set up (Breadth: Most of us can do it; Depth: We can teach it),'
     + '"heard of it ×1, with help ×1, on my own ×2, can teach ×1",1,');
+});
 
 /* B-176 API: a closed T-shape item carries tshape (tshape_summary(), api/lib_tshape.php) - the same breadth, depth and
  * verdict as the board (tshape.js) for five distributions; votes_text names the levels */
