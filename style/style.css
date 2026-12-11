@@ -5972,15 +5972,15 @@ table tr:first-child { border-bottom: 1px solid var(--primary-border-color); }
 .ti-desc > :last-child { margin-bottom: 0; }
 
 .ti-desc.clamp {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    max-height: 12em;
+    max-height: 8lh; /* B-174: up to eight lines with their breaks and paragraphs; longer ones fade out ("more") */
     overflow: hidden;
 }
 
-/* inside the clamped text the blocks run on, so the two lines are really two lines of text */
-.ti-desc.clamp :is(p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre) { display: inline; margin: 0; padding: 0; font-size: inherit; }
-.ti-desc.clamp :is(p, li, h1, h2, h3, h4, h5, h6)::after { content: " "; }
+.ti-desc.clamp.cut {
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
 
 .ti-desc-more[hidden],
 .ti-mat-text[hidden] { display: none; }
@@ -6423,7 +6423,7 @@ button.ti-hist:focus-visible { outline: 2px solid var(--accent); outline-offset:
 /* --- B-52 S1c: the note on the board, the tabs of the topics menu, "leave this item", the rail --- */
 
 /* the team's note on the board above the cards (#board_note in main#table): the quoted block of the former topic
- * (topic colour bar), cut to three lines (phones: two) with a fade; "more" unfolds it (then it scrolls inside from
+ * (topic colour bar), cut to eight lines (phones: four, B-174) with a fade; "more" unfolds it (then it scrolls inside from
  * 40% of the height); the pen opens the topics menu on "Note". No note: hidden, no room. script.js takes its height
  * off the room of the cards (boardNoteHeight). */
 .board-note {
@@ -6443,7 +6443,7 @@ button.ti-hist:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .board-note:not([hidden]) + #cbox { margin-top: var(--space-2); }
 
 .board-note-text {
-    --note-lines: 3;
+    --note-lines: 8; /* B-174 */
     flex: 1 1 auto;
     min-width: 0;
     max-height: calc(var(--note-lines) * 1.5em + 4px);
@@ -6486,7 +6486,7 @@ button.ti-hist:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 @media (max-width: 799.98px) {
     .board-note { margin-top: var(--space-2); padding: 0 6px 0 10px; }
-    .board-note-text { --note-lines: 2; }
+    .board-note-text { --note-lines: 4; } /* B-174 */
 }
 
 /* the topics menu: tabs Note · Open · Done with counters; the lists without the S1b line above them */

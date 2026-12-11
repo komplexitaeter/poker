@@ -48,7 +48,19 @@ let gTopicLoadSeq = 0;
 let gTopicLoadError = false;  // the last load failed (the menu offers "Try again")
 let gTopicTab = 'note';      // the tab of the topics menu: 'note' | 'open' | 'done'
 let gTopicNextTab = null;     // the tab the menu opens on next (an opener asked for it), else the start rule
-let gTopicNoteMore = false;   // the board note: unfolded ("more")
+/* B-174: the board note and the item description show up to eight lines (longer ones are cut, "more" unfolds
+ * them); the choice ("more"/"less") stays for the next items and notes and is kept per board in sessionStorage
+ * (survives a reload, this person only) */
+function topicFoldKey(name) {
+    return name + ':' + (new URLSearchParams(location.search).get('t') || '');
+}
+function topicFoldLoad(name) {
+    try { return sessionStorage.getItem(topicFoldKey(name)) === '1'; } catch (e) { return false; }
+}
+function topicFoldStore(name, open) {
+    try { sessionStorage.setItem(topicFoldKey(name), open ? '1' : '0'); } catch (e) { /* not kept */ }
+}
+let gTopicNoteMore = topicFoldLoad('TOPIC_NOTE_OPEN');   // the board note: unfolded ("more")
 let gTopicNoteKey = null;     // what the board note shows now
 let gLeave = null;            // { id, opener } while the "leave this item" overlay is open
 let gTopicEditor = null;      // { id: number | 'new' } while the item form is open in the menu
@@ -57,7 +69,7 @@ let gTopicDistOpen = new Set(); // ids of done items whose spread is unfolded
 let gTopicDrag = null;         // the open item being dragged by its grip (startTopicDrag)
 let gTopicMenuKey = '';       // what the menu list shows now
 let gTopicViewKey = '';       // what the column shows now
-let gTopicDescMore = false;   // the column: the whole description ("more")
+let gTopicDescMore = topicFoldLoad('TOPIC_DESC_OPEN');  // the column: the whole description ("more")
 let gTopicMatOpen = false;    // results panel: the maturity text unfolded (a click on the triangle)
 let gTopicRevealed = false;
 let gTopicViewId = null;      // id of the item the column shows (null: none)
@@ -148,9 +160,9 @@ function updateTopicView(json) {
     updateBoardNote(json.topic);
     const itemId = item === null ? null : item.id;
     if (itemId !== gTopicViewId) {
-        // another item (left here or by someone else): its description and maturity text start folded
+        // another item (left here or by someone else): its maturity text starts folded; the description keeps
+        // the reader's choice (B-174)
         gTopicViewId = itemId;
-        gTopicDescMore = false;
         gTopicMatOpen = false;
     }
 
@@ -195,7 +207,6 @@ function updateBoardNote(note) {
     if (box === null || text === null) return;
     const value = typeof note === 'string' ? note : '';
     if (gTopicNoteKey === value) return;
-    if (gTopicNoteKey !== null && gTopicNoteKey !== value) gTopicNoteMore = false; // a new note starts cut
     gTopicNoteKey = value;
     box.hidden = value.trim() === '';
     text.innerHTML = box.hidden ? '' : topicMarkdown(value);
@@ -219,6 +230,7 @@ function syncBoardNoteMore() {
 
 function toggleBoardNote() {
     gTopicNoteMore = !gTopicNoteMore;
+    topicFoldStore('TOPIC_NOTE_OPEN', gTopicNoteMore);
     syncBoardNoteMore();
 }
 
@@ -288,12 +300,14 @@ function topicItemView(item, openCount, nextHeading) {
     return parts;
 }
 
-/* "more" only when the description is cut (two lines) or unfolded */
+/* "more" only when the description is cut (longer than eight lines) or unfolded */
 function updateTopicMoreButton() {
     const desc = document.getElementById('ti_desc_view');
     const more = document.getElementById('ti_desc_more');
     if (desc === null || more === null) return;
-    more.hidden = !gTopicDescMore && desc.scrollHeight <= desc.clientHeight + 1;
+    const cut = !gTopicDescMore && desc.scrollHeight > desc.clientHeight + 1;
+    desc.classList.toggle('cut', cut);
+    more.hidden = !gTopicDescMore && !cut;
 }
 
 function onTopicViewClick(event) {
@@ -301,6 +315,7 @@ function onTopicViewClick(event) {
     if (target === null) return;
     if (target.closest('#ti_desc_more')) {
         gTopicDescMore = !gTopicDescMore;
+        topicFoldStore('TOPIC_DESC_OPEN', gTopicDescMore);
         refreshTopicView();
     } else if (target.closest('#ti_mat_btn')) {
         gTopicMatOpen = !gTopicMatOpen;

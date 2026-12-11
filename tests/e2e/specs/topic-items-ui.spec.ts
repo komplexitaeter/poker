@@ -1025,24 +1025,70 @@ test('the open overlay follows a new estimate; after leaving the focus is not lo
   expect(await focusPlaced()).toBe(true);
 });
 
-test('the description folds again when another item is shown (review)', async ({ browser }) => {
+test('B-174: descriptions and the note show up to eight lines, "more" stays for the next items and a reload', async ({ browser }) => {
   const { alice, t, ids } = await setup(browser, 'Topic UI Fold');
-  const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of a long description.`).join('\n\n');
-  for (const heading of ['Alpha', 'Beta']) {
+  const long = Array.from({ length: 20 }, (_, i) => `Line ${i + 1} of a long description.`).join('\n');
+  for (const [heading, description] of [['Short', '🟢 **Green:** all good\n🔴 **Red:** stuck'], ['Alpha', long], ['Beta', long]]) {
     expect((await alice.request.post(`/api/topic_item_add.php?t=${encodeURIComponent(t)}`,
-      { form: { heading, description: long } })).ok()).toBeTruthy();
+      { form: { heading, description } })).ok()).toBeTruthy();
   }
-  await expect(alice.locator('#topic .ti-heading')).toHaveText('Alpha');
-  await alice.locator('#ti_desc_more').click();
-  await expect(alice.locator('#ti_desc_more')).toHaveText('less');
+  const desc = alice.locator('#ti_desc_view');
+  const more = alice.locator('#ti_desc_more');
+  const fits = () => desc.evaluate(el => el.scrollHeight <= el.clientHeight + 1);
 
-  // someone else leaves the item: the next one starts folded
-  await reveal(alice, t, ids, ['three01', 'five001', 'five001']);
-  const dao = await (await alice.request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(ids[0]))).json();
-  expect((await alice.request.post(`/api/topic_item_next.php?t=${encodeURIComponent(t)}&item=${dao.topic_items.active.id}&mode=close_empty`)).ok()).toBeTruthy();
+  // a short description with a line break: all of it, on its own lines, no "more"
+  await expect(alice.locator('#topic .ti-heading')).toHaveText('Short');
+  await expect(desc.locator('strong')).toHaveText(['Green:', 'Red:']);
+  await expect(desc.locator('br')).toHaveCount(1);
+  expect(await fits()).toBe(true);
+  await expect(more).toBeHidden();
+
+  const next = async (heading: string) => {
+    await reveal(alice, t, ids, ['three01', 'five001', 'five001']);
+    const dao = await (await alice.request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(ids[0]))).json();
+    expect((await alice.request.post(`/api/topic_item_next.php?t=${encodeURIComponent(t)}&item=${dao.topic_items.active.id}&mode=close_empty`)).ok()).toBeTruthy();
+    await expect(alice.locator('#topic .ti-heading')).toHaveText(heading);
+  };
+
+  // a long one (20 lines): cut, "more" unfolds it
+  await next('Alpha');
+  await expect(more).toBeVisible();
+  await expect(more).toHaveText('more');
+  expect(await fits()).toBe(false);
+  await more.click();
+  await expect(more).toHaveText('less');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  expect(await fits()).toBe(true);
+
+  // the next long item stays unfolded, also after a reload
+  await next('Beta');
+  await expect(more).toHaveText('less');
+  expect(await fits()).toBe(true);
+  await alice.reload();
   await expect(alice.locator('#topic .ti-heading')).toHaveText('Beta');
-  await expect(alice.locator('#ti_desc_view')).toHaveClass(/clamp/);
-  await expect(alice.locator('#ti_desc_more')).toHaveText('more');
+  await expect(more).toHaveText('less');
+  expect(await fits()).toBe(true);
+
+  // the note the same way, with its own choice
+  const noteText = alice.locator('#board_note_text');
+  const noteMore = alice.locator('#board_note_more');
+  expect((await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`,
+    { form: { topic: 'Timebox: 5 minutes\nper item' } })).ok()).toBeTruthy();
+  await expect(noteText.locator('br')).toHaveCount(1);
+  await expect(noteMore).toBeHidden();
+  expect((await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`,
+    { form: { topic: long } })).ok()).toBeTruthy();
+  await expect(noteText).toContainText('Line 20');
+  await expect(noteMore).toHaveText('more');
+  await noteMore.click();
+  await expect(noteMore).toHaveText('less');
+  expect((await alice.request.post(`/api/update_topic.php?t=${encodeURIComponent(t)}`,
+    { form: { topic: long + '\nLine 21' } })).ok()).toBeTruthy();
+  await expect(noteText).toContainText('Line 21');
+  await expect(noteMore).toHaveText('less');
+  await alice.reload();
+  await expect(noteMore).toHaveText('less');
+  await expect(more).toHaveText('less');
 });
 
 test('the item limit: its own message, "+ Add item" off when all items count up to limits.total (review)', async ({ browser }) => {
