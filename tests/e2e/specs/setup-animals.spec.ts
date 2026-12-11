@@ -263,12 +263,17 @@ test('tool link and addteam.php: HealthCheck brings the traffic lights, 10 items
   };
   const h = await tool({ preset: 'HealthCheck' });
   expect([h.deck, h.anonymous]).toEqual(['traffic', 0]);
-  expect(h.note).toBe('Wie steht es bei uns um dieses Thema? Grün: läuft gut. Gelb: einiges hakt. '
-    + 'Rot: braucht dringend Aufmerksamkeit.');
+  // B-174 texts: 4-byte emojis (utf8mb4) come back unchanged from pok_teams_tbl.topic and the items' descriptions
+  expect(h.note).toBe('Wie steht es bei uns um dieses Thema? 🟢 läuft gut · 🟡 einiges hakt · '
+    + '🔴 braucht dringend Aufmerksamkeit');
   expect(h.items.map(i => i.key)).toEqual(Array.from({ length: 10 }, (_, i) => `SHC-${String(i + 1).padStart(2, '0')}`));
   expect(h.items[0]).toMatchObject({ heading: 'Einfach releasen' });
   expect(h.items[9]).toMatchObject({ heading: 'Mitgestalten' });
-  expect(h.items[9].description).toMatch(/^Grün: .+ Rot: .+$/);
+  expect(h.items[0].description).toBe('🟢 **Grün:** Neue Versionen bringen wir einfach, sicher und ohne großen '
+    + 'Aufwand zu unseren Nutzern.\n🔴 **Rot:** Ein Release ist riskant, mühsam und dauert lange.');
+  expect(h.items[9].description).toBe('🟢 **Grün:** Wir entscheiden mit, was wir bauen und wie wir es bauen.\n'
+    + '🔴 **Rot:** Wir sind Spielfiguren und setzen nur um, was andere entscheiden.');
+  for (const item of h.items) expect(item.description).toMatch(/^🟢 \*\*Grün:\*\* [^\n]+\n🔴 \*\*Rot:\*\* [^\n]+$/u);
 
   const anon = await tool({ preset: 'healthcheck', anonymous: '1' });
   expect([anon.deck, anon.anonymous, anon.items.length]).toEqual(['traffic', 1, 10]);
