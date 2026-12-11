@@ -221,3 +221,25 @@ test('tool link and addteam.php: Assessment brings the emotions deck and 12 item
   const p = await add('anonymous=0');
   expect([p.deck, p.anonymous, p.items.length]).toEqual(['fib-classic', 0, 0]);
 });
+
+/* B-173: the assessment brings its note (dao.php "topic") unless the link has its own text=; other presets none */
+test('tool link and addteam.php: Assessment sets its default note, text= wins, other presets get none', async ({ request }) => {
+  const NOTE = 'Lies die Aussage in Ruhe. Wie geht es dir damit, wenn du an dein Team denkst? '
+    + 'Wähle die Karte, die dein Gefühl am besten beschreibt.';
+  const note = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));
+    return (await (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json()).topic;
+  };
+  const tool = async (params: Record<string, string>) => {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'x', team: 'Retro', ...params })}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    return note(new URL(res.headers()['location']).searchParams.get('t') as string);
+  };
+  expect(await tool({ preset: 'Assessment' })).toBe(NOTE);
+  expect(await tool({ preset: 'Assessment', text: 'Eigene Notiz' })).toBe('Eigene Notiz');
+  expect(await tool({ preset: 'T-shirt' })).toBe('');
+  const add = async (q: string) => note((await (await request.post(`/api/addteam.php?t=Z&${q}`)).json()).id as string);
+  expect(await add('setup=assessment')).toBe(NOTE);
+  expect(await add('setup=animals')).toBe('');
+});
