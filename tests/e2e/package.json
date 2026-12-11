@@ -3,7 +3,8 @@
   "private": true,
   "description": "End-to-end tests for the poker app, see CLAUDE.md",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "clips": "NODE_PATH=$PWD/node_modules playwright test -c ../../tools/clips/playwright.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"
