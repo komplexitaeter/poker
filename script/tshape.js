@@ -12,9 +12,9 @@
  * Plain text only (textContent); no names, so the anonymous mode needs nothing of its own.
  */
 
-/* the shares: "Most of us can do it" (breadth) and "Well set up" (verdict, depth 4) from this share of the players */
-const TSHAPE_MOST_SHARE = 0.5;
-const TSHAPE_SETUP_SHARE = 0.5;
+/* breadth "Enough of us can do it" from this many people on their own: the count, not the share - not everyone has to
+ * be able to do it, the knowledge just must not hang on one person (Andreas 2026-12-11) */
+const TSHAPE_ENOUGH = 2;
 /* the reserve ("with help", level 2) counts only from this depth: someone has to guide them (Andreas 2026-12-11) */
 const TSHAPE_RESERVE_MIN_DEPTH = 4;
 
@@ -28,9 +28,7 @@ const TSHAPE_TEXT = {
     breadth: {
         none: 'Nobody on their own',
         one: 'Depends on one person',
-        few: 'A few can do it',
-        most: 'Most of us can do it',
-        all: 'Everyone can do it',
+        enough: 'Enough of us can do it',
     },
     verdict: {
         unknown: 'Nobody knows what this is',
@@ -38,7 +36,6 @@ const TSHAPE_TEXT = {
         one: 'Depends on one person',
         noTeacher: 'Well covered, but nobody can teach it',
         setUp: 'Well set up',
-        covered: 'Well covered',
     },
     breadthLabel: '↔ Breadth: ',
     depthLabel: '↕ Depth: ',
@@ -98,20 +95,17 @@ function tshapeReserve(m) {
 /* breadth: text and tone 0 (red) … 4 (green) */
 function tshapeBreadth(m) {
     if (m.wide === 0) return { tone: 0, text: TSHAPE_TEXT.breadth.none };
-    if (m.wide === 1) return { tone: 1, text: TSHAPE_TEXT.breadth.one };
-    if (m.wide === m.n) return { tone: 4, text: TSHAPE_TEXT.breadth.all };
-    if (m.wide >= TSHAPE_MOST_SHARE * m.n) return { tone: 3, text: TSHAPE_TEXT.breadth.most };
-    return { tone: 2, text: TSHAPE_TEXT.breadth.few };
+    if (m.wide < TSHAPE_ENOUGH) return { tone: 1, text: TSHAPE_TEXT.breadth.one };
+    return { tone: 4, text: TSHAPE_TEXT.breadth.enough };
 }
 
 /* the verdict (the first rule that fits): text and tone 0 (red) … 4 (green) */
 function tshapeVerdict(m) {
     if (m.depth === 0) return { tone: 0, text: TSHAPE_TEXT.verdict.unknown };
     if (m.depth <= 2) return { tone: 1, text: TSHAPE_TEXT.verdict.help };
-    if (m.wide === 1) return { tone: 2, text: TSHAPE_TEXT.verdict.one };
+    if (m.wide < TSHAPE_ENOUGH) return { tone: 2, text: TSHAPE_TEXT.verdict.one };
     if (m.depth === 3) return { tone: 3, text: TSHAPE_TEXT.verdict.noTeacher };
-    if (m.wide >= TSHAPE_SETUP_SHARE * m.n) return { tone: 4, text: TSHAPE_TEXT.verdict.setUp };
-    return { tone: 3, text: TSHAPE_TEXT.verdict.covered };
+    return { tone: 4, text: TSHAPE_TEXT.verdict.setUp }; // depth 4, at least TSHAPE_ENOUGH on their own
 }
 
 /* ---------- the markup ---------- */
@@ -345,7 +339,7 @@ function tshapeLevelText(key) {
     return level < 0 ? null : TSHAPE_TEXT.levels[level];
 }
 
-/* the result cell of the export: "Well set up (Breadth: Most of us can do it; Depth: We can teach it)" */
+/* the result cell of the export: "Well set up (Breadth: Enough of us can do it; Depth: We can teach it)" */
 function tshapeExportResult(ts) {
     return TSHAPE_TEXT.exportResult(ts.v.text, ts.b.text, TSHAPE_TEXT.depth[ts.m.depth]);
 }

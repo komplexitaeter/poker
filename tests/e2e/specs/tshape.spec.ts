@@ -93,10 +93,11 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(alice.locator('#tshape [data-ts="reserve"]')).toHaveCount(0);
   await expect(levelCount(alice, 2)).toHaveAttribute('data-level-count', '1');
 
-  // 3) depth 4, three of four on their own (from half; ? does not count): well set up, most of us
+  // 3) depth 4, three of four on their own (? does not count): well set up, enough of us (2 or more, Andreas 2026-12-11)
   await newRound(alice, t);
   await round(alice, t, ids, ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], 'tshape3');
-  await expect(breadth(alice)).toHaveText('Most of us can do it');
+  await expect(breadth(alice)).toHaveText('Enough of us can do it');
+  await expect(alice.locator('#tshape [data-ts="breadth"] .ts-pt')).toHaveClass(/ts-b4/); // green from 2
   await expect(alice.locator('#tshape text[data-ts="breadth"]')).toHaveText('3 of 4 can do it alone · █ 1 more with help');
   await expect(depth(alice)).toHaveText('We can teach it');
   await expect(verdict(alice)).toHaveText('Well set up');
@@ -200,7 +201,7 @@ test('T-shape done items: the T in mini, the verdict and the T unfolded; the exp
   await button.click();
   const view = alice.locator('#topic_box #ti_done li', { hasText: 'Kubernetes' }).locator('.ts-done');
   await expect(view).toBeVisible();
-  await expect(view.locator('[data-ts="breadth"] b')).toHaveText('Most of us can do it');
+  await expect(view.locator('[data-ts="breadth"] b')).toHaveText('Enough of us can do it');
   await expect(view.locator('[data-ts="depth"] b')).toHaveText('We can teach it');
   await expect(view.locator('[data-ts="verdict"] b')).toHaveText('Well set up');
   await expect(view.locator('text[data-ts="breadth"]')).toHaveText('3 of 5 can do it alone · █ 1 more with help');
@@ -209,7 +210,7 @@ test('T-shape done items: the T in mini, the verdict and the T unfolded; the exp
   // the export: the verdict with breadth and depth as the result, the votes by level
   const [download] = await Promise.all([alice.waitForEvent('download'), alice.locator('#ti_export_csv').click()]);
   const csv = fs.readFileSync(await download.path() as string, 'utf8');
-  expect(csv).toContain('Kubernetes,,Well set up (Breadth: Most of us can do it; Depth: We can teach it),'
+  expect(csv).toContain('Kubernetes,,Well set up (Breadth: Enough of us can do it; Depth: We can teach it),'
     + '"heard of it ×1, with help ×1, on my own ×2, can teach ×1",1,');
 });
 
@@ -229,11 +230,12 @@ test('T-shape API: closed items carry breadth, depth and verdict like the board 
         depth: { level: 4, text: 'We can teach it' }, new_to_me: 1 },
       votes: 'new to me ×1, heard of it ×2, with help ×1, can teach ×1' },
     { others: ['tshape4', 'tshape3', 'tshape2', 'qstmrk1'], own: 'tshape3', verdict: 'Well set up',
-      tshape: { breadth: { count: 3, of: 4, text: 'Most of us can do it' }, depth: { level: 4 } }, votes: '' },
+      tshape: { breadth: { count: 3, of: 4, text: 'Enough of us can do it' }, depth: { level: 4 } }, votes: '' },
     { others: ['tshape3', 'tshape3', 'tshape1', 'tshape2'], own: 'tshape0', verdict: 'Well covered, but nobody can teach it',
-      tshape: { breadth: { count: 2, of: 5, text: 'A few can do it' }, depth: { level: 3, text: 'We can do it' } }, votes: '' },
-    { others: ['tshape4', 'tshape3', 'tshape1', 'tshape1'], own: 'tshape0', verdict: 'Well covered',
-      tshape: { breadth: { count: 2, of: 5 }, depth: { level: 4 } }, votes: '' },
+      tshape: { breadth: { count: 2, of: 5, text: 'Enough of us can do it' }, depth: { level: 3, text: 'We can do it' } }, votes: '' },
+    // the count, not the share: 2 of 5 on their own are enough (Andreas 2026-12-11)
+    { others: ['tshape4', 'tshape3', 'tshape1', 'tshape1'], own: 'tshape0', verdict: 'Well set up',
+      tshape: { breadth: { count: 2, of: 5, text: 'Enough of us can do it' }, depth: { level: 4 } }, votes: '' },
   ];
   for (const [i, c] of cases.entries()) {
     const key = `TS-${i + 1}`;
