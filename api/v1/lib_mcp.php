@@ -870,7 +870,12 @@ function mcp_items_text(array $s): string
             . ($item['status'] === 'done' ? ' (done)' : ($item['active'] ? ' (active)' : ' (#' . $item['position'] . ')'));
         if ($result !== null) {
             $out .= ' · result ' . ($result['value'] === null ? 'none' : $q($result['value']) . ($result['chosen'] ? ' chosen' : ''))
-                . ($result['votes_text'] !== '' ? ' · votes ' . $result['votes_text'] : '') . ' · rounds ' . $result['rounds'];
+                . ($result['votes_text'] !== '' ? ' · votes ' . $result['votes_text'] : '') . ' · rounds ' . $result['rounds']
+                // B-176: the T of a T-shape item in words
+                . (isset($result['tshape']) ? ' · T-shape: ' . $result['tshape']['verdict'] . ' (breadth: '
+                    . $result['tshape']['breadth']['text'] . ', ' . $result['tshape']['breadth']['count'] . ' of '
+                    . $result['tshape']['breadth']['of'] . ' alone, ' . $result['tshape']['with_help'] . ' with help; depth: '
+                    . $result['tshape']['depth']['text'] . ')' : '');
         }
         return $out;
     };
