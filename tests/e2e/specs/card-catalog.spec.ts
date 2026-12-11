@@ -172,7 +172,7 @@ test('Traffic lights (B-174): the squad health check as an example of the set, a
 
 test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), result_view tshape, variant tshape', () => {
   const group = catalog.groups.find(g => g.id === 'tshape') as Group & { range?: boolean; result_view?: string };
-  expect(group).toMatchObject({ name: 'T-Shape', range: false, result_view: 'tshape' });
+  expect(group).toMatchObject({ name: 'T-Shape', style: 'plain', range: false, result_view: 'tshape' });
   expect(group.cards.map(c => [c.card_key, c.value, c.numeric_value, c.heading])).toEqual([
     ['tshape0', '0', 0, 'new to me'], ['tshape1', '1', 1, 'heard of it'], ['tshape2', '2', 2, 'with help'],
     ['tshape3', '3', 3, 'on my own'], ['tshape4', '4', 4, 'can teach']]);
@@ -180,9 +180,9 @@ test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), resul
     "I roughly know what it is, but I can't do anything on my own.", 'If someone helps me, I can pitch in.',
     'I can do it on my own.', 'I can guide or train others in it.']);
   for (const card of group.cards) expect(card.legacy_index, card.card_key).toBeUndefined();
-  // Delia: a T whose stem fills up with the level; neutral colours (grey … violet), the traffic light is the result's
-  expect(group.cards.map(c => [c.symbol, c.color])).toEqual([['s-tshape-0', 'grey'], ['s-tshape-1', 'cyan'],
-    ['s-tshape-2', 'blue'], ['s-tshape-3', 'indigo'], ['s-tshape-4', 'violet']]);
+  // Delia: a T whose stem fills up with the level; one hue in five clear steps (ts0-ts4), the traffic light is the result's
+  expect(group.cards.map(c => [c.symbol, c.color])).toEqual([['s-tshape-0', 'ts0'], ['s-tshape-1', 'ts1'],
+    ['s-tshape-2', 'ts2'], ['s-tshape-3', 'ts3'], ['s-tshape-4', 'ts4']]);
   expect((group as Group & { howto?: unknown }).howto).toEqual(
     { url: 'https://www.komplexitaeter.de/methode/team-skills-check/', label: 'Example: Team Skills Check', lang: 'de' });
   expect(group.variants).toEqual([{ id: 'tshape', cards: group.cards.map(c => c.card_key), preset_mapping: 'TShape' }]);

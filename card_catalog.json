@@ -196,16 +196,16 @@
     {
       "id": "tshape",
       "name": "T-Shape",
-      "style": "banner",
+      "style": "plain",
       "range": false,
       "result_view": "tshape",
       "howto": {"url": "https://www.komplexitaeter.de/methode/team-skills-check/", "label": "Example: Team Skills Check", "lang": "de"},
       "cards": [
-        {"card_key": "tshape0", "value": "0", "symbol": "s-tshape-0", "color": "grey", "numeric_value": 0, "sort_order": 4600, "heading": "new to me", "description": "Never heard of it."},
-        {"card_key": "tshape1", "value": "1", "symbol": "s-tshape-1", "color": "cyan", "numeric_value": 1, "sort_order": 4700, "heading": "heard of it", "description": "I roughly know what it is, but I can't do anything on my own."},
-        {"card_key": "tshape2", "value": "2", "symbol": "s-tshape-2", "color": "blue", "numeric_value": 2, "sort_order": 4800, "heading": "with help", "description": "If someone helps me, I can pitch in."},
-        {"card_key": "tshape3", "value": "3", "symbol": "s-tshape-3", "color": "indigo", "numeric_value": 3, "sort_order": 4900, "heading": "on my own", "description": "I can do it on my own."},
-        {"card_key": "tshape4", "value": "4", "symbol": "s-tshape-4", "color": "violet", "numeric_value": 4, "sort_order": 5000, "heading": "can teach", "description": "I can guide or train others in it."}
+        {"card_key": "tshape0", "value": "0", "symbol": "s-tshape-0", "color": "ts0", "numeric_value": 0, "sort_order": 4600, "heading": "new to me", "description": "Never heard of it."},
+        {"card_key": "tshape1", "value": "1", "symbol": "s-tshape-1", "color": "ts1", "numeric_value": 1, "sort_order": 4700, "heading": "heard of it", "description": "I roughly know what it is, but I can't do anything on my own."},
+        {"card_key": "tshape2", "value": "2", "symbol": "s-tshape-2", "color": "ts2", "numeric_value": 2, "sort_order": 4800, "heading": "with help", "description": "If someone helps me, I can pitch in."},
+        {"card_key": "tshape3", "value": "3", "symbol": "s-tshape-3", "color": "ts3", "numeric_value": 3, "sort_order": 4900, "heading": "on my own", "description": "I can do it on my own."},
+        {"card_key": "tshape4", "value": "4", "symbol": "s-tshape-4", "color": "ts4", "numeric_value": 4, "sort_order": 5000, "heading": "can teach", "description": "I can guide or train others in it."}
       ],
       "variants": [
         {"id": "tshape", "cards": ["tshape0", "tshape1", "tshape2", "tshape3", "tshape4"], "preset_mapping": "TShape"}
