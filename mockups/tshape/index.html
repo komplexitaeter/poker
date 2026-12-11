@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agile Poker – T-Shape mockup (B-176)</title>
+<link rel="icon" href="../../src/favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../style/cards.css?v=7">
+<link rel="stylesheet" href="tshape.css?v=1">
+<script src="tshape.js?v=1" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+<header class="head">
+    <span class="brand"><img id="brand" src="../../src/brand_dark.svg" alt="Komplexitäter tools"></span>
+    <span class="team">Team Orbit</span>
+    <button class="btn-invite" type="button"><svg class="i"><use href="#i-share"/></svg><span>Invite</span></button>
+    <nav class="nav"><span><svg class="i"><use href="#i-list"/></svg>:topic</span><span><svg class="i"><use href="#i-user"/></svg>:you</span><span class="keep"><svg class="i"><use href="#i-menu"/></svg></span></nav>
+</header>
+
+<div class="board">
+    <main class="table">
+        <div class="item-strip"><span class="key" id="item_key"></span><b id="item_title"></b></div>
+        <section class="bigt" id="bigt" aria-label="Result of the round"></section>
+        <div class="cards" id="cards"></div>
+    </main>
+    <aside class="result" aria-label="Result of the round">
+        <h2 class="sl">result · T-shape</h2>
+        <div id="result_t" style="display:grid;gap:12px"></div>
+        <div class="actions"><button class="btn" type="button">New round</button><button class="btn primary" type="button">Next item →</button></div>
+    </aside>
+</div>
+<footer class="deck" id="deck" aria-label="Your cards"></footer>
+
+<div class="mock" aria-label="Mockup controls">
+    <div class="row"><b>mockup</b> <a href="questions.html">questions</a> · <a href="../">all</a></div>
+    <div class="row">team level: <button data-state="0">0</button><button data-state="1">1</button><button data-state="2">2</button><button data-state="3">3</button><button data-state="4">4</button></div>
+    <div class="row"><button id="m_shuffle" type="button">shuffle cards</button> <label>people <input id="m_people" type="range" min="2" max="9" value="5"><span id="m_people_v"></span></label></div>
+    <div class="row"><label>level 3 from <input id="m_min" type="range" min="1" max="4"><span id="m_min_v"></span></label></div>
+    <div class="row"><label>level 4: share ≥ <input id="m_half" type="range" min="20" max="100" step="5"><span id="m_half_v"></span></label></div>
+    <div class="row">layout: <button data-layout="a">A column</button><button data-layout="b">B big T</button> · <button id="m_mode" type="button">light</button></div>
+</div>
+</body>
+</html>

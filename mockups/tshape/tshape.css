@@ -1,0 +1,136 @@
+/* T-Shape mockup (B-176). Static, throw-away – not loaded by the app.
+   Look: the app's console style (tokens copied from style/style.css, dark = default, light = body.light-theme);
+   card colours from style/cards.css. */
+
+body {
+    --font: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --bg: #0c0e12; --bg-2: #13161c; --bg-3: #1b1f27; --bg-4: #262b35;
+    --line: #2a303b; --line-strong: #586174; --text: #d9dee8; --muted: #8b94a5;
+    --accent: #84cbff; --on-accent: #0c0e12; --topic-color: #fc91f5; --ok: #5af78e; --warn: #ffb547;
+    --track: #1b1f27;
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 14px/1.45 var(--font);
+}
+body.light-theme {
+    --bg: #f7f6f1; --bg-2: #eeede6; --bg-3: #e4e3db; --bg-4: #dad9d0;
+    --line: #d3d2c8; --line-strong: #8e8d85; --text: #1d2027; --muted: #5b606b;
+    --accent: #0a62b3; --on-accent: #fff; --topic-color: #9a0089; --ok: #1b7a37; --warn: #9a5800;
+    --track: #e4e3db;
+}
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sl { color: var(--muted); margin: 0; font-size: 13px; font-weight: normal; }
+.sl::before { content: "// "; color: var(--line-strong); }
+
+/* ---------- header (like board.html) ---------- */
+.head { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.head .brand img { height: 22px; display: block; }
+.head .team { font-weight: bold; white-space: nowrap; }
+.btn-invite { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 4px; background: var(--accent); color: var(--on-accent); padding: 7px 14px; font-weight: bold; }
+.nav { margin-left: auto; display: flex; gap: 20px; align-items: center; font-size: 13px; }
+.nav span { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 799.98px) { .nav span:not(.keep) { display: none; } .btn-invite span { display: none; } }
+
+/* ---------- board: table | result column ---------- */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - 48px - 118px); }
+.table { padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.item-strip { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; border-left: 3px solid var(--topic-color); background: var(--bg-2); border-radius: 0 6px 6px 0; }
+.item-strip .key { color: var(--muted); font-size: 12px; }
+.item-strip b { font-size: 16px; }
+.cards { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-content: flex-start; padding-top: 10px; }
+.seat { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; }
+.seat .nm { font-size: 13px; }
+.seat.me .nm { background: var(--accent); color: var(--on-accent); padding: 0 6px; border-radius: 3px; font-weight: bold; }
+
+/* a card face like .pc: paper, a bar in the value colour, the symbol, the short text */
+.pc { --a: var(--c-grey); width: 120px; height: 168px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--cardc-face);
+      border-top: 7px solid var(--a); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--a); }
+.pc svg { width: 64px; height: 76px; }
+.pc .ttl { color: var(--cardc-ink); font-size: 12px; font-weight: bold; }
+
+/* ---------- the result column (like the spread's place) ---------- */
+.result { border-left: 1px solid var(--line); background: var(--bg-2); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.result h2 { margin: 0; }
+.tbox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tsvg { width: 100%; max-width: 300px; height: auto; overflow: visible; }
+.tsvg .track { fill: var(--track); stroke: var(--line-strong); stroke-width: 1; }
+.tsvg .fill { fill: var(--lvc); }
+.tsvg .seg { fill: var(--track); stroke: var(--line-strong); stroke-width: 1; }
+.tsvg .seg.on { fill: var(--lvc); stroke: var(--bg-2); stroke-width: 2; }
+.tsvg text { fill: var(--muted); font: 11px var(--font); }
+.tsvg .axis text { font-size: 10px; }
+.tsvg .tick { stroke: var(--line-strong); stroke-width: 1; }
+.tsvg .dot { fill: var(--text); }
+.tsvg .cnt { fill: var(--text); font-weight: bold; }
+.tsvg .seglab { fill: var(--muted); }
+.tsvg .seglab.on { fill: var(--text); }
+.tsvg .t-big { font-size: 13px; fill: var(--text); font-weight: bold; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.facts b { color: var(--text); }
+.facts span { color: var(--muted); }
+.level { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--lvc);
+         background: color-mix(in srgb, var(--lvc) 14%, var(--bg-2)); }
+.level .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: bold; background: var(--lvc); color: #1d2027; }
+.level b { display: block; font-size: 15px; }
+.level small { color: var(--muted); font-size: 12px; }
+.tl0 { --lvc: var(--c-red); } .tl1 { --lvc: var(--c-orange); } .tl2 { --lvc: var(--c-amber); } .tl3 { --lvc: var(--c-lime); } .tl4 { --lvc: var(--c-green); }
+.actions { display: flex; gap: 10px; margin-top: auto; }
+.btn { flex: 1; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 999px; padding: 8px 12px; text-align: center; }
+.btn.primary { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+
+/* ---------- variant B: the T big above the table ---------- */
+.vb .board { grid-template-columns: minmax(0, 1fr) 300px; }
+.vb .bigt { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 260px); justify-content: center; align-items: center; gap: 24px;
+            padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+.vb .cards { gap: 10px; padding-top: 0; }
+.vb .seat { width: 84px; }
+.vb .pc { width: 84px; height: 118px; border-top-width: 5px; border-radius: 9px; gap: 4px; }
+.vb .pc svg { width: 44px; height: 52px; }
+.vb .pc .ttl { font-size: 10px; }
+.bigt { display: none; }
+
+/* ---------- deck bar at the bottom ---------- */
+.deck { height: 118px; border-top: 1px solid var(--line); background: var(--bg-2); display: flex; gap: 10px; justify-content: center; align-items: center; padding: 8px; overflow-x: auto; }
+.dkc { --a: var(--c-grey); flex: none; width: 66px; height: 92px; border-radius: 8px; border: 1px solid var(--line-strong); border-top: 5px solid var(--a);
+       background: var(--cardc-face); color: var(--a); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.dkc svg { width: 36px; height: 43px; }
+.dkc .ttl { font-size: 9.5px; color: var(--cardc-ink); text-align: center; line-height: 1.1; }
+.dkc.picked { transform: translateY(-8px); box-shadow: 0 0 0 2px var(--accent); }
+.dkc.ctl { --a: var(--c-grey); font-size: 26px; }
+.deck .sep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 4px; }
+
+/* the value colours of the five cards (after .pc/.dkc, which set a default) */
+body .lv0 { --a: var(--c-grey); } body .lv1 { --a: var(--c-cyan); } body .lv2 { --a: var(--c-blue); } body .lv3 { --a: var(--c-indigo); } body .lv4 { --a: var(--c-violet); }
+
+/* ---------- the mockup's own controls (not part of the design) ---------- */
+.mock { position: fixed; left: 12px; bottom: 128px; z-index: 20; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed var(--warn);
+        border-radius: 8px; background: color-mix(in srgb, var(--bg) 92%, transparent); font-size: 12px; max-width: 300px; }
+.mock .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.mock button { border: 1px solid var(--line-strong); background: var(--bg-2); border-radius: 4px; padding: 2px 7px; font-size: 12px; }
+.mock button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.mock label { color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
+.mock input[type=range] { width: 90px; }
+.mock a { color: var(--accent); }
+.clean .mock { display: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 799.98px) {
+    .board, .vb .board { grid-template-columns: 1fr; }
+    .table { padding: 12px; gap: 12px; }
+    .cards { gap: 8px; }
+    .seat, .vb .seat { width: 62px; }
+    .pc, .vb .pc { width: 62px; height: 88px; border-radius: 8px; border-top-width: 4px; gap: 2px; }
+    .pc svg, .vb .pc svg { width: 32px; height: 38px; }
+    .pc .ttl, .vb .pc .ttl { font-size: 8.5px; text-align: center; line-height: 1.1; }
+    .seat .nm { font-size: 11px; }
+    .result { border-left: 0; border-top: 1px solid var(--line); padding: 12px; }
+    .tsvg { max-width: 260px; }
+    .vb .bigt { grid-template-columns: 1fr; }
+    .vb .result .tbox { display: none; }
+    .deck { height: 96px; justify-content: flex-start; }
+    .dkc { width: 52px; height: 74px; }
+    .dkc svg { width: 28px; height: 33px; }
+    .dkc .ttl { font-size: 8px; }
+    .mock { position: static; margin: 8px; max-width: none; }
+}
