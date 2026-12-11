@@ -764,8 +764,11 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
-Status: refined, in Umsetzung (Andreas, 2026-12-11), Ziel: echtes Release. Kartenset „T-Shape“, Methode
-„Team Skills Check“ (Andreas, 2026-12-11); Methodenseite klärt Andreas mit dem SEO-Spezialisten. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`.
+Status: umgesetzt auf `release` (PR #405), Test auf Staging offen. Kartenset „T-Shape“, Methode „Team Skills Check“
+(Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
+`preset=TShape`. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`. Karten Variante C (Delia), T im Ergebnis
+(Fred, `script/tshape.js`), Texte von Rita gelesen. Gespeichert wird beim „Next item“ nur die Verteilung (`range: false`),
+das Urteil wird nur angezeigt.
 Team sammelt Themenkomplexe als Items; je Thema schätzt sich jede Person selbst ein (0 never heard of it … 4 can
 teach others). Neues Kartenset „T-Shape“ mit eigenen Symbolen; nach dem Aufdecken statt des Histogramms ein T:
 Stamm = Tiefe (höchste Stufe im Team), Querbalken = Breite (Anteil ab Stufe 3), dazu eine abgeleitete Team-Stufe

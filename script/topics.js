@@ -508,7 +508,7 @@ function leaveItemChoices(json, item) {
         }
         choices.push({ mode: 'close_empty', text: 'Close without a value', hint: 'Done – no estimate' });
     } else {
-        choices.push({ mode: 'close', text: 'Close', hint: 'Done – the spread is kept' });
+        choices.push({ mode: 'close', text: 'Close', hint: 'Done – the result is kept' });
     }
     choices.push({ mode: 'later', text: 'Bring it back later', hint: later });
     return choices;

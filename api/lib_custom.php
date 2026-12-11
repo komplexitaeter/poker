@@ -732,6 +732,12 @@ const TEAM_SETUPS = array(
                   'description' => "\u{1F7E2} **Grün:** Wir entscheiden mit, was wir bauen und wie wir es bauen.\n\u{1F534} **Rot:** Wir sind Spielfiguren und setzen nur um, was andere entscheiden."),
         ),
     ),
+    /* B-176 T-shape: the catalog set tshape (each person shows how well they know a topic, 0-4; the board shows the
+       team's T of breadth and depth) without items - the topics differ per team - and a note in English like the app */
+    'tshape' => array(
+        'variant' => 'tshape',
+        'note' => 'Add your topics as items. For each topic, pick the card that fits how well you can do it yourself.',
+    ),
 );
 
 function team_setup_name(?string $name): ?string

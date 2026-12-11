@@ -29,7 +29,7 @@ test('choose a card set: Consent decision and Delegation Poker with headings, fo
   // the list: every set group with a fan of its cards, the current one marked
   await alice.locator('#deck_change').click();
   const rows = alice.locator('#deck_menu .dm-prow-b');
-  await expect(rows).toHaveCount(9); // B-144: with Animals
+  await expect(rows).toHaveCount(10); // B-144: with Animals, B-176: T-Shape
   await expect(rows.filter({ hasText: 'Fibonacci' })).toHaveAttribute('aria-current', 'true');
   // Andreas (compact list): one line per set, its name only, no line below it and no tooltip
   await expect(rows.locator('.dm-t small')).toHaveCount(0);
@@ -367,13 +367,13 @@ test('the list of card sets fits on a desktop screen: the last set visible witho
   await alice.locator('#cset_btn').click();
   await alice.locator('#deck_change').click();
   const rows = alice.locator('#deck_menu .dm-prow-b');
-  await expect(rows).toHaveCount(14);
+  await expect(rows).toHaveCount(15); // B-176: 10 predefined + 5 own
   // every row is a full tap target (--tap) with its fan
   const tap = await alice.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tap')));
   for (const height of await rows.evaluateAll(els => els.map(e => e.getBoundingClientRect().height))) {
     expect(height).toBeGreaterThanOrEqual(tap);
   }
-  await expect(rows.locator('.dm-fan')).toHaveCount(14);
+  await expect(rows.locator('.dm-fan')).toHaveCount(15);
   const last = rows.last();
   await expect(last).toContainText('Set 5');
   const scrolled = await alice.locator('#deck_menu').evaluate(el => {

@@ -2722,7 +2722,7 @@ function loadCardConfig() {
      */
     return Promise.all([
         fetchConfigFile('./cards.json?v=3'),          // bump when cards.json changes (Safari keeps it cached)
-        fetchConfigFile('./card_catalog.json?v=20'),  // bump when card_catalog.json changes
+        fetchConfigFile('./card_catalog.json?v=24'),  // bump when card_catalog.json changes
     ]).then((files) => {
         if (files[0] === null && files[1] === null) {
             console.log('card config missing, trying again');
@@ -2856,6 +2856,9 @@ function updateSide(json, glide = true) {
     if (status.textContent !== text) status.textContent = text;
 
     spread.hidden = !revealed;
+    // B-176: a T-shape deck shows the T (tshape.js, #tshape in #spread) in place of the chart and its notes
+    const tshape = typeof updateTshape === 'function' && updateTshape(json, revealed);
+    if (spread.classList.contains('ts-on') !== tshape) spread.classList.toggle('ts-on', tshape);
     updateTip(json, revealed);
 
     // the columns follow the deck, also before the reveal (they keep the spread's room)
@@ -3141,6 +3144,8 @@ function tipText(json, revealed) {
 
     // B-101: J.U.D.G.E. is a decision, not an estimate: own rules (also in anonymous mode)
     if (isJudgeDeck(json)) return withBreak(judgeTip(configs, json.anonymous_mode === 1));
+    // B-176: the T says it all (tshape.js); nobody is asked to explain a level
+    if (typeof tshapeDeck === 'function' && tshapeDeck(json)) return withBreak([]);
 
     // B-79: in anonymous mode always a general, gentle line – nobody is asked to explain
     if (json.anonymous_mode === 1) return withBreak(['Take the chance and talk about what you see.']);

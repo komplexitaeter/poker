@@ -83,7 +83,10 @@ test('card_sets list, choose (new round while cards are down) and controls; the 
   expect(list.data.current).toMatchObject({ id: 'fib-classic' });
   expect(list.data.cards_down).toBe(false);
   expect(list.data.sets.map((s: any) => s.id)).toEqual(['fib-classic', 'fib-short', 'fib-true', 'numbers', 'tshirt',
-    'traffic', 'emotions', 'mood', 'stars', 'judge', 'delegation', 'animals']);
+    'traffic', 'emotions', 'mood', 'stars', 'judge', 'delegation', 'animals', 'tshape']);
+  // B-176: how the board shows the result (catalog result_view), null for the usual spread
+  expect(list.data.sets.find((s: any) => s.id === 'tshape')).toMatchObject({ name: 'T-Shape', result_view: 'tshape' });
+  expect(list.data.sets.find((s: any) => s.id === 'judge').result_view).toBeNull();
   const judge = list.data.sets.find((s: any) => s.id === 'judge');
   expect(judge.explanation).toContain('Consent');
   expect(judge.cards[6]).toEqual({ key: 'jdg6', value: '6', heading: 'veto' });

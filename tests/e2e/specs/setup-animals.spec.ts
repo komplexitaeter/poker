@@ -280,3 +280,39 @@ test('tool link and addteam.php: HealthCheck brings the traffic lights, 10 items
   const s = await board((await (await request.post('/api/addteam.php?t=Z&setup=healthcheck')).json()).id as string);
   expect([s.deck, s.items.length, s.items[0].key]).toEqual(['traffic', 10, 'SHC-01']);
 });
+
+/* B-176: preset=TShape (tool link) / setup=tshape: the catalog set T-Shape, its note, no items; "Next item" keeps only
+ * the distribution (range false = perspectives: no single value, like Emotions) */
+test('tool link and addteam.php: TShape brings the T-Shape set and its note, no items; Next item stores no single value', async ({ request }) => {
+  const NOTE = 'Add your topics as items. For each topic, pick the card that fits how well you can do it yourself.';
+  const board = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));
+    const d = await (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
+    const headers = { 'X-Poker-User': uid, 'X-Poker-Team': t };
+    const items = (await (await request.get('/api/v1/items', { headers })).json()).items as unknown[];
+    return { t, uid, headers, deck: d.deck.id, aim: d.deck.aim, note: d.topic, items };
+  };
+  const tool = async (params: Record<string, string>) => {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'x', team: 'Skills', ...params })}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    return board(new URL(res.headers()['location']).searchParams.get('t') as string);
+  };
+  const b = await tool({ preset: 'TShape' });
+  expect([b.deck, b.aim, b.note, b.items.length]).toEqual(['tshape', 'perspectives', NOTE, 0]);
+  expect((await tool({ preset: 'tshape', text: 'Own note' })).note).toBe('Own note');
+  const s = await board((await (await request.post('/api/addteam.php?t=Z&setup=tshape')).json()).id as string);
+  expect([s.deck, s.note, s.items.length]).toEqual(['tshape', NOTE, 0]);
+
+  // a topic, a revealed round, "Next item": no result card, the votes stay
+  const add = await request.post(`/api/topic_item_add.php?t=${encodeURIComponent(b.t)}`,
+    asUser(b.uid, { form: { heading: 'Automated tests', ext_id: 'TS-1' } }));
+  expect(add.status(), await add.text()).toBe(200);
+  const item = (await add.json()).item_id as number;
+  expect((await request.post(`/api/setc.php?t=${encodeURIComponent(b.t)}&cardkey=tshape3`, asUser(b.uid))).ok()).toBeTruthy();
+  const next = await request.post(`/api/topic_item_next.php?${new URLSearchParams({ t: b.t, item: String(item) })}`, asUser(b.uid));
+  expect(next.status(), await next.text()).toBe(200);
+  expect((await next.json()).result_card_key).toBeNull();
+  const done = await (await request.get('/api/v1/items/TS-1', { headers: b.headers })).json();
+  expect(done).toMatchObject({ status: 'done', result: { value: null, card_key: null, votes: [{ card_key: 'tshape3', count: 1 }] } });
+});

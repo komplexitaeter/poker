@@ -328,6 +328,63 @@ SYM["s-mask"] = ([P("cloud", "translate(14.7 -15.5) scale(.84)", "var(--sym-bubb
                   T("M50 92c-4-3-8-3-11 0-2 2-5 0-4-3M50 92c4-3 8-3 11 0 2 2 5 0 4-3", 2.6, MASK_INK),  # moustache
                   T("M44 97c3 2 9 2 12 0", 1.8, MASK_INK),                          # smile
                   T("M48.5 99l1.5 6 1.5-6", 1.8, MASK_INK)], "anonymous mask")              # goatee
+# T-Shape (B-176, variant C, Andreas 2026-12-11): a tidy scribble - straight geometry without wobble (the "R" layer), an ink
+# outline with a shifted, faint second outline, the crossbar a light tint, the stem filled down to the level in the full
+# value colour with a darker hatching (like the filled stars). Level 0: a small x in the box where crossbar and stem cross.
+TS_BAR = (10, 8, 90, 32)        # crossbar x0 y0 x1 y1
+TS_STEM = (37, 63, 112)         # stem x0 x1, bottom; 4 segments of 20 from y=32
+TS_W = 3.4                      # outline width
+
+
+def _corner(cx, cy, r, a0):
+    return [(cx + r * math.cos(math.radians(a0 + 30 * i)), cy + r * math.sin(math.radians(a0 + 30 * i))) for i in range(4)]
+
+
+def _ts_outline():
+    x0, y0, x1, y1 = TS_BAR
+    sx0, sx1, sb = TS_STEM
+    r, rb = 5, 4
+    return ([(x0 + r, y0), (x1 - r, y0)] + _corner(x1 - r, y0 + r, r, -90)[1:]
+            + [(x1, y1 - r)] + _corner(x1 - r, y1 - r, r, 0)[1:] + [(sx1, y1), (sx1, sb - rb)]
+            + _corner(sx1 - rb, sb - rb, rb, 0)[1:] + [(sx0 + rb, sb)] + _corner(sx0 + rb, sb - rb, rb, 90)[1:]
+            + [(sx0, y1), (x0 + r, y1)] + _corner(x0 + r, y1 - r, r, 90)[1:] + [(x0, y0 + r)]
+            + _corner(x0 + r, y0 + r, r, 180)[1:])
+
+
+def ts_layers(level):
+    x0, y0, x1, y1 = TS_BAR
+    sx0, sx1, sb = TS_STEM
+    T_ = _ts_outline()
+    d_t = d_of([(T_, True)])
+    out = [el(d_t, f"stroke:{INK}", TS_W * .8, ' transform="translate(2 2.2)" opacity=".35"'),   # second outline
+           el(d_t, f"fill:{FACEC}")]
+    if level:
+        bar = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        out.append(el(d_of([(bar, True)]), f"fill:{TINT}"))
+        fy = y1 + 20 * level
+        stem = [(sx0, y1), (sx1, y1), (sx1, fy), (sx0, fy)]
+        out.append(el(d_of([(stem, True)]), f"fill:{STRONG}"))
+        r = Raster()
+        r.fill([(stem, True, [])])
+        out.append(el(d_of(hatch_polys(r, (sx0 - 1, y1 - 1, sx1 + 1, fy + 1))), f"stroke:{HATCH_STRONG}", HATCH_W,
+                      ' stroke-linecap="butt"'))
+    # segment lines, a little slanted (hand-drawn), then the outline on top
+    seg = "".join(f"M{sx0 + 1} {n(y1 + 20 * k + .6)}L{sx1 - 1} {n(y1 + 20 * k - .6)}" for k in range(1, 4))
+    out.append(f'<path style="stroke:{INK}" stroke-width="{n(TS_W * .6)}" opacity=".7" d="{seg}"/>')
+    out.append(el(d_t, f"stroke:{INK}", TS_W))
+    if level == 0:   # Andreas: the x in the box where crossbar and stem cross
+        cx, cy, k = (sx0 + sx1) / 2, (y0 + y1) / 2, 5.5
+        out.append(f'<path style="stroke:{FAINT}" stroke-width="2.6" d="M{n(cx - k)} {n(cy - k)}L{n(cx + k)} {n(cy + k)}'
+                   f'M{n(cx + k)} {n(cy - k)}L{n(cx - k)} {n(cy + k)}"/>')
+    return out
+
+
+def tshape(level):
+    return [("R", level)]
+
+
+for _k in range(5):
+    SYM[f"s-tshape-{_k}"] = (tshape(_k), f"T-shape level {_k}")
 # Frame of the "inverted" style (J.U.D.G.E.): hatched, coloured rounded square, 100 x 100.
 # The value symbol goes on top at x=10 y=.4 width=80 height=96 (see README).
 SYM["s-frame-inv"] = ([S("square")], "frame")
@@ -723,6 +780,8 @@ def el(d, style, width=None, extra=""):
 
 def layers(item):
     kind = item[0]
+    if kind == "R":       # B-176: raw, straight layers (no wobble), built by ts_layers()
+        return ts_layers(item[1])
     if kind == "L":
         _, ref, t, s, w, calm = item
         subs, sc = shape(ref, t)
@@ -896,6 +955,10 @@ COL = {
     "j4": ("#be5a40", "#cc6a4f"), "j5": ("#ded65f", "#d8d06a"), "j6": ("#b23b41", "#c74a50"),
     "g1": ("#b23b41", "#d65a5f"), "g2": ("#d0702c", "#ef8c45"), "g3": ("#d9a300", "#f0c43a"), "g4": ("#8fbc3b", "#a5d14f"),
     "g5": ("#3f9e6a", "#57c287"), "g6": ("#2f7fb8", "#5aa8e6"), "g7": ("#5b4fc4", "#8f84f0"),
+    # T-Shape (B-176): one hue (indigo) in five clearly stronger steps, no traffic light (that is the result's);
+    # in the dark theme "more" is brighter
+    "ts0": ("#c3c6cf", "#5b6170"), "ts1": ("#a9b8f2", "#4a62c4"), "ts2": ("#6f88ec", "#5f80ff"),
+    "ts3": ("#3f52d6", "#97a6ff"), "ts4": ("#24247f", "#d2d8ff"),
 }
 # Fixed palette for custom cards (B-61/B-98): the only colours a team can pick (whitelist in cards.json).
 PALETTE = {
@@ -1023,6 +1086,8 @@ SYM_COLOUR.update({"s-xxs": "tXXS", "s-xs": "tXS", "s-s": "tS", "s-m": "tM", "s-
                    "s-face-surprised": "esurpr", "s-face-tired": "etired", "s-face-relieved": "erelie"})
 for _k in range(6):
     SYM_COLOUR[f"s-stars-{_k}"] = "star"
+for _k in range(5):
+    SYM_COLOUR[f"s-tshape-{_k}"] = f"ts{_k}"
 
 
 def build_preview():
