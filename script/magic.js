@@ -117,6 +117,9 @@ function updateGameConfig(json) {
     const text = magic ? 'To estimate many items in one go.'
         : 'Everyone plays a card, the cards are revealed together.';
     if (hint !== null && hint.textContent !== text) hint.textContent = text;
+    // the article link explains Magic Estimation: only while that game is chosen (under the Poker text it read as Poker's)
+    const howto = document.getElementById('game_howto');
+    if (howto !== null && howto.hidden !== !magic) howto.hidden = !magic;
     ['cet_order_by', 'cet_dark_side', 'cet_show_card_changes'].forEach(id => {
         const el = document.getElementById(id);
         if (el !== null && el.hidden !== magic) el.hidden = magic;
@@ -1827,6 +1830,7 @@ function magicPlaceHowto() {
     const link = dmHowto(dmHowtoFor(MAGIC_HOWTO));
     if (link === null) return;
     link.id = 'game_howto';
+    link.hidden = !(gLastJson !== null && gLastJson.game_mode === 'magic');
     hint.after(link);
 }
 
