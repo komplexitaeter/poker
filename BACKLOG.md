@@ -763,6 +763,17 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-175 Clips je Tool für die Website (automatisch aufgenommen)
+Status: in Umsetzung (Andreas, 2026-12-11). Gehört zu B-171 (Methoden-/Tool-Seiten auf komplexitaeter.de).
+Je Tool ein kurzer Clip (10–20 s, genau ein Ablauf, ohne Ton, Schleife) für Hero bzw. „So geht's“ der Tool-Seiten:
+MP4 (H.264) + WebM, je unter 2 MB, 16:9, dazu ein Standbild (JPG) als Vorschau; Dateinamen nach Tool-Slug
+(`planning-poker.mp4` …). Tools: Planning Poker (wählen, aufdecken, Ergebnis), Magic Estimation, Tier-Schätzung,
+Team Assessment, Squad Health Check, Delegation Poker, Konsent.
+Entscheidungen (Andreas, 2026-12-11): Oberfläche bleibt englisch wie die App, Inhalte (Teamname, Items, Notiz) deutsch
+und erfunden, keine echten Teamnamen. Aufnahme per Playwright-Skript `tools/clips/` gegen die lokale Testinstanz
+(Adresse wählbar), Umwandlung mit ffmpeg; die Clips kommen nicht ins Repo, sondern als Download (erste Runde im Chat,
+später manueller GitHub-Workflow „clips“ mit ZIP-Artefakt, nach jedem Release neu erzeugbar).
+
 ### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
 Status: umgesetzt, Hotfix (2026-12-11), dazu Link „Example: Squad Health Check“ beim Set Ampel. Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.
 Item-Beschreibung und Notiz (Hotfix, Andreas, 2026-12-11, alle Boards): bis etwa 8 Zeilen ganz sichtbar (Handy-Notiz 4, niedrige Bildschirme 5), Umbrüche bleiben; „more“/„less“ nur bei längeren Texten, die Wahl merkt sich der Browser pro Board (`sessionStorage`).
