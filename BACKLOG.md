@@ -776,9 +776,9 @@ Wunsch:
    Reihenfolge (Heading = Thema, Description = Aussage, Keys z. B. `TA-01` … `TA-12`). Die App kennt die Aussagen
    selbst (keine Item-Liste in der URL: zu lang, beliebiger Inhalt von außen). Sprache der Aussagen: Deutsch, weil die
    Tool-Seite deutsch ist; englische Fassung offen.
-2. **Parameter `anonymous=1|0`** für den Tool-Einstieg: setzt `anonymous_mode` des neuen Teams. Fehlt er, gilt 0
-   (nicht anonym) – für alle Einstiege, auch beim Assessment. Auswählbar ist er auf der Website nur auf der Tool-Seite
-   „Team Assessment“ (Checkbox „Anonym abstimmen“); die anderen Tool-Seiten geben ihn nicht mit (Andreas, 2026-12-11).
+2. **Parameter `anonymous=1|0`** für jeden Tool-Einstieg: Wird er mitgegeben, setzt er `anonymous_mode` des neuen
+   Teams. Fehlt er, bleibt es beim Standard der App wie heute (Andreas, 2026-12-11). Wo die Website ihn anbietet,
+   entscheidet die Website.
 
 Die zwölf Aussagen (Thema – Aussage):
 - Vertrauen – Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.
@@ -794,8 +794,8 @@ Die zwölf Aussagen (Thema – Aussage):
 - Kundenfokus – Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.
 - Experimentieren – Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.
 
-WordPress-Seite danach: Tool-Seite „Team Assessment“ bietet nur noch das Set „Assessment“ an und bekommt die Checkbox;
-`functions.php` reicht sie als `&anonymous=1` weiter. Offen: Squad Health Check als zweites Setup?
+WordPress-Seite danach (nicht in diesem Repo): Tool-Seite „Team Assessment“ bietet nur noch das Set „Assessment“ an
+und bekommt eine Checkbox „Anonym abstimmen“, die als `&anonymous=` mitgeht; die anderen Tool-Seiten bieten sie nicht an. Offen: Squad Health Check als zweites Setup?
 
 ### B-171 Didaktik-/Methoden-Offensive (Blog-Artikel als Landingpages)
 Status: teilweise live R15 (2026-12-04): Katalog-Feld `howto` (Link je Set, mit Sprache), Artikel für Fibonacci, Consent,
