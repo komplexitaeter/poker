@@ -4066,7 +4066,7 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
  * <div class="ts">
  *   <div class="ts-head">
  *     <div class="ts-row"><span class="ts-pt ts-b{0-4}"></span><span class="ts-k">↔ Breadth:</span>
- *       <b>Depends on one person</b><span class="ts-sub">(1 of 5 on their own)</span></div>
+ *       <b>Depends on one person</b></div>          ("1 of 5 on their own" only once: .ts-blab above the T)
  *     <div class="ts-row"><span class="ts-pt ts-d{0-4}"></span><span class="ts-k">↕ Depth:</span><b>We can teach it</b></div>
  *   </div>
  *   <svg class="ts-svg" viewBox="0 0 320 284" role="img" aria-label="…">      geometry as in mockups/tshape/tshape.js
@@ -4104,7 +4104,6 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
 .ts-pt { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--ts-tone); }
 .ts-k { color: var(--muted); }
 .ts-row b { color: var(--text); }
-.ts-sub { font-size: var(--fs-xs); color: var(--muted); }
 
 .ts-svg { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; overflow: visible; }
 .ts-svg text { fill: var(--muted); font: var(--fs-xs) var(--font); }

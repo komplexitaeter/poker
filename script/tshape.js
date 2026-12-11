@@ -49,7 +49,7 @@ const TSHAPE_TEXT = {
 
 /* the class names of the markup in one place (style.css "T-shape result", Delia; structure in its comment) */
 const TSHAPE_CLASS = {
-    head: 'ts-head', row: 'ts-row', point: 'ts-pt', key: 'ts-k', sub: 'ts-sub',
+    head: 'ts-head', row: 'ts-row', point: 'ts-pt', key: 'ts-k',
     svg: 'ts-svg', body: 'ts-body', line: 'ts-line', fill: 'ts-fill', divider: 'ts-sdiv',
     reserve: 'ts-res', reserveBg: 'ts-res-bg', reserveLine: 'ts-res-ln',
     breadthLabel: 'ts-blab', levelLabel: 'ts-seglab', levelOn: 'ts-on', dot: 'ts-dot', count: 'ts-cnt', zero: 'ts-zero',
@@ -126,7 +126,7 @@ function tshapeHead(m, b) {
     const breadth = tsEl('div', C.row);
     breadth.dataset.ts = 'breadth';
     breadth.append(tsEl('span', C.point + ' ' + C.breadthTone(b.tone)), tsEl('span', C.key, TSHAPE_TEXT.breadthLabel),
-        tsEl('b', null, b.text), tsEl('span', C.sub, ' (' + TSHAPE_TEXT.onOwn(m.wide, m.n) + ')'));
+        tsEl('b', null, b.text));   // "x of n on their own" only once: above the T (Andreas)
     const depth = tsEl('div', C.row);
     depth.dataset.ts = 'depth';
     depth.append(tsEl('span', C.point + ' ' + C.depthTone(m.depth)), tsEl('span', C.key, TSHAPE_TEXT.depthLabel),
