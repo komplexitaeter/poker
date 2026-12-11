@@ -184,7 +184,7 @@ test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), resul
   expect(group.cards.map(c => [c.symbol, c.color])).toEqual([['s-tshape-0', 'ts0'], ['s-tshape-1', 'ts1'],
     ['s-tshape-2', 'ts2'], ['s-tshape-3', 'ts3'], ['s-tshape-4', 'ts4']]);
   expect((group as Group & { howto?: unknown }).howto).toEqual(
-    { url: 'https://www.komplexitaeter.de/methode/team-skills-check/', label: 'Example: Team Skills Check', lang: 'de' });
+    { url: 'https://www.komplexitaeter.de/methode/team-skills-check/', label: 'How the Team Skills Check works', lang: 'de' });
   expect(group.variants).toEqual([{ id: 'tshape', cards: group.cards.map(c => c.card_key), preset_mapping: 'TShape' }]);
   // the name stands in one place (the group): the variant has none
   expect((group.variants[0] as { name?: string }).name).toBeUndefined();

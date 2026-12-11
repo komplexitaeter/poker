@@ -200,7 +200,7 @@
       "range": false,
       "result_view": "tshape",
       "card_layout": "tall-symbol",
-      "howto": {"url": "https://www.komplexitaeter.de/methode/team-skills-check/", "label": "Example: Team Skills Check", "lang": "de"},
+      "howto": {"url": "https://www.komplexitaeter.de/methode/team-skills-check/", "label": "How the Team Skills Check works", "lang": "de"},
       "cards": [
         {"card_key": "tshape0", "value": "0", "symbol": "s-tshape-0", "color": "ts0", "numeric_value": 0, "sort_order": 4600, "heading": "new to me", "description": "Never heard of it."},
         {"card_key": "tshape1", "value": "1", "symbol": "s-tshape-1", "color": "ts1", "numeric_value": 1, "sort_order": 4700, "heading": "heard of it", "description": "I know what it is about, but I can't work on it yet."},
