@@ -2,6 +2,7 @@
 require_once __DIR__ . '/lib_custom.php'; // B-98 S4: custom sets
 require_once __DIR__ . '/lib_topics.php'; // B-52 S1: topic items
 require_once __DIR__ . '/lib_magic.php'; // B-169: magic estimation
+require_once __DIR__ . '/lib_tshape.php'; // B-176: T-shape summary of the API
 
 /*
  * B-150: error of a core function (api/lib_core_*.php) or of the v1 router: HTTP status, stable error code (part of

@@ -169,6 +169,7 @@ test('result like the export: proposal while open, final result when done, persp
   await play('green01', 'red0001');
   const lights = (await (await getItem(request, m, 'R-2')).json()).result;
   expect(lights).toMatchObject({ value: null, card_key: null, chosen: false, votes_text: '🟢 ×1, 🔴 ×1' });
+  expect(lights.tshape).toBeUndefined(); // B-176: only for T-Shape cards
 });
 
 test('API key: items of its own team only, the board headers of another team are ignored', async ({ request }) => {
