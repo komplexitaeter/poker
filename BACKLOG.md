@@ -773,6 +773,7 @@ Team sammelt Themenkomplexe als Items; je Thema schätzt sich jede Person selbst
 teach others). Neues Kartenset „T-Shape“ mit eigenen Symbolen; nach dem Aufdecken statt des Histogramms ein T:
 Stamm = Tiefe (höchste Stufe im Team), Querbalken = Breite (Anteil ab Stufe 3), dazu eine abgeleitete Team-Stufe
 (0 nobody knows … 4 well set up). Setup `preset=TShape`. Offen: siehe Konzept, Abschnitt 8.
+API/Export (Ben, Branch `feature/B-176-tshape-api`): `item_result_out()` liefert bei T-Shape-Items `tshape` (breadth {count, of, text}, with_help, depth {level, text}, new_to_me, verdict; `api/lib_tshape.php`, gleiche Regeln/Texte wie `script/tshape.js`), `votes_text` mit Stufentexten („new to me ×2, on my own ×1“), MCP-Text mit dem T in Worten; das Urteil wird aus der Verteilung berechnet, nicht gespeichert.
 
 ### B-175 Clips je Tool für die Website (automatisch aufgenommen)
 Status: in Umsetzung (Andreas, 2026-12-11). Gehört zu B-171 (Methoden-/Tool-Seiten auf komplexitaeter.de).
