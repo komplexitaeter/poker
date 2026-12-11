@@ -1,4 +1,11 @@
 {"releases": [
+  {"number": "2026.16", "date": "2026-12-11", "quiet": true, "items": [
+    {"title": "Learn how Magic Estimation works",
+     "text": "An article explains the method and how to run it with your team.",
+     "where": "Board settings → Game, below Magic Estimation",
+     "lang": "de",
+     "links": [{"label": "Magic Estimation", "url": "https://www.komplexitaeter.de/methode/magic-estimation/"}]}
+  ]},
   {"number": "2026.15", "date": "2026-12-03", "items": [
     {"title": "Magic Estimation (beta)",
      "text": "Estimate many items in one go: everyone moves the items onto the card values at the same time – and you see the others move them live.",

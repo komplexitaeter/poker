@@ -17,6 +17,8 @@ Stand 2026-12-11 (Andreas, aus einer separaten Session; von Kai an unsere Archit
 - Kein Login: Zuordnung über die vorhandene UID (B-152, serverseitig erzeugt).
 - Jeder Kauf erzeugt ein **Wallet** mit Guthaben und einem **Wallet-Code**. Beim Käufer ist es sofort hinterlegt; den
   Code kann er mit seinem Team teilen (Kaffeekasse) oder als Backup aufheben (anderes Gerät, Cache gelöscht).
+- Der Code hat zwei Zwecke (Andreas): **teilen** und **wiederherstellen** (anderer Browser, gelöschter Speicher). Nach dem
+  Kauf deshalb gut sichtbar zeigen, etwa „Save this code to restore your tokens on another device“.
 - Eine Person kann mehrere Wallets hinterlegen (eigenes + geteiltes); sie legt die Reihenfolge fest, in der abgebucht
   wird.
 
