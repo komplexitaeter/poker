@@ -243,3 +243,35 @@ test('tool link and addteam.php: Assessment sets its default note, text= wins, o
   expect(await add('setup=assessment')).toBe(NOTE);
   expect(await add('setup=animals')).toBe('');
 });
+
+/* B-174: preset=HealthCheck (tool link) / setup=healthcheck: traffic lights plus the ten areas of the Squad Health
+ * Check as items, with its note; anonymous=1 works as for any preset */
+test('tool link and addteam.php: HealthCheck brings the traffic lights, 10 items and its note', async ({ request }) => {
+  const board = async (t: string) => {
+    const uid = (await (await request.post('/api/uid.php')).json()).id as string;
+    await request.post(`/api/name.php?${new URLSearchParams({ t, name: 'Gia', type: 'player' })}`, asUser(uid));
+    const d = await (await request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(uid))).json();
+    const res = await request.get('/api/v1/items', { headers: { 'X-Poker-User': uid, 'X-Poker-Team': t } });
+    expect(res.status(), await res.text()).toBe(200);
+    const items = (await res.json()).items as { key: string, heading: string, description: string }[];
+    return { deck: d.deck.id, anonymous: d.anonymous_mode, note: d.topic, items };
+  };
+  const tool = async (params: Record<string, string>) => {
+    const res = await request.get(`/index.php?${new URLSearchParams({ tool: 'x', team: 'Health', ...params })}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    return board(new URL(res.headers()['location']).searchParams.get('t') as string);
+  };
+  const h = await tool({ preset: 'HealthCheck' });
+  expect([h.deck, h.anonymous]).toEqual(['traffic', 0]);
+  expect(h.note).toBe('Wie steht es bei uns um dieses Thema? Grün: läuft gut. Gelb: einiges hakt. '
+    + 'Rot: braucht dringend Aufmerksamkeit.');
+  expect(h.items.map(i => i.key)).toEqual(Array.from({ length: 10 }, (_, i) => `SHC-${String(i + 1).padStart(2, '0')}`));
+  expect(h.items[0]).toMatchObject({ heading: 'Einfach releasen' });
+  expect(h.items[9]).toMatchObject({ heading: 'Mitgestalten' });
+  expect(h.items[9].description).toMatch(/^Grün: .+ Rot: .+$/);
+
+  const anon = await tool({ preset: 'healthcheck', anonymous: '1' });
+  expect([anon.deck, anon.anonymous, anon.items.length]).toEqual(['traffic', 1, 10]);
+  const s = await board((await (await request.post('/api/addteam.php?t=Z&setup=healthcheck')).json()).id as string);
+  expect([s.deck, s.items.length, s.items[0].key]).toEqual(['traffic', 10, 'SHC-01']);
+});
