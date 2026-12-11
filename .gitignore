@@ -7,3 +7,6 @@ poker-stats.htpasswd
 
 # agent worktrees (Ben, Fred – isolierte Arbeitskopien, siehe CLAUDE.md)
 .claude/worktrees/
+
+# B-175: the recorded clips (tools/clips/README.md)
+tools/clips/out/
