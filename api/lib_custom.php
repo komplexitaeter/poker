@@ -658,7 +658,8 @@ function example_set_cards(): array
 /*
  * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
  * group animals) as the team's deck. B-171 magic: the default deck, game mode Magic Estimation from the start. B-173
- * assessment: the emotions deck plus fixed statements as items (add_team()). Used by api/addteam.php (setup=<name>) and the old tool link
+ * assessment: the emotions deck plus fixed statements as items (add_team()). B-174 healthcheck: the traffic lights plus the
+ * ten areas of the Squad Health Check as items. Used by api/addteam.php (setup=<name>) and the old tool link
  * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
  */
 const TEAM_SETUPS = array(
@@ -698,6 +699,36 @@ const TEAM_SETUPS = array(
                   'description' => 'Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.'),
             array('key' => 'TA-12', 'heading' => 'Experimentieren',
                   'description' => 'Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.'),
+        ),
+    ),
+    /* B-174 Squad Health Check (Andreas, 2026-12-11): the catalog variant traffic (= preset "Traffic", green / yellow /
+       red) and the ten areas of the Squad Health Check model (Kniberg/Lindwall, Spotify 2014, CC BY-SA) as open items,
+       in German words of our own (heading = area, description = green and red example). German like the assessment:
+       they only come from the German tool page. */
+    'healthcheck' => array(
+        'variant' => 'traffic',
+        'note' => 'Wie steht es bei uns um dieses Thema? Grün: läuft gut. Gelb: einiges hakt. Rot: braucht dringend Aufmerksamkeit.',
+        'items' => array(
+            array('key' => 'SHC-01', 'heading' => 'Einfach releasen',
+                  'description' => 'Grün: Neue Versionen bringen wir einfach, sicher und ohne großen Aufwand zu unseren Nutzern. Rot: Ein Release ist riskant, mühsam und dauert lange.'),
+            array('key' => 'SHC-02', 'heading' => 'Passender Prozess',
+                  'description' => 'Grün: Unsere Arbeitsweise passt zu uns, und wir ändern sie, wenn sie nicht mehr passt. Rot: Unser Prozess bremst uns, und wir können wenig daran ändern.'),
+            array('key' => 'SHC-03', 'heading' => 'Technische Qualität',
+                  'description' => 'Grün: Unser Code ist sauber, verständlich und gut getestet. Wir sind stolz darauf. Rot: Jede Änderung ist ein Risiko, technische Schulden wachsen uns über den Kopf.'),
+            array('key' => 'SHC-04', 'heading' => 'Wert',
+                  'description' => 'Grün: Was wir liefern, bringt unseren Kunden echten Nutzen. Rot: Wir liefern viel, aber kaum etwas davon zählt.'),
+            array('key' => 'SHC-05', 'heading' => 'Tempo',
+                  'description' => 'Grün: Wir kommen zügig voran und warten selten auf andere. Rot: Wir hängen ständig fest, warten und werden unterbrochen.'),
+            array('key' => 'SHC-06', 'heading' => 'Mission',
+                  'description' => 'Grün: Wir wissen, warum es uns gibt, und das Ziel motiviert uns. Rot: Wir wissen nicht, wofür wir das alles tun.'),
+            array('key' => 'SHC-07', 'heading' => 'Spaß',
+                  'description' => 'Grün: Wir arbeiten gern zusammen und haben Freude dabei. Rot: Die Arbeit ist zäh, und die Stimmung ist schlecht.'),
+            array('key' => 'SHC-08', 'heading' => 'Lernen',
+                  'description' => 'Grün: Wir lernen ständig dazu und haben Zeit dafür. Rot: Für Lernen bleibt keine Zeit.'),
+            array('key' => 'SHC-09', 'heading' => 'Unterstützung',
+                  'description' => 'Grün: Wenn wir Hilfe brauchen, bekommen wir sie schnell. Rot: Wir bleiben stecken, weil uns niemand hilft.'),
+            array('key' => 'SHC-10', 'heading' => 'Mitgestalten',
+                  'description' => 'Grün: Wir entscheiden mit, was wir bauen und wie wir es bauen. Rot: Wir sind Spielfiguren und setzen nur um, was andere entscheiden.'),
         ),
     ),
 );

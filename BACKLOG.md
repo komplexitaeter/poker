@@ -763,6 +763,22 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
+Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.
+Neue Methodenseite `/methode/squad-health-check/` und Tool-Seite „Squad Health Check“ auf komplexitaeter.de (nur
+Teamname). Die Tool-Seite schickt `preset=HealthCheck`.
+
+Wunsch: **Setup `healthcheck`** über `preset=HealthCheck` / `setup=healthcheck` (TEAM_SETUPS): Deck fest Ampel
+(Katalog-Variante `traffic`), dazu die zehn Themen des Squad Health Check Model (Henrik Kniberg und Kristian Lindwall,
+Spotify 2014, CC BY-SA) als Items in fester Reihenfolge, Keys `SHC-01` … `SHC-10`, Heading = Thema, Description =
+„Grün: … Rot: …“ in eigenen deutschen Worten (keine Übersetzung der Originalkarten). Standard-Notiz ohne `text=`:
+„Wie steht es bei uns um dieses Thema? Grün: läuft gut. Gelb: einiges hakt. Rot: braucht dringend Aufmerksamkeit.“
+`anonymous=` wie bei jedem Preset (B-173); die Tool-Seite schickt ihn nicht, also App-Standard.
+
+Die zehn Themen: Einfach releasen, Passender Prozess, Technische Qualität, Wert, Tempo, Mission, Spaß, Lernen,
+Unterstützung, Mitgestalten (im Original „Pawns or players“). Der Trend (besser/schlechter) des Originals gehört ins
+Gespräch, nicht ins Deck.
+
 ### B-173 Team Assessment als Setup: Aussagen als Items, anonym ab Start
 Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode).
 Status: umgesetzt, Hotfix (2026-12-11): `preset=Assessment` / `setup=assessment` (Deck Emotions, Variante `emotions`; Frage: wie fühle ich mich, wenn das die Aussage zu unserem Team ist), Aussagen deutsch im Code (`TEAM_SETUPS` in `api/lib_custom.php`, keine englische Fassung), Ergebnis wie heute als Stimmungsbild der Rundenstatistik; `anonymous=1|0` an `index.php` und `api/addteam.php` für jedes Setup/Preset (Entscheidungen Andreas, 2026-12-11).
