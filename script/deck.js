@@ -46,6 +46,7 @@ function cardFromLegacy(config, v2) {
         color: typeof entry.color === 'string' && entry.color !== '' ? entry.color : null,
         group: v2 && v2.group ? v2.group.id : null,
         style: v2 && v2.group ? v2.group.style : 'plain',
+        layout: v2 && v2.group ? catalogText(v2.group.card_layout) : null, // B-176: table layout of the set (cards.js)
     };
 }
 
@@ -132,6 +133,7 @@ function cardFromCatalog(entry, group) {
         color: catalogText(entry.color),
         group: group ? group.id : null,
         style,
+        layout: group ? catalogText(group.card_layout) : null, // B-176: table layout of the set (cards.js CARD_LAYOUTS)
     };
 }
 

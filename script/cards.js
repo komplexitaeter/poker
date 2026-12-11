@@ -49,6 +49,11 @@ const CARD_SMALL_DRAWING = new Set([
     's-coffee', 's-question', 's-exclam', 's-hand', 's-shrug', 's-check', 's-thought', 's-late', 's-mask', 's-frame-inv',
 ]);
 
+/* B-176: layouts of the table cards a catalog group may ask for (card_layout); the class lay-<name> on .pc only
+ * (style.css). tall-symbol (T-Shape): the symbol takes the free room, heading and description at the bottom.
+ * Every other card keeps the standard layouts. */
+const CARD_LAYOUTS = new Set(['tall-symbol']);
+
 /* the colour tokens of style/cards.css (catalogue and palette) */
 const CARD_COLORS = new Set([
     'v0', 'vh', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v13', 'v20', 'v21', 'v34', 'v40', 'v55',
@@ -280,6 +285,7 @@ function cardFace(card, level, texts = true) {
     face.classList.add('sty-' + style);
     if (status) face.classList.add('is-status');
     if (card.controlCard) face.classList.add('is-ctl');
+    if (level === 'table' && !status && !card.controlCard && CARD_LAYOUTS.has(card.layout)) face.classList.add('lay-' + card.layout);
     setCardColor(face, look.color);
 
     const symbol = cardSymbolSvg(look, inverted);
