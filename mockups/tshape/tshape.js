@@ -3,7 +3,7 @@
 
 const LEVELS = [
     { short: 'new to me', text: 'Never heard of it.' },
-    { short: 'heard of it', text: "I roughly know what it is, but I can't do anything on my own." },
+    { short: 'heard of it', text: "I roughly know what it is, but I couldn't work on it yet – not even with help." },
     { short: 'with help', text: 'If someone helps me, I can pitch in.' },
     { short: 'on my own', text: 'I can do it on my own.' },
     { short: 'can teach', text: 'I can guide or train others in it.' },

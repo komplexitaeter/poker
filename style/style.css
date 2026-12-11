@@ -2893,6 +2893,17 @@ body:not(.light-theme) .pc.is-status { --sym-calm: color-mix(in srgb, currentCol
     #cbox[data-text-size="short"] .pc.sty-inverted:is(.has-info, .has-head):not(.is-ctl) > .tv-emoji:not(.tv-n2, .tv-n3) { font-size: calc(var(--card-w) * 0.46); }
 }
 
+/* B-176 (Andreas): a layout for the T-Shape set only (card_catalog.json card_layout "tall-symbol", class lay-tall-symbol
+ * from cards.js on table cards): the symbol much larger (0.72 of the card width on every card; on narrow cards it gives
+ * way to the texts, never below the standard 0.4), heading and description move down to the bottom edge. Placed after the deck layouts above (same
+ * weight as their #cbox rules, so the later one counts); the standard layouts of every other set stay as they are. */
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) { padding-top: calc(var(--card-w) * 0.1); }
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) :is(.mot, .tv) {
+    flex: 0 1 calc(var(--card-w) * 0.72); /* the same size on every card, so the Ts stand level side by side */
+    min-height: calc(var(--card-w) * 0.4);
+}
+#cbox .pc.lay-tall-symbol:is(.has-info, .has-head):not(.is-ctl) .ttl { margin-top: auto; padding-top: calc(var(--card-w) * 0.04); }
+
 /* R3 review E4: descriptions of the short decks (traffic lights, Delegation) end on a whole line with an ellipsis
  * as well, instead of being cut by the card's edge on narrow cards (phones). As many lines as fit below the
  * heading on every card of both decks (measured: 3 from an 81 px card, else 2; touch, with the room for the

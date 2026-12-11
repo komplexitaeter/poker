@@ -272,3 +272,27 @@ test('one text on a card: bold like a heading on the table (emotions, stars), no
   await expect(coffee.locator('.txt')).toHaveText('I need a short break.');
   await expect(coffee).not.toHaveClass(/one-text/);
 });
+
+/* B-176 (Andreas): the T-Shape set has its own table layout (lay-tall-symbol: a large symbol, the texts at the
+ * bottom); Delegation Poker (another set with headings and descriptions) and the deck cards keep the standard */
+test('table card layout: lay-tall-symbol only on T-Shape table cards', async ({ browser }) => {
+  const page = await newPlayer(browser);
+  const url = await createTeam(page, 'Tall Symbol');
+  await joinAsPlayer(page, url, 'Alice');
+  await setTeamDeck(page, url, 'tshape');
+  await pickCard(page, 'tshape3');
+  const own = tableCard(page, 'Alice').locator('.pc');
+  await expect(own).toHaveClass(/\blay-tall-symbol\b/);
+  await expect(deckCard(page, 'tshape3').locator('.dkc')).not.toHaveClass(/lay-/);
+  // the symbol is larger than in the standard layout (0.4 of the card width) and the texts sit at the bottom
+  const box = await own.evaluate(el => {
+    const card = el.getBoundingClientRect(), mot = el.querySelector('.mot')!.getBoundingClientRect();
+    const txt = el.querySelector('.txt')!.getBoundingClientRect();
+    return { w: card.width, mot: mot.height, gap: card.bottom - txt.bottom };
+  });
+  expect(box.mot).toBeGreaterThan(box.w * 0.5);
+  expect(box.gap).toBeLessThan(box.w * 0.25);
+  await setTeamDeck(page, url, 'delegation');
+  await pickCard(page, 'dlg3');
+  await expect(tableCard(page, 'Alice').locator('.pc')).not.toHaveClass(/lay-/);
+});
