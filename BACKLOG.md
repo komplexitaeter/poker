@@ -763,6 +763,14 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
+Status: refined, in Umsetzung (Andreas, 2026-12-11), Ziel: echtes Release. Arbeitsname Set „T-Shape“, Methode
+„T-Shape Skills Check“ – endgültiger Name und Methodenseite klärt Andreas mit dem SEO-Spezialisten. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`.
+Team sammelt Themenkomplexe als Items; je Thema schätzt sich jede Person selbst ein (0 never heard of it … 4 can
+teach others). Neues Kartenset „T-Shape“ mit eigenen Symbolen; nach dem Aufdecken statt des Histogramms ein T:
+Stamm = Tiefe (höchste Stufe im Team), Querbalken = Breite (Anteil ab Stufe 3), dazu eine abgeleitete Team-Stufe
+(0 nobody knows … 4 well set up). Setup `preset=TShape`. Offen: siehe Konzept, Abschnitt 8.
+
 ### B-175 Clips je Tool für die Website (automatisch aufgenommen)
 Status: in Umsetzung (Andreas, 2026-12-11). Gehört zu B-171 (Methoden-/Tool-Seiten auf komplexitaeter.de).
 Je Tool ein kurzer Clip (10–20 s, genau ein Ablauf, ohne Ton, Schleife) für Hero bzw. „So geht's“ der Tool-Seiten:
