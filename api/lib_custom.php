@@ -658,7 +658,8 @@ function example_set_cards(): array
 /*
  * B-144: setups of a new team, by name - the one place for them. animals: the catalog set "Animals" (card_catalog.json
  * group animals) as the team's deck. B-171 magic: the default deck, game mode Magic Estimation from the start. B-173
- * assessment: the emotions deck plus fixed statements as items (add_team()). Used by api/addteam.php (setup=<name>) and the old tool link
+ * assessment: the emotions deck plus fixed statements as items (add_team()). B-174 healthcheck: the traffic lights plus the
+ * ten areas of the Squad Health Check as items. Used by api/addteam.php (setup=<name>) and the old tool link
  * index.php?tool=...&preset=Animals (add_team()). Unknown names: null (a normal team).
  */
 const TEAM_SETUPS = array(
@@ -671,6 +672,8 @@ const TEAM_SETUPS = array(
        result is the mood picture of the round stats as with any item. */
     'assessment' => array(
         'variant' => 'emotions',
+        // B-173 (Andreas, 2026-12-11): the team's note when the link brings none (text= of the tool link wins)
+        'note' => 'Lies die Aussage in Ruhe. Wie geht es dir damit, wenn du an dein Team denkst? Wähle die Karte, die dein Gefühl am besten beschreibt.',
         'items' => array(
             array('key' => 'TA-01', 'heading' => 'Vertrauen',
                   'description' => 'Ich kann hier Fehler und Schwächen zeigen, ohne dass es mir schadet.'),
@@ -696,6 +699,37 @@ const TEAM_SETUPS = array(
                   'description' => 'Bei Entscheidungen fragen wir, was sie für unsere Kunden bedeuten.'),
             array('key' => 'TA-12', 'heading' => 'Experimentieren',
                   'description' => 'Wir probieren regelmäßig Neues aus und schauen hinterher, ob es geholfen hat.'),
+        ),
+    ),
+    /* B-174 Squad Health Check (Andreas, 2026-12-11): the catalog variant traffic (= preset "Traffic", green / yellow /
+       red) and the ten areas of the Squad Health Check model (Kniberg/Lindwall, Spotify 2014, CC BY-SA) as open items,
+       in German words of our own (heading = area, description = green and red example). German like the assessment:
+       they only come from the German tool page. */
+    'healthcheck' => array(
+        'variant' => 'traffic',
+        // B-174: the board renders notes and descriptions as markdown (breaks: true): one line per colour
+        'note' => "Wie steht es bei uns um dieses Thema? \u{1F7E2} läuft gut \u{00B7} \u{1F7E1} einiges hakt \u{00B7} \u{1F534} braucht dringend Aufmerksamkeit",
+        'items' => array(
+            array('key' => 'SHC-01', 'heading' => 'Einfach releasen',
+                  'description' => "\u{1F7E2} **Grün:** Neue Versionen bringen wir einfach, sicher und ohne großen Aufwand zu unseren Nutzern.\n\u{1F534} **Rot:** Ein Release ist riskant, mühsam und dauert lange."),
+            array('key' => 'SHC-02', 'heading' => 'Passender Prozess',
+                  'description' => "\u{1F7E2} **Grün:** Unsere Arbeitsweise passt zu uns, und wir ändern sie, wenn sie nicht mehr passt.\n\u{1F534} **Rot:** Unser Prozess bremst uns, und wir können wenig daran ändern."),
+            array('key' => 'SHC-03', 'heading' => 'Technische Qualität',
+                  'description' => "\u{1F7E2} **Grün:** Unser Code ist sauber, verständlich und gut getestet. Wir sind stolz darauf.\n\u{1F534} **Rot:** Jede Änderung ist ein Risiko, technische Schulden wachsen uns über den Kopf."),
+            array('key' => 'SHC-04', 'heading' => 'Wert',
+                  'description' => "\u{1F7E2} **Grün:** Was wir liefern, bringt unseren Kunden echten Nutzen.\n\u{1F534} **Rot:** Wir liefern viel, aber kaum etwas davon zählt."),
+            array('key' => 'SHC-05', 'heading' => 'Tempo',
+                  'description' => "\u{1F7E2} **Grün:** Wir kommen zügig voran und warten selten auf andere.\n\u{1F534} **Rot:** Wir hängen ständig fest, warten und werden unterbrochen."),
+            array('key' => 'SHC-06', 'heading' => 'Mission',
+                  'description' => "\u{1F7E2} **Grün:** Wir wissen, warum es uns gibt, und das Ziel motiviert uns.\n\u{1F534} **Rot:** Wir wissen nicht, wofür wir das alles tun."),
+            array('key' => 'SHC-07', 'heading' => 'Spaß',
+                  'description' => "\u{1F7E2} **Grün:** Wir arbeiten gern zusammen und haben Freude dabei.\n\u{1F534} **Rot:** Die Arbeit ist zäh, und die Stimmung ist schlecht."),
+            array('key' => 'SHC-08', 'heading' => 'Lernen',
+                  'description' => "\u{1F7E2} **Grün:** Wir lernen ständig dazu und haben Zeit dafür.\n\u{1F534} **Rot:** Für Lernen bleibt keine Zeit."),
+            array('key' => 'SHC-09', 'heading' => 'Unterstützung',
+                  'description' => "\u{1F7E2} **Grün:** Wenn wir Hilfe brauchen, bekommen wir sie schnell.\n\u{1F534} **Rot:** Wir bleiben stecken, weil uns niemand hilft."),
+            array('key' => 'SHC-10', 'heading' => 'Mitgestalten',
+                  'description' => "\u{1F7E2} **Grün:** Wir entscheiden mit, was wir bauen und wie wir es bauen.\n\u{1F534} **Rot:** Wir sind Spielfiguren und setzen nur um, was andere entscheiden."),
         ),
     ),
 );

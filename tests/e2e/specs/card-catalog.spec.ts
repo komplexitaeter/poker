@@ -159,3 +159,13 @@ test('Animals (B-144): emoji as text faces with headings, descriptions and the v
   for (const card of group.cards) expect(card.description, card.card_key).toBeTruthy();
   expect(group.variants.map(v => v.id)).toEqual(['animals']);
 });
+
+test('Emotions (B-173): the team assessment as an example of the set, a German article', () => {
+  const group = catalog.groups.find(g => g.id === 'emotions') as Group & { howto?: { url: string; label: string } };
+  expect(group.howto).toEqual({ url: 'https://www.komplexitaeter.de/methode/team-assessment/', label: 'Example: Team Assessment', lang: 'de' });
+});
+
+test('Traffic lights (B-174): the squad health check as an example of the set, a German article', () => {
+  const group = catalog.groups.find(g => g.id === 'traffic') as Group & { howto?: { url: string; label: string } };
+  expect(group.howto).toEqual({ url: 'https://www.komplexitaeter.de/methode/squad-health-check/', label: 'Example: Squad Health Check', lang: 'de' });
+});

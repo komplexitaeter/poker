@@ -1952,6 +1952,9 @@ function add_team($link, $t, $topic=null, $preset_mapping=null, ?string $variant
         }
     }
 
+    // B-173: a setup with a note (assessment) fills an empty note of the new team; a given note (text=) wins
+    if ((string)$topic === '' && $setup !== null && isset(TEAM_SETUPS[$setup]['note'])) $topic = TEAM_SETUPS[$setup]['note'];
+
     // B-144: new teams get no example set any more (example_set_given = 1); the animals are a catalog set
     $sql = $link->prepare("INSERT INTO pok_teams_tbl(id, cardset_flags, name, results_order, topic, needs_setup
                                                     ,deck_id, deck_cards, deck_controls, example_set_given)

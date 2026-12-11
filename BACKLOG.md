@@ -763,9 +763,28 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
+Status: umgesetzt, Hotfix (2026-12-11), dazu Link „Example: Squad Health Check“ beim Set Ampel. Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.
+Item-Beschreibung und Notiz (Hotfix, Andreas, 2026-12-11, alle Boards): bis etwa 8 Zeilen ganz sichtbar (Handy-Notiz 4, niedrige Bildschirme 5), Umbrüche bleiben; „more“/„less“ nur bei längeren Texten, die Wahl merkt sich der Browser pro Board (`sessionStorage`).
+Texte formatiert (Hotfix, Andreas, 2026-12-11): Beschreibungen zweizeilig als Markdown („🟢 **Grün:** …“ / „🔴 **Rot:** …“, Inhalt unverändert), Notiz „Wie steht es bei uns um dieses Thema? 🟢 läuft gut · 🟡 einiges hakt · 🔴 braucht dringend Aufmerksamkeit“.
+Neue Methodenseite `/methode/squad-health-check/` und Tool-Seite „Squad Health Check“ auf komplexitaeter.de (nur
+Teamname). Die Tool-Seite schickt `preset=HealthCheck`.
+
+Wunsch: **Setup `healthcheck`** über `preset=HealthCheck` / `setup=healthcheck` (TEAM_SETUPS): Deck fest Ampel
+(Katalog-Variante `traffic`), dazu die zehn Themen des Squad Health Check Model (Henrik Kniberg und Kristian Lindwall,
+Spotify 2014, CC BY-SA) als Items in fester Reihenfolge, Keys `SHC-01` … `SHC-10`, Heading = Thema, Description =
+„Grün: … Rot: …“ in eigenen deutschen Worten (keine Übersetzung der Originalkarten). Standard-Notiz ohne `text=`:
+„Wie steht es bei uns um dieses Thema? Grün: läuft gut. Gelb: einiges hakt. Rot: braucht dringend Aufmerksamkeit.“
+`anonymous=` wie bei jedem Preset (B-173); die Tool-Seite schickt ihn nicht, also App-Standard.
+
+Die zehn Themen: Einfach releasen, Passender Prozess, Technische Qualität, Wert, Tempo, Mission, Spaß, Lernen,
+Unterstützung, Mitgestalten (im Original „Pawns or players“). Der Trend (besser/schlechter) des Originals gehört ins
+Gespräch, nicht ins Deck.
+
 ### B-173 Team Assessment als Setup: Aussagen als Items, anonym ab Start
-Status: neu (Andreas, 2026-12-11). Gehört zu B-171 (Deeplinks je Methode).
+Gehört zu B-171 (Deeplinks je Methode).
 Status: umgesetzt, Hotfix (2026-12-11): `preset=Assessment` / `setup=assessment` (Deck Emotions, Variante `emotions`; Frage: wie fühle ich mich, wenn das die Aussage zu unserem Team ist), Aussagen deutsch im Code (`TEAM_SETUPS` in `api/lib_custom.php`, keine englische Fassung), Ergebnis wie heute als Stimmungsbild der Rundenstatistik; `anonymous=1|0` an `index.php` und `api/addteam.php` für jedes Setup/Preset (Entscheidungen Andreas, 2026-12-11).
+Standard-Notiz (Andreas, 2026-12-11): `preset=Assessment` / `setup=assessment` setzt ohne eigenes `text=` die Notiz „Lies die Aussage in Ruhe. Wie geht es dir damit, wenn du an dein Team denkst? Wähle die Karte, die dein Gefühl am besten beschreibt.“ (`TEAM_SETUPS['assessment']['note']`); `text=` hat Vorrang.
 Die Tool-Seite „Team Assessment“ auf komplexitaeter.de startet heute ein normales Board mit Emoticons; die Aussagen
 muss das Team von Hand als Items anlegen und „Hide names“ selbst einschalten. Neue Methodenseite
 `/methode/team-assessment/` (Entwurf) beschreibt den Ablauf: zwölf Aussagen, jede Person bewertet verdeckt mit einem
