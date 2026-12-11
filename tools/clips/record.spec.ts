@@ -168,6 +168,40 @@ const CLIPS: Clip[] = [
     },
   },
   {
+    // B-176: the Team Skills Check (www.komplexitaeter.de/methode/team-skills-check/); the items before the first card,
+    // so the round counts for the item. Two on their own and one who can teach: "Enough of us", "Well set up", reserve
+    slug: 'team-skills-check',
+    query: { preset: 'TShape' },
+    others: ['Jonas', 'Mira', 'Tim'],
+    before: async (request, t, uid) => {
+      const u = await uid();
+      await addItem(request, t, u, 'Kubernetes-Betrieb', 'SK-1');
+      await addItem(request, t, u, 'Automatisierte Tests', 'SK-2');
+    },
+    run: async (s) => {
+      s.mark('start');
+      await s.pause(2000);
+      for (const [i, card] of ['tshape4', 'tshape2', 'tshape1'].entries()) {
+        await s.play(s.others[i], card);
+        await s.pause(1300);
+      }
+      await s.page.mouse.move(450, 560, { steps: 10 });
+      await s.pause(400);
+      await deckCard(s.page, 'tshape3').hover();
+      await s.pause(500);
+      await deckCard(s.page, 'tshape3').click();
+      await expect(s.page.locator('#round_status')).toHaveText('revealed');
+      await s.page.mouse.move(450, 470, { steps: 12 });
+      await s.pause(1500);
+      // at 720 px the verdict is below the T: scroll the result column down to it
+      await s.page.locator('#tshape .ts-verdict').evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+      await s.pause(1200);
+      s.mark('still');
+      await s.pause(4000);
+      s.mark('end');
+    },
+  },
+  {
     slug: 'delegation-poker',
     query: { preset: 'Delegation Poker', text: 'Wer entscheidet was? Eine Karte pro Frage, dann reden wir über die Unterschiede.' },
     others: ['Jonas', 'Mira', 'Tim'],

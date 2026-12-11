@@ -12,6 +12,7 @@ Die Dateien landen in `tools/clips/out/` (nicht im Repo).
 | `tier-schaetzung` | Animals, Karten legen, Aufdecken |
 | `team-assessment` | `preset=Assessment&anonymous=1`, anonym abstimmen, Verteilung ohne Namen |
 | `squad-health-check` | `preset=HealthCheck`, Ampel, Aufdecken |
+| `team-skills-check` | `preset=TShape`, zwei Items vorab, Aufdecken, T im Ergebnis („Enough of us“, „Well set up“, Reserve) |
 | `delegation-poker` | Delegation Poker, Aufdecken |
 | `gruppen-entscheidung` | Konsent mit J.U.D.G.E., Aufdecken, „Decision accepted“ |
 
@@ -25,7 +26,7 @@ Voraussetzungen: die E2E-Umgebung (`tests/e2e/setup.sh`, siehe `CLAUDE.md`) und 
 
 ```bash
 E2E_DIR=/tmp/poker-e2e tests/e2e/setup.sh start
-cd tests/e2e && npm ci && npm run clips            # alle sieben
+cd tests/e2e && npm ci && npm run clips            # alle acht
 npm run clips -- -g magic                          # nur einer
 tests/e2e/setup.sh stop
 ```
