@@ -12,7 +12,7 @@
  * Only createElement / textContent / setAttribute; symbol ids and colour tokens only from the whitelists
  * below (never free text in href, class or style). No innerHTML here. */
 
-const CARDS_SPRITE = 'src/cards.svg?v=11'; // bump with the sprite (tools/cards/gen_symbols.py)
+const CARDS_SPRITE = 'src/cards.svg?v=12'; // bump with the sprite (tools/cards/gen_symbols.py)
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /* the symbols of the sprite (tools/cards/README.md) */
@@ -24,13 +24,14 @@ const CARD_SYMBOLS = new Set([
     's-face-satisfied', 's-face-annoyed', 's-face-sad', 's-face-uninterested', 's-face-angry', 's-face-enthusiastic',
     's-face-curious', 's-face-confused', 's-face-worried', 's-face-surprised', 's-face-tired', 's-face-relieved',
     's-stars-0', 's-stars-1', 's-stars-2', 's-stars-3', 's-stars-4', 's-stars-5',
+    's-tshape-0', 's-tshape-1', 's-tshape-2', 's-tshape-3', 's-tshape-4',
     's-coffee', 's-question', 's-exclam', 's-hand', 's-shrug', 's-check', 's-thought', 's-late', 's-mask', 's-frame-inv',
 ]);
 
 /* B-99 (F6): how each symbol is shown small (spread labels, info line, carousel hint line, "you picked", tips).
  * Every symbol of CARD_SYMBOLS is in exactly one of the two sets (tests/e2e/specs/card-catalog.spec.ts):
  *   text     the value as mono text (digits, ½, ∞, 100, XXS–XXL)
- *   drawing  a mini symbol from the sprite (faces, traffic lights, stars, coffee, ?, !, hand, shrug, status symbols;
+ *   drawing  a mini symbol from the sprite (faces, traffic lights, stars, T-shapes (B-176), coffee, ?, !, hand, shrug, status symbols;
  *            F7, Andreas: ? and ! as drawings too)
  * Never a system emoji in place of a library symbol. A card without a library symbol (a custom text value, B-144 the
  * catalog's Animals: emoji as their value, no symbol in card_catalog.json) is always its text. */
@@ -44,6 +45,7 @@ const CARD_SMALL_DRAWING = new Set([
     's-face-satisfied', 's-face-annoyed', 's-face-sad', 's-face-uninterested', 's-face-angry', 's-face-enthusiastic',
     's-face-curious', 's-face-confused', 's-face-worried', 's-face-surprised', 's-face-tired', 's-face-relieved',
     's-stars-0', 's-stars-1', 's-stars-2', 's-stars-3', 's-stars-4', 's-stars-5',
+    's-tshape-0', 's-tshape-1', 's-tshape-2', 's-tshape-3', 's-tshape-4',
     's-coffee', 's-question', 's-exclam', 's-hand', 's-shrug', 's-check', 's-thought', 's-late', 's-mask', 's-frame-inv',
 ]);
 

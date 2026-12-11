@@ -328,6 +328,24 @@ SYM["s-mask"] = ([P("cloud", "translate(14.7 -15.5) scale(.84)", "var(--sym-bubb
                   T("M50 92c-4-3-8-3-11 0-2 2-5 0-4-3M50 92c4-3 8-3 11 0 2 2 5 0 4-3", 2.6, MASK_INK),  # moustache
                   T("M44 97c3 2 9 2 12 0", 1.8, MASK_INK),                          # smile
                   T("M48.5 99l1.5 6 1.5-6", 1.8, MASK_INK)], "anonymous mask")              # goatee
+# T-Shape (B-176): a T whose stem fills up with the level (0 empty with a small x … 4 full). The crossbar stays light
+# (tint only): breadth is a team thing, not a person's. Filled segments in the full value colour like the filled stars.
+DIG["tbar"] = '<path d="M14 10h72c3 0 5 2 5 5v14c0 3-2 5-5 5H14c-3 0-5-2-5-5V15c0-3 2-5 5-5z"/>'
+DIG["tseg"] = '<path d="M0 0h26v19H0z"/>'
+
+
+def tshape(level):
+    out = [P("tbar", "", TINT, INK, 1.6 * O)]
+    for k in range(1, 5):
+        t = f"translate(37 {n(34 + (k - 1) * 19)})"
+        out.append(S("tseg", t, fill=STRONG, hatch=HATCH_STRONG) if k <= level else E("tseg", t))
+    if level == 0:
+        out.append(T("M44 59l12 12M56 59l-12 12", 2.4, FAINT))
+    return out
+
+
+for _k in range(5):
+    SYM[f"s-tshape-{_k}"] = (tshape(_k), f"T-shape level {_k}")
 # Frame of the "inverted" style (J.U.D.G.E.): hatched, coloured rounded square, 100 x 100.
 # The value symbol goes on top at x=10 y=.4 width=80 height=96 (see README).
 SYM["s-frame-inv"] = ([S("square")], "frame")
@@ -1023,6 +1041,8 @@ SYM_COLOUR.update({"s-xxs": "tXXS", "s-xs": "tXS", "s-s": "tS", "s-m": "tM", "s-
                    "s-face-surprised": "esurpr", "s-face-tired": "etired", "s-face-relieved": "erelie"})
 for _k in range(6):
     SYM_COLOUR[f"s-stars-{_k}"] = "star"
+for _k, _c in enumerate(("grey", "cyan", "blue", "indigo", "violet")):
+    SYM_COLOUR[f"s-tshape-{_k}"] = _c
 
 
 def build_preview():
