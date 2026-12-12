@@ -4094,7 +4094,7 @@ body.light-theme .dkc.sty-badge { background: var(--tint); box-shadow: none; }
  *     <path class="ts-body" d="(T outline)"/>                                          the empty T
  *     <g clip-path="url(#…)">
  *       <rect class="ts-fill ts-d{depth}"/>                                             stem: down to the highest level
- *       <line class="ts-sdiv"/> ×3                                                     dividers of the stem segments
+ *       <line class="ts-sdiv"/> ×3 (+ 2·(n−1) in the crossbar, one step per person)      dividers of the segments
  *       <rect class="ts-res ts-b{tone}" fill="url(#pattern)"/>                         crossbar: reserve "with help", hatched
  *       <rect class="ts-fill ts-b{tone}"/>                                             crossbar: people on their own
  *     </g>

@@ -201,6 +201,15 @@ function tshapeSvg(m, b, v, levels) {
         tsSvg('rect', { class: C.fill + ' ' + C.breadthTone(b.tone), x: MID - w, y: BY, width: 2 * w, height: TH,
             fill: 'currentColor', 'data-ts': 'bar' }, inside);
     }
+    // B-176 (Andreas): the crossbar in segments as well, one per person: it grows from the middle, so a person is a
+    // step on either side and the fill and the hatching always end at a divider (none beyond 12, too dense)
+    if (m.n > 1 && m.n <= 12) {
+        for (let k = 1; k < m.n; k++) {
+            for (const x of [MID - k * HALF / m.n, MID + k * HALF / m.n]) {
+                tsSvg('line', { class: C.divider, x1: x, x2: x, y1: BY, y2: SY, 'data-ts': 'bdiv' }, inside);
+            }
+        }
+    }
     tsSvg('path', { d: outline, class: C.line, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, svg);
 
     // labels outside the T: breadth on top, the levels left of the stem, the people per level right of it
