@@ -766,6 +766,25 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-177 Hinweis auf das „Agile Poker Review“ (offene Online-Session) im Tool
+Status: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer
+auf https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker (nie direkt auf Meet).
+Grundregel: niemanden vor dem Team bloßstellen – nichts auf dem Tisch, über den Karten, im Presenter-Modus/-Fenster,
+kein Modal, Ton, keine Animation.
+- **Karte in der rechten Leiste** (Kalenderblatt „JAN 15“ wie auf der Webseite, Titel „Agile Poker Review, Fr. 11 Uhr“,
+  am Termintag „Heute 11 Uhr: Agile Poker Review“, Text „Was ist neu, was wünscht ihr euch? Offen für alle, online.“,
+  Link „Dabei sein →“ in neuem Tab, × mit `aria-label="Hinweis ausblenden"`). Sichtbar für **Spieler nur, solange sie
+  allein am Board sind**; **Beobachter** sehen sie unabhängig von der Zahl der Leute (Andreas, 2026-12-12). Nicht im
+  Presenter-Modus, nicht in schmaler Ansicht (Handy), nicht bei eingeklappter Leiste. × merkt sich der Browser pro
+  Termin (`localStorage`), dann kommt sie für diesen Termin nicht wieder.
+- **„What's new“**: Ankündigung ganz oben, als Ankündigung erkennbar (keine Versionsnummer, kein roter Punkt), auch auf
+  dem Handy; Text siehe PR. Verschwindet nach dem Termin.
+- Beides nur bei deutscher Browsersprache (`navigator.languages[0]`, sonst `navigator.language`, beginnt mit `de`) und
+  nur bis zum Ende des nächsten Termins. Termine als Liste (Datum/Start/Ende) in `release_notes.json` (`events`),
+  gezeigt wird der nächste nicht vergangene; spätere Termine nur als neuer Eintrag. Keine Agenda, keine Einwahl.
+- Tests: `de-DE` vs. `en-US`, Wegklicken + Neuladen, simulierte Uhr nach dem Termin, Presenter, Handy, Beobachter;
+  Screenshots Desktop/Handy hell/dunkel vor dem Release.
+
 ### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
 Status: live (Rollout R18, 2026-12-12). Vorher: umgesetzt auf `release` (PR #405–#409). Kartenset „T-Shape Skills“, Methode „Team Skills Check“
 (Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
