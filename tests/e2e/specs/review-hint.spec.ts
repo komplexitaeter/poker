@@ -1,4 +1,5 @@
 import { test, expect, Page, Browser, BrowserContextOptions } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { newPlayer, createTeam, joinAsPlayer, addPlayersViaApi, asUser, getSid, pageReady } from './helpers';
 
 /**
@@ -22,6 +23,24 @@ async function boardAt(browser: Browser, name: string, time: string, options: Br
   await page.clock.setFixedTime(new Date(time));
   const url = await createTeam(page, name);
   return { page, url, t: new URL(url).searchParams.get('t') as string };
+}
+
+/** a board whose clock runs (page.clock.install): timers fire, fastForward() jumps ahead */
+async function boardRunningAt(browser: Browser, name: string, time: string) {
+  const page = await newPlayer(browser, { viewport: DESKTOP, locale: 'de-DE' });
+  await page.clock.install({ time: new Date(time) });
+  const url = await createTeam(page, name);
+  return { page, url };
+}
+
+/** moves the last board load of a player back, so dao.php shows him away (same credentials as tests/e2e/setup.sh) */
+function makeAway(url: string, id: string): void {
+  const t = new URL(url).searchParams.get('t') as string;
+  expect(t).toMatch(/^[A-Za-z0-9_-]+$/);
+  expect(id).toMatch(/^[A-Z0-9]+$/);
+  execFileSync('mysql', ['-h127.0.0.1', '-upok_e2e', '-ppok_e2e', 'pok_e2e', '-e',
+    `update pok_players_tbl set last_callback_time = current_timestamp - interval 600 second
+      where team_id = '${t}' and id = '${id}'`], { stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 async function openNotes(page: Page, mobile = false) {
@@ -119,6 +138,40 @@ test('the clock: "Heute" on the day itself, nothing after the event (B-177)', as
   await openNotes(after.page);
   await expect(after.page.locator('#wn_list > .wn-ann')).toHaveCount(0);
   await expect(card(after.page)).toBeHidden();
+});
+
+test('the clock runs on without a new board state: "Heute" from midnight, gone at the end (B-177)', async ({ browser }) => {
+  const eve = await boardRunningAt(browser, 'Review Eve', '2027-01-14T23:58:00+01:00');
+  await joinAsPlayer(eve.page, eve.url, 'Alice');
+  await expect(card(eve.page).locator('.rh-t')).toHaveText('Agile Poker Review, Fr. 11 Uhr');
+  await eve.page.clock.fastForward('05:00');
+  await expect(card(eve.page).locator('.rh-t')).toHaveText('Heute 11 Uhr: Agile Poker Review');
+
+  const end = await boardRunningAt(browser, 'Review End', '2027-01-15T11:43:00+01:00');
+  await joinAsPlayer(end.page, end.url, 'Ben');
+  await expect(card(end.page)).toBeVisible();
+  await openNotes(end.page);
+  await expect(end.page.locator('#wn_list > .wn-ann')).toHaveCount(1);
+  await end.page.clock.fastForward('05:00'); // past 11:45, alone: no pull, no new board state
+  await expect(end.page.locator('#wn_list > .wn-ann')).toHaveCount(0);
+  await expect(end.page.locator('#wn_list .wn-rel').first()).toBeVisible();
+  await expect(card(end.page)).toBeHidden();
+});
+
+test('a second player who is away still counts: no card for the player (B-177)', async ({ browser }) => {
+  const { page, url } = await boardAt(browser, 'Review Away', BEFORE);
+  await joinAsPlayer(page, url, 'Alice');
+  await expect(card(page)).toBeVisible();
+  const [bob] = await addPlayersViaApi(page, url, ['Bob']);
+  makeAway(url, bob);
+  await page.reload();
+  await expect(page.locator('#cbox .c')).toHaveCount(2);
+  const t = new URL(url).searchParams.get('t') as string;
+  const dao = await (await page.request.get(`/api/dao.php?t=${encodeURIComponent(t)}`, asUser(await getSid(page)))).json();
+  expect(dao.players.find((p: { name: string }) => p.name === 'Bob').away).toBe(true);
+  await openNotes(page); // the event is loaded: a card now would be the bug
+  await expect(page.locator('#wn_list > .wn-ann')).toHaveCount(1);
+  await expect(card(page)).toBeHidden();
 });
 
 test('a player only while alone; an observer always, folded to a tab first (B-177)', async ({ browser }) => {

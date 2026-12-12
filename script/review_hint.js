@@ -38,6 +38,8 @@ const REVIEW_TEXT = {
 let gReviewEvent = null;   // the next event (null: none, not loaded, or not a German browser)
 let gReviewJson = null;    // the board state shown last (for a check after the notes arrive)
 let gReviewOpen = false;   // an observer unfolded the tab (this page only)
+let gReviewTimer = null;   // the next moment the texts change without a new board state (see reviewArm())
+const REVIEW_MAX_DELAY = 20 * 24 * 3600 * 1000; // below the setTimeout limit (about 24.8 days): longer waits re-arm
 
 /* the browser's first language is German */
 function reviewGerman() {
@@ -143,12 +145,13 @@ function reviewAnnouncement(data) {
     return sec;
 }
 
-/* who may see the card: a player while alone on the board (no other person present), an observer always */
+/* who may see the card: a player while alone on the board, an observer always. Away counts as present (Sina): the
+ * others may have the board open on a locked phone or in a frozen tab, they are still in the room */
 function reviewForMe(json) {
     if (json === null || typeof json !== 'object') return false;
     if (json.player_type === 'OBSERVER') return true;
     if (json.player_type !== 'PLAYER') return false;
-    const players = Array.isArray(json.players) ? json.players.filter(p => p && p.away !== true).length : 0;
+    const players = Array.isArray(json.players) ? json.players.length : 0;
     const observers = Array.isArray(json.observers) ? json.observers.length : 0;
     return players + observers <= 1;
 }
@@ -188,6 +191,39 @@ function syncReviewHint(json) {
     card.hidden = false;
 }
 
+/* midnight in Berlin at the start of the event day (ms) */
+function reviewMidnight(ev) {
+    const p = reviewParts(ev.start, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    return ev.start - ((Number(p.hour) * 60 + Number(p.minute)) * 60 + Number(p.second)) * 1000 - ev.start % 1000;
+}
+
+/* Sina: a player alone gets no pulls, so the card must change by itself: the title "Heute ..." from midnight of the
+ * event day, card and announcement gone at the end. One timer, armed for the next of these moments */
+function reviewArm() {
+    if (gReviewTimer !== null) clearTimeout(gReviewTimer);
+    gReviewTimer = null;
+    const ev = gReviewEvent;
+    const now = Date.now();
+    if (ev === null || ev.end <= now) return;
+    let at = ev.end;
+    if (reviewDay(now) !== reviewDay(ev.start)) {
+        const midnight = reviewMidnight(ev);
+        // a day with a clock change could put the computed midnight an hour off: then look again in an hour
+        at = midnight > now ? midnight : Math.min(now + 3600 * 1000, ev.end);
+    }
+    gReviewTimer = setTimeout(reviewTick, Math.min(Math.max(at - now, 0) + 50, REVIEW_MAX_DELAY));
+}
+
+function reviewTick() {
+    gReviewTimer = null;
+    syncReviewHint();
+    const dialog = document.getElementById('whats_new');
+    if (dialog !== null && dialog.open && typeof notesData === 'function' && typeof renderNotes === 'function') {
+        notesData().then(data => renderNotes(data), () => { /* the shown notes stay */ });
+    }
+    reviewArm();
+}
+
 /* an observer folds / unfolds the tab */
 function reviewToggle(open) {
     gReviewOpen = open;
@@ -223,5 +259,6 @@ document.addEventListener('DOMContentLoaded', () => {
     notesData().then(data => {
         gReviewEvent = reviewNextEvent(data, Date.now());
         syncReviewHint();
+        reviewArm();
     }, () => { /* no notes, no card */ });
 });
