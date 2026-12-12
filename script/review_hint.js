@@ -2,12 +2,13 @@
 /*
  * B-177: a hint for our "Agile Poker Review" (an open online session, in German). Two places, both only for browsers
  * whose first language is German (reviewGerman()) and only until the next event has ended:
- * - a small card at the bottom left of the deck strip (#review_hint, board.html), in the free room left of the cards
- *   (none: no card). A PLAYER sees it only while alone on the board, an OBSERVER always. Never in presenter mode (the
- *   strip is hidden there), in the presenter window, on phones / touch layouts (style.css). The × keeps it away for
- *   this event (localStorage), the next event may show again.
- * - an announcement on top of "What's new" (reviewAnnouncement(), called by renderNotes() in whats_new.js), also on
- *   phones; it never lights the red dot.
+ * - a card docked at the left edge of the window, vertically centred, like a tab (#review_hint, board.html; fixed,
+ *   below menus and dialogs). A PLAYER sees the full card only while alone on the board. An OBSERVER sees it also with
+ *   others there, but folded to a small tab with the calendar sheet (a button: a click or Escape folds / unfolds it).
+ *   Never in presenter mode, in the presenter window, on phones / touch layouts (style.css). Only the × keeps it away
+ *   for this event (localStorage), the next event may show again.
+ * - an announcement card on top of "What's new" (reviewAnnouncement(), called by renderNotes() in whats_new.js), also
+ *   on phones; it never lights the red dot.
  * Ground rule (Andreas, 2026-12-12): never expose the moderator in front of the team - nothing on the table, no modal,
  * no sound, no animation.
  * The events are a list in release_notes.json ("events": [{id, start, end, url}]); the next one not ended yet is
@@ -17,9 +18,6 @@
 
 const REVIEW_TZ = 'Europe/Berlin';
 const REVIEW_HIDDEN_KEY = 'REVIEW_HINT_HIDDEN'; // the id of the event whose card was closed with ×
-const REVIEW_ROOM_GAP = 12;                     // px between the card and the first card of the deck
-const REVIEW_MAX_W = 220;                       // px, the card's width with room enough
-const REVIEW_MIN_W = 160;                       // px, narrower: no card at all
 
 const REVIEW_TEXT = {
     title: (weekday, time) => 'Agile Poker Review, ' + weekday + ' ' + time,
@@ -27,6 +25,8 @@ const REVIEW_TEXT = {
     text: 'Was ist neu, was wünscht ihr euch? Offen für alle, online.',
     join: 'Dabei sein →',
     close: 'Hinweis ausblenden',
+    open: 'Agile Poker Review – Hinweis öffnen',
+    fold: 'Agile Poker Review – Hinweis einklappen',
     label: 'Ankündigung',
     noteTitle: 'Agile Poker Review: Sei dabei',
     noteText: when => 'Wir zeigen live, was sich in Agile Poker getan hat, schauen uns ein, zwei Neuerungen genauer an '
@@ -35,7 +35,8 @@ const REVIEW_TEXT = {
 };
 
 let gReviewEvent = null;   // the next event (null: none, not loaded, or not a German browser)
-let gReviewJson = null;    // the board state shown last (for a check after the notes arrive or on resize)
+let gReviewJson = null;    // the board state shown last (for a check after the notes arrive)
+let gReviewOpen = false;   // an observer unfolded the tab (this page only)
 
 /* the browser's first language is German */
 function reviewGerman() {
@@ -110,49 +111,35 @@ function reviewEl(tag, cls, text) {
     return node;
 }
 
+/* the calendar sheet "JAN" over "15" (decorative: the date is in the texts) */
+function reviewCalendar(t) {
+    const cal = reviewEl('span', 'rh-cal');
+    cal.setAttribute('aria-hidden', 'true');
+    cal.append(reviewEl('span', 'rh-cal-m', t.month), reviewEl('span', 'rh-cal-d', t.day));
+    return cal;
+}
+
 /* the announcement on top of "What's new" (renderNotes() in whats_new.js), or null */
 function reviewAnnouncement(data) {
     if (!reviewGerman()) return null;
     const ev = reviewNextEvent(data, Date.now());
     if (ev === null) return null;
-    const sec = reviewEl('section', 'wn-ann'); // not .wn-rel: no release (tests count those)
+    // a card of its own (not .wn-rel: no release, tests count those): the label, the calendar sheet, title, text, link
+    const sec = reviewEl('section', 'wn-ann');
     sec.lang = 'de';
     sec.dataset.review = ev.id;
-    const h = reviewEl('h3', 'wn-rel-h');
-    h.appendChild(reviewEl('span', 'wn-rel-n', REVIEW_TEXT.label));
-    sec.appendChild(h);
-    const ul = reviewEl('ul', 'wn-items');
-    const li = reviewEl('li', 'wn-item');
-    const head = reviewEl('div', 'wn-item-h');
-    head.appendChild(reviewEl('h4', 'wn-item-t', REVIEW_TEXT.noteTitle));
-    li.appendChild(head);
-    li.appendChild(reviewEl('p', 'wn-item-x', REVIEW_TEXT.noteText(reviewLongDate(ev))));
+    sec.appendChild(reviewEl('p', 'wn-ann-l', REVIEW_TEXT.label));
+    const box = reviewEl('div', 'wn-ann-card');
+    const t = reviewCardTexts(ev, Date.now());
+    box.appendChild(reviewCalendar(t));
+    const body = reviewEl('div', 'wn-ann-body');
+    body.appendChild(reviewEl('h4', 'wn-item-t', REVIEW_TEXT.noteTitle));
+    body.appendChild(reviewEl('p', 'wn-item-x', REVIEW_TEXT.noteText(reviewLongDate(ev))));
     const links = typeof notesLinks === 'function' ? notesLinks([{ label: REVIEW_TEXT.noteLink, url: ev.url }]) : null;
-    if (links !== null) li.appendChild(links);
-    ul.appendChild(li);
-    sec.appendChild(ul);
+    if (links !== null) body.appendChild(links);
+    box.appendChild(body);
+    sec.appendChild(box);
     return sec;
-}
-
-/* the room (px) left of the deck's cards for the card: the deck is centred in the strip; a scrolling deck has none */
-function reviewRoom(card) {
-    const strip = document.getElementById('down-container');
-    const ctl = document.getElementById('ctl');
-    const first = ctl !== null ? ctl.firstElementChild : null;
-    if (strip === null || first === null || strip.classList.contains('more-left')) return 0;
-    return first.getBoundingClientRect().left - strip.getBoundingClientRect().left - card.offsetLeft - REVIEW_ROOM_GAP;
-}
-
-/* fitted into the room: up to REVIEW_MAX_W wide; when the strip is too low for all of it, without the middle line
- * (rh-short); false when it does not fit at all (narrower than REVIEW_MIN_W or still too high) */
-function reviewFit(card) {
-    if (getComputedStyle(card).display === 'none') return false; // phones, touch layouts (style.css)
-    const room = reviewRoom(card);
-    if (room < REVIEW_MIN_W) return false;
-    card.style.width = Math.min(REVIEW_MAX_W, Math.floor(room)) + 'px';
-    card.classList.remove('rh-short');
-    if (card.scrollHeight > card.clientHeight + 1) card.classList.add('rh-short');
-    return card.scrollHeight <= card.clientHeight + 1;
 }
 
 /* who may see the card: a player while alone on the board (no other person present), an observer always */
@@ -165,7 +152,8 @@ function reviewForMe(json) {
     return players + observers <= 1;
 }
 
-/* the card: with every board state shown (updateDom() in script.js), on resize and once the notes are there */
+/* the card: with every board state shown (updateDom() in script.js) and once the notes are there. A player alone: the
+ * full card; an observer: the tab, unfolded on request */
 function syncReviewHint(json) {
     if (json !== undefined) gReviewJson = json;
     const card = document.getElementById('review_hint');
@@ -179,19 +167,30 @@ function syncReviewHint(json) {
         if (!card.hidden) card.hidden = true;
         return;
     }
+    const observer = gReviewJson.player_type === 'OBSERVER';
+    const open = !observer || gReviewOpen;
     const t = reviewCardTexts(ev, now);
     card.dataset.review = ev.id;
-    card.querySelector('.rh-cal-m').textContent = t.month;
-    card.querySelector('.rh-cal-d').textContent = t.day;
+    card.querySelectorAll('.rh-cal-m').forEach(el => { el.textContent = t.month; });
+    card.querySelectorAll('.rh-cal-d').forEach(el => { el.textContent = t.day; });
     card.querySelector('.rh-t').textContent = t.title;
     const link = card.querySelector('.rh-link');
     if (link.getAttribute('href') !== ev.url) link.setAttribute('href', ev.url);
-    // shown first (hidden from sight while measured), then kept only with room left of the cards
-    card.classList.add('rh-measure');
+    card.classList.toggle('rh-observer', observer);
+    card.classList.toggle('rh-open', open);
+    const tab = card.querySelector('.rh-tab');
+    tab.hidden = !observer;
+    tab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    tab.setAttribute('aria-label', open ? REVIEW_TEXT.fold : REVIEW_TEXT.open);
+    card.querySelector('.rh-cal-static').hidden = observer;
+    card.querySelector('.rh-main').hidden = !open;
     card.hidden = false;
-    const fits = reviewFit(card);
-    card.classList.remove('rh-measure');
-    card.hidden = !fits;
+}
+
+/* an observer folds / unfolds the tab */
+function reviewToggle(open) {
+    gReviewOpen = open;
+    syncReviewHint();
 }
 
 function reviewClose() {
@@ -210,11 +209,18 @@ document.addEventListener('DOMContentLoaded', () => {
     card.querySelector('.rh-link-t').textContent = REVIEW_TEXT.join;
     card.querySelector('.rh-close').setAttribute('aria-label', REVIEW_TEXT.close);
     card.querySelector('.rh-close').addEventListener('click', reviewClose);
+    card.querySelector('.rh-tab').addEventListener('click', () => reviewToggle(!gReviewOpen));
+    // Escape folds an unfolded tab, unless a dialog or the menu has the key
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !gReviewOpen || card.hidden || !card.classList.contains('rh-observer')) return;
+        if (document.querySelector('dialog[open]') !== null) return;
+        reviewToggle(false);
+        card.querySelector('.rh-tab').focus();
+    });
     // the notes only for German browsers, not in the presenter window (once per page, shared with "What's new")
     if (!reviewGerman() || (typeof isRemote === 'function' && isRemote()) || typeof notesData !== 'function') return;
     notesData().then(data => {
         gReviewEvent = reviewNextEvent(data, Date.now());
         syncReviewHint();
     }, () => { /* no notes, no card */ });
-    window.addEventListener('resize', () => syncReviewHint());
 });

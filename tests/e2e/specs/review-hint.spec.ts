@@ -1,11 +1,12 @@
 import { test, expect, Page, Browser, BrowserContextOptions } from '@playwright/test';
-import { newPlayer, createTeam, joinAsPlayer, addPlayersViaApi, asUser, getSid, pageReady, setTeamDeck } from './helpers';
+import { newPlayer, createTeam, joinAsPlayer, addPlayersViaApi, asUser, getSid, pageReady } from './helpers';
 
 /**
- * B-177: the hint for the "Agile Poker Review" (review_hint.js): a card bottom left in the deck strip and an
- * announcement on top of "What's new", only for browsers whose first language is German and only until the next
- * event of release_notes.json ("events") has ended. A player sees the card only while alone on the board, an observer
- * always; never in presenter mode or on phones. The × keeps it away for this event (localStorage).
+ * B-177: the hint for the "Agile Poker Review" (review_hint.js): a card at the left edge of the window and an
+ * announcement card on top of "What's new", only for browsers whose first language is German and only until the next
+ * event of release_notes.json ("events") has ended. The card is docked at the left edge of the window, vertically
+ * centred. A player sees it only while alone on the board, an observer always, but folded to a tab first; never in
+ * presenter mode or on phones. Only the × keeps it away for this event (localStorage).
  * The clock is fixed (page.clock), so the tests do not depend on today's date.
  */
 
@@ -14,16 +15,12 @@ const BEFORE = '2027-01-10T12:00:00+01:00';  // a Sunday before the event
 const SAME_DAY = '2027-01-15T09:30:00+01:00';
 const AFTER = '2027-01-15T11:46:00+01:00';   // the event (11:00-11:45 Berlin) has ended
 
-const SMALL_DECK = ['one0001', 'two0001', 'three01', 'five001', 'eight01', 'thrtn01', 'twnty01'];
-
 const card = (page: Page) => page.locator('#review_hint');
 
 async function boardAt(browser: Browser, name: string, time: string, options: BrowserContextOptions = {}) {
   const page = await newPlayer(browser, { viewport: DESKTOP, locale: 'de-DE', ...options });
   await page.clock.setFixedTime(new Date(time));
   const url = await createTeam(page, name);
-  // a deck of 7 cards (+ coffee, ?): room left of them at 1280px (the full Fibonacci deck fills the strip: no card)
-  await setTeamDeck(page, url, 'fib-classic', SMALL_DECK);
   return { page, url, t: new URL(url).searchParams.get('t') as string };
 }
 
@@ -39,12 +36,12 @@ async function openNotes(page: Page, mobile = false) {
   await expect(page.locator('#whats_new .wn-rel').first()).toBeVisible();
 }
 
-test('German browser: the card bottom left and the announcement in What\'s new; English browser: neither (B-177)', async ({ browser }) => {
+test('German browser: the card at the left edge and the announcement in What\'s new; English browser: neither (B-177)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Review DE', BEFORE);
   await joinAsPlayer(page, url, 'Alice');
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator('.rh-cal-m')).toHaveText('JAN');
-  await expect(card(page).locator('.rh-cal-d')).toHaveText('15');
+  await expect(card(page).locator('.rh-cal-static .rh-cal-m')).toHaveText('JAN');
+  await expect(card(page).locator('.rh-cal-static .rh-cal-d')).toHaveText('15');
   await expect(card(page).locator('.rh-t')).toHaveText('Agile Poker Review, Fr. 11 Uhr');
   await expect(card(page).locator('.rh-x')).toHaveText('Was ist neu, was wünscht ihr euch? Offen für alle, online.');
   const link = card(page).locator('.rh-link');
@@ -53,28 +50,20 @@ test('German browser: the card bottom left and the announcement in What\'s new; 
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener');
   await expect(card(page).locator('.rh-close')).toHaveAttribute('aria-label', 'Hinweis ausblenden');
-  // a wider screen: the card at its full width
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await expect.poll(async () => Math.round((await card(page).boundingBox())!.width)).toBe(220);
-  // in the strip, left of the cards, not over them
+  await expect(card(page).locator('.rh-tab')).toBeHidden(); // a player: the full card, no tab
+  // docked at the left edge, vertically centred, in the order calendar sheet, title, text, link
   const box = (await card(page).boundingBox())!;
-  const strip = (await page.locator('#down-container').boundingBox())!;
-  const first = (await page.locator('#ctl > *').first().boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(strip.x);
-  expect(box.x + box.width).toBeLessThan(first.x);
-  expect(box.y).toBeGreaterThanOrEqual(strip.y);
-  expect(box.y + box.height).toBeLessThanOrEqual(strip.y + strip.height);
-  // the full deck leaves no room left of the cards: no card (never over them)
-  await setTeamDeck(page, url, 'fib-classic');
-  await page.setViewportSize(DESKTOP);
-  await expect(page.locator('#ctl > *')).toHaveCount(14);
-  await expect(card(page)).toBeHidden();
+  expect(Math.round(box.x)).toBe(0);
+  expect(Math.abs(box.y + box.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(2);
+  const ys = await Promise.all(['.rh-cal-static', '.rh-t', '.rh-x', '.rh-link'].map(async sel => (await card(page).locator(sel).boundingBox())!.y));
+  expect([...ys].sort((a, b) => a - b)).toEqual(ys);
 
   await openNotes(page);
   const ann = page.locator('#wn_list > .wn-ann');
   await expect(ann).toBeVisible();
   await expect(page.locator('#wn_list > *').first()).toHaveClass(/wn-ann/); // on top
-  await expect(ann.locator('.wn-rel-n')).toHaveText('Ankündigung');
+  await expect(ann.locator('.wn-ann-l')).toHaveText('Ankündigung');
+  await expect(ann.locator('.wn-ann-card .rh-cal')).toHaveText('JAN15');
   await expect(ann.locator('.wn-item-t')).toHaveText('Agile Poker Review: Sei dabei');
   await expect(ann.locator('.wn-item-x')).toHaveText('Wir zeigen live, was sich in Agile Poker getan hat, schauen uns ein, '
     + 'zwei Neuerungen genauer an und sprechen über offene Fragen für die Zukunft. Offen für alle, 45 Minuten, online, '
@@ -115,8 +104,8 @@ test('closed with ×: gone, also after a reload; the next event shows again (B-1
   await page.clock.setFixedTime(new Date('2027-01-20T12:00:00+01:00'));
   await page.reload();
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator('.rh-cal-m')).toHaveText('MÄR');
-  await expect(card(page).locator('.rh-cal-d')).toHaveText('12');
+  await expect(card(page).locator('.rh-cal-static .rh-cal-m')).toHaveText('MÄR');
+  await expect(card(page).locator('.rh-cal-static .rh-cal-d')).toHaveText('12');
   await expect(card(page).locator('.rh-t')).toHaveText('Agile Poker Review, Fr. 11 Uhr');
 });
 
@@ -132,7 +121,7 @@ test('the clock: "Heute" on the day itself, nothing after the event (B-177)', as
   await expect(card(after.page)).toBeHidden();
 });
 
-test('a player only while alone, an observer always (B-177)', async ({ browser }) => {
+test('a player only while alone; an observer always, folded to a tab first (B-177)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Review Alone', BEFORE);
   await joinAsPlayer(page, url, 'Alice');
   await expect(card(page)).toBeVisible();
@@ -149,6 +138,27 @@ test('a player only while alone, an observer always (B-177)', async ({ browser }
   await expect(obs.page.locator('#cbox .c')).toHaveCount(2);
   await expect(obs.page.locator('#ctl')).toHaveClass(/ctl_as_guest/);
   await expect(card(obs.page)).toBeVisible();
+  const tab = card(obs.page).locator('.rh-tab');
+  await expect(tab).toBeVisible();
+  await expect(tab).toHaveAttribute('aria-expanded', 'false');
+  await expect(tab).toHaveAttribute('aria-label', 'Agile Poker Review – Hinweis öffnen');
+  await expect(tab).toHaveText('JAN15');
+  await expect(card(obs.page).locator('.rh-t')).toBeHidden();
+  const folded = (await card(obs.page).boundingBox())!;
+  expect(Math.round(folded.x)).toBe(0);
+  expect(Math.abs(folded.y + folded.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(2);
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-expanded', 'true');
+  await expect(card(obs.page).locator('.rh-t')).toHaveText('Agile Poker Review, Fr. 11 Uhr');
+  await expect(card(obs.page).locator('.rh-link')).toBeVisible();
+  await tab.click();
+  await expect(card(obs.page).locator('.rh-t')).toBeHidden();
+  await tab.click();
+  await expect(card(obs.page).locator('.rh-t')).toBeVisible();
+  await obs.page.keyboard.press('Escape');
+  await expect(card(obs.page).locator('.rh-t')).toBeHidden();
+  await expect(tab).toHaveAttribute('aria-expanded', 'false');
+  await expect(card(obs.page)).toBeVisible(); // folded, not dismissed
 });
 
 test('presenter mode and the presenter window: no card (B-177)', async ({ browser }) => {

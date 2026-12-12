@@ -7580,37 +7580,48 @@ body.api-doc {
 .wn-foot { margin: var(--space-4) 0 0; font-size: var(--fs-s); color: var(--muted); }
 
 /* ---------- B-177: the Agile Poker Review (review_hint.js) ----------
- * What's new: the announcement on top (.wn-ann), its label "Ankündigung" in place of a release number.
- * The card (#review_hint): bottom left in the deck strip, in the free room left of the cards (review_hint.js hides it
- * without room); only on large screens with a mouse. Calm: no motion, existing tokens (Delia polishes it). */
+ * What's new: an announcement card on top (.wn-ann): the label "Ankündigung", the calendar sheet left of the texts
+ * (above them on phones). The board: #review_hint docked at the left edge of the window, vertically centred, like a
+ * tab (rounded on the right only); the calendar sheet above title, text and link; an observer first gets only the
+ * calendar sheet (.rh-tab). Below the header, the column and every panel or dialog (--z-nav). Only on large screens
+ * with a mouse. Calm: no motion, existing tokens (Delia polishes it). */
 .wn-ann { margin-top: var(--space-4); }
-.wn-ann .wn-rel-n { color: var(--muted); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.wn-ann-l { margin: 0 0 6px; color: var(--muted); font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.wn-ann-card { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-l); background: var(--bg-3); }
+.wn-ann-body { min-width: 0; }
+@media (max-width: 799px) {
+    .wn-ann-card { flex-direction: column; gap: var(--space-2); }
+}
 .review-hint { display: none; }
 @media (min-width: 800px) and (hover: hover) and (pointer: fine) {
     .review-hint:not([hidden]) {
-        position: absolute;
-        left: 10px;
+        position: fixed;
+        left: 0;
         top: 50%;
         translate: 0 -50%;
-        z-index: 1;
+        z-index: var(--z-nav);
         box-sizing: border-box;
         display: flex;
-        gap: 8px;
+        flex-direction: column;
         align-items: flex-start;
-        width: 220px; /* review_hint.js narrows it to the room left of the cards (at least 160px) */
-        max-height: calc(100% - 12px);
-        overflow: hidden;
-        padding: 6px 26px 6px 6px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-m);
+        gap: 6px;
+        padding: var(--space-2);
+        border: 1px solid var(--line-strong);
+        border-left: 0;
+        border-radius: 0 var(--radius-m) var(--radius-m) 0;
         background: var(--bg-3);
         color: var(--text);
         font-size: var(--fs-xs);
-        line-height: 1.25;
+        line-height: 1.35;
         text-align: left;
     }
-    .review-hint.rh-measure { visibility: hidden; }
+    .review-hint.rh-open { width: 190px; }
 }
+html.pk-presenter #review_hint,
+html.pk-remote #review_hint { display: none; } /* presenter mode switches without a board state (review_hint.js) */
+.rh-tab { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-s); cursor: pointer; }
+.rh-tab[hidden], .rh-cal-static[hidden], .rh-main[hidden] { display: none; }
+.rh-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rh-cal {
     flex: none;
     display: flex;
@@ -7621,20 +7632,20 @@ body.api-doc {
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-s);
     background: var(--bg-2);
+    color: var(--text);
     line-height: 1.1;
 }
 .rh-cal-m { align-self: stretch; padding: 1px 0; background: var(--accent); color: var(--bg); font-size: 9px; font-weight: 700; text-align: center; letter-spacing: 0.05em; }
 .rh-cal-d { padding: 2px 0 3px; font-size: var(--fs-m); font-weight: 700; }
-.rh-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rh-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rh-t { font-weight: 700; }
 .rh-x { color: var(--muted); }
-.review-hint.rh-short .rh-x { display: none; } /* a low strip: title and link only */
 .rh-link { color: var(--accent); font-weight: 600; text-decoration: none; }
 .rh-link:hover, .rh-link:focus-visible { text-decoration: underline; }
 .rh-close {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 4px;
+    right: 4px;
     display: grid;
     place-items: center;
     width: 22px;
