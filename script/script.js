@@ -2064,6 +2064,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
     updateNewRoundBtn(myJson.one_ore_more_player_ready, myJson.all_players_ready);
 
     updateSide(myJson);
+    if (typeof syncReviewHint === 'function') syncReviewHint(myJson); // B-177 (review_hint.js)
 
 
     controlsDsp(myJson.player_type);

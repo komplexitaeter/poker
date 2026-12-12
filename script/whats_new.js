@@ -11,8 +11,8 @@
  * from before this feature but no NOTES_SEEN yet is a returning person and gets the dot once.
  * Texts come from our own file, but are still set via textContent only. */
 
-const NOTES_LATEST = '2026.17'; // the first release in release_notes.json (an E2E test checks they match)
-const NOTES_URL = './release_notes.json?v=60';
+const NOTES_LATEST = '2026.18'; // the first release in release_notes.json (an E2E test checks they match)
+const NOTES_URL = './release_notes.json?v=62';
 const NOTES_SEEN_KEY = 'NOTES_SEEN'; // literal in ensureUid() (script.js) too
 const NOTES_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -180,6 +180,9 @@ function renderNotes(data) {
     const list = document.getElementById('wn_list');
     list.textContent = '';
     const releases = data !== null && typeof data === 'object' && Array.isArray(data.releases) ? data.releases : [];
+    // B-177: an announcement (the Agile Poker Review) on top, German browsers only, until the event has ended
+    const announcement = typeof reviewAnnouncement === 'function' ? reviewAnnouncement(data) : null;
+    if (announcement !== null) list.appendChild(announcement);
     releases.forEach(rel => {
         const sec = notesEl('section', 'wn-rel');
         const h = notesEl('h3', 'wn-rel-h');

@@ -38,6 +38,8 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R19 (2026-12-12) – Hinweis auf das Agile Poker Review** (#411; Release Notes 2026.18 leise): B-177 (Reiter am linken
+  Rand nur für Beobachter, Ankündigung in What's new, nur deutsche Browser, bis 15.01.2027 11:45; Termine in `release_notes.json` `events`).
 - **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
   T aus Breite und Tiefe mit Gesamteinschätzung, `?preset=TShape`, Link zur Methodenseite, API/MCP/Export mit `tshape`),
   B-175 (Clips je Tool für die Webseite, `tools/clips/`).
@@ -766,8 +768,31 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-177 Hinweis auf das „Agile Poker Review“ (offene Online-Session) im Tool
+Status: Rollout R19 (2026-12-12), PR `release` → `master`. Vorher: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer
+auf https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker (nie direkt auf Meet).
+Grundregel: niemanden vor dem Team bloßstellen – nichts auf dem Tisch, über den Karten, im Presenter-Modus/-Fenster,
+kein Modal, Ton, keine Animation.
+- **Karte am linken Fensterrand**, senkrecht zentriert, wie ein Reiter angedockt (fest, unter Menüs und Dialogen,
+  etwa 208 px breit): Kalenderblatt „JAN 15“ wie auf der Webseite über dem Text, Titel „Agile Poker Review, Fr. 11 Uhr“,
+  am Termintag „Heute 11 Uhr: Agile Poker Review“, Text „Was ist neu, was wünscht ihr euch? Offen für alle, online.“,
+  Link „Dabei sein →“ in neuem Tab, × oben rechts mit `aria-label="Hinweis ausblenden"`. Karte am linken Rand nur
+  für Beobachter, als kleiner Reiter (Andreas, 2026-12-12): eingeklappt nur das Kalenderblatt, ein Klick klappt sie
+  auf, ein weiterer Klick oder Escape wieder zu; Spieler sehen sie nie, auch allein nicht. Nicht im
+  Presenter-Modus/-Fenster, nicht auf dem Handy (schmal/Touch).
+  × merkt sich der Browser pro Termin (`localStorage`), dann kommt sie für diesen Termin nicht wieder. Titel und
+  Ende wechseln von selbst (Timer), auch ohne neuen Board-Stand.
+- **„What's new“**: Ankündigung ganz oben als eigene Karte (Label „Ankündigung“, Kalenderblatt links bzw. auf dem
+  Handy darüber), als Ankündigung erkennbar (keine Versionsnummer, kein roter Punkt), auch auf
+  dem Handy; Text siehe PR. Verschwindet nach dem Termin.
+- Beides nur bei deutscher Browsersprache (`navigator.languages[0]`, sonst `navigator.language`, beginnt mit `de`) und
+  nur bis zum Ende des nächsten Termins. Termine als Liste (Datum/Start/Ende) in `release_notes.json` (`events`),
+  gezeigt wird der nächste nicht vergangene; spätere Termine nur als neuer Eintrag. Keine Agenda, keine Einwahl.
+- Tests: `de-DE` vs. `en-US`, Wegklicken + Neuladen, simulierte Uhr nach dem Termin, Presenter, Handy, Beobachter;
+  Screenshots Desktop/Handy hell/dunkel vor dem Release.
+
 ### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
-Status: Rollout R18 (2026-12-12), PR `release` → `master`. Vorher: umgesetzt auf `release` (PR #405–#409). Kartenset „T-Shape Skills“, Methode „Team Skills Check“
+Status: live (Rollout R18, 2026-12-12). Vorher: umgesetzt auf `release` (PR #405–#409). Kartenset „T-Shape Skills“, Methode „Team Skills Check“
 (Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
 `preset=TShape`. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`. Karten Variante C (Delia), T im Ergebnis
 (Fred, `script/tshape.js`), Texte von Rita gelesen. Gespeichert wird beim „Next item“ nur die Verteilung (`range: false`),
