@@ -764,7 +764,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
-Status: umgesetzt auf `release` (PR #405), Test auf Staging offen. Kartenset „T-Shape“, Methode „Team Skills Check“
+Status: umgesetzt auf `release` (PR #405), Test auf Staging offen. Kartenset „T-Shape Skills“, Methode „Team Skills Check“
 (Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
 `preset=TShape`. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`. Karten Variante C (Delia), T im Ergebnis
 (Fred, `script/tshape.js`), Texte von Rita gelesen. Gespeichert wird beim „Next item“ nur die Verteilung (`range: false`),

@@ -172,7 +172,7 @@ test('Traffic lights (B-174): the squad health check as an example of the set, a
 
 test('T-Shape (B-176): five cards 0-4 with texts, no range (perspectives), result_view tshape, variant tshape', () => {
   const group = catalog.groups.find(g => g.id === 'tshape') as Group & { range?: boolean; result_view?: string };
-  expect(group).toMatchObject({ name: 'T-Shape', style: 'plain', range: false, result_view: 'tshape' });
+  expect(group).toMatchObject({ name: 'T-Shape Skills', style: 'plain', range: false, result_view: 'tshape' });
   expect(group.cards.map(c => [c.card_key, c.value, c.numeric_value, c.heading])).toEqual([
     ['tshape0', '0', 0, 'new to me'], ['tshape1', '1', 1, 'heard of it'], ['tshape2', '2', 2, 'with help'],
     ['tshape3', '3', 3, 'on my own'], ['tshape4', '4', 4, 'can teach']]);
