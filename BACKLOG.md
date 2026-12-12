@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
+  T aus Breite und Tiefe mit Gesamteinschätzung, `?preset=TShape`, Link zur Methodenseite, API/MCP/Export mit `tshape`),
+  B-175 (Clips je Tool für die Webseite, `tools/clips/`).
 - **R17 (2026-12-11) – Magic-Estimation-Artikel** (#389): `?setup=magic` (#386), Link „How Magic Estimation works“ im
   Tab „Game“ (nur deutschsprachige Browser) und leise Release Notes (#388), Messung des roten Punkts (#387, B-164);
   Release Notes 2026.16 leise.
@@ -764,7 +767,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
-Status: umgesetzt auf `release` (PR #405), Test auf Staging offen. Kartenset „T-Shape Skills“, Methode „Team Skills Check“
+Status: Rollout R18 (2026-12-12), PR `release` → `master`. Vorher: umgesetzt auf `release` (PR #405–#409). Kartenset „T-Shape Skills“, Methode „Team Skills Check“
 (Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
 `preset=TShape`. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`. Karten Variante C (Delia), T im Ergebnis
 (Fred, `script/tshape.js`), Texte von Rita gelesen. Gespeichert wird beim „Next item“ nur die Verteilung (`range: false`),
