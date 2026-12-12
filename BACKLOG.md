@@ -774,10 +774,10 @@ kein Modal, Ton, keine Animation.
 - **Karte am linken Fensterrand**, senkrecht zentriert, wie ein Reiter angedockt (fest, unter Menüs und Dialogen,
   etwa 208 px breit): Kalenderblatt „JAN 15“ wie auf der Webseite über dem Text, Titel „Agile Poker Review, Fr. 11 Uhr“,
   am Termintag „Heute 11 Uhr: Agile Poker Review“, Text „Was ist neu, was wünscht ihr euch? Offen für alle, online.“,
-  Link „Dabei sein →“ in neuem Tab, × oben rechts mit `aria-label="Hinweis ausblenden"`. **Spieler** sehen sie nur,
-  solange sonst niemand am Board ist (wer abwesend ist, zählt als anwesend; Sina, 2026-12-12). **Beobachter** sehen
-  sie immer, aber als eingeklappten Reiter (nur das Kalenderblatt); ein Klick klappt sie auf, ein weiterer Klick oder
-  Escape wieder zu (Andreas, 2026-12-12). Nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (schmal/Touch).
+  Link „Dabei sein →“ in neuem Tab, × oben rechts mit `aria-label="Hinweis ausblenden"`. Karte am linken Rand nur
+  für Beobachter, als kleiner Reiter (Andreas, 2026-12-12): eingeklappt nur das Kalenderblatt, ein Klick klappt sie
+  auf, ein weiterer Klick oder Escape wieder zu; Spieler sehen sie nie, auch allein nicht. Nicht im
+  Presenter-Modus/-Fenster, nicht auf dem Handy (schmal/Touch).
   × merkt sich der Browser pro Termin (`localStorage`), dann kommt sie für diesen Termin nicht wieder. Titel und
   Ende wechseln von selbst (Timer), auch ohne neuen Board-Stand.
 - **„What's new“**: Ankündigung ganz oben als eigene Karte (Label „Ankündigung“, Kalenderblatt links bzw. auf dem

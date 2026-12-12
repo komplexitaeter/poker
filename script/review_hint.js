@@ -3,8 +3,8 @@
  * B-177: a hint for our "Agile Poker Review" (an open online session, in German). Two places, both only for browsers
  * whose first language is German (reviewGerman()) and only until the next event has ended:
  * - a card docked at the left edge of the window, vertically centred, like a tab (#review_hint, board.html; fixed,
- *   below menus and dialogs). A PLAYER sees the full card only while alone on the board. An OBSERVER sees it also with
- *   others there, but folded to a small tab with the calendar sheet (a button: a click or Escape folds / unfolds it).
+ *   below menus and dialogs), only for OBSERVERS (Andreas, 2026-12-12): folded to a small tab with the calendar sheet
+ *   (a button: a click unfolds it, a click or Escape folds it). Players never see it.
  *   Never in presenter mode, in the presenter window, on phones / touch layouts (style.css). Only the × keeps it away
  *   for this event (localStorage), the next event may show again.
  * - an announcement card on top of "What's new" (reviewAnnouncement(), called by renderNotes() in whats_new.js), also
@@ -145,19 +145,13 @@ function reviewAnnouncement(data) {
     return sec;
 }
 
-/* who may see the card: a player while alone on the board, an observer always. Away counts as present (Sina): the
- * others may have the board open on a locked phone or in a frozen tab, they are still in the room */
+/* who may see the card: observers only, as a small tab (Andreas, 2026-12-12); players never */
 function reviewForMe(json) {
-    if (json === null || typeof json !== 'object') return false;
-    if (json.player_type === 'OBSERVER') return true;
-    if (json.player_type !== 'PLAYER') return false;
-    const players = Array.isArray(json.players) ? json.players.length : 0;
-    const observers = Array.isArray(json.observers) ? json.observers.length : 0;
-    return players + observers <= 1;
+    return json !== null && typeof json === 'object' && json.player_type === 'OBSERVER';
 }
 
-/* the card: with every board state shown (updateDom() in script.js) and once the notes are there. A player alone: the
- * full card; an observer: the tab, unfolded on request */
+/* the card: with every board state shown (updateDom() in script.js) and once the notes are there: the tab of an
+ * observer, unfolded on request */
 function syncReviewHint(json) {
     if (json !== undefined) gReviewJson = json;
     const card = document.getElementById('review_hint');
@@ -197,7 +191,7 @@ function reviewMidnight(ev) {
     return ev.start - ((Number(p.hour) * 60 + Number(p.minute)) * 60 + Number(p.second)) * 1000 - ev.start % 1000;
 }
 
-/* Sina: a player alone gets no pulls, so the card must change by itself: the title "Heute ..." from midnight of the
+/* Sina: a lone board gets no pulls, so the card must change by itself: the title "Heute ..." from midnight of the
  * event day, card and announcement gone at the end. One timer, armed for the next of these moments */
 function reviewArm() {
     if (gReviewTimer !== null) clearTimeout(gReviewTimer);
