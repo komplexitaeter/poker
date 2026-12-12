@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.49" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.52" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -71,11 +71,12 @@
     <script defer src="script/connection.js?v=3" type="text/javascript"></script>
     <script defer src="script/api_keys.js?v=1" type="text/javascript"></script>
     <script defer src="script/ai_dialog.js?v=3" type="text/javascript"></script>
-    <script defer src="script/whats_new.js?v=65" type="text/javascript"></script>
+    <script defer src="script/whats_new.js?v=66" type="text/javascript"></script>
     <script defer src="script/presenter.js?v=9" type="text/javascript"></script>
     <script defer src="script/magic.js?v=40" type="text/javascript"></script>
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.71" type="text/javascript"></script>
+    <script defer src="script/review_hint.js?v=4" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.72" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -395,7 +396,22 @@
              text set by updateDeckKeys() in script.js) -->
         <p class="deck-hint" aria-hidden="true">press q–p to pick a card</p>
 
+
     </div>
+
+    <!-- B-177: the hint for the "Agile Poker Review" (German browsers only, until the event has ended): docked at the
+         left edge of the window, vertically centred; an observer gets the folded tab (.rh-tab) first. Filled by
+         review_hint.js (textContent), style.css "B-177" -->
+    <aside id="review_hint" class="review-hint" lang="de" aria-label="Agile Poker Review" hidden>
+        <button type="button" class="rh-tab" aria-expanded="false" hidden><span class="rh-cal" aria-hidden="true"><span class="rh-cal-m"></span><span class="rh-cal-d"></span></span></button>
+        <span class="rh-cal rh-cal-static" aria-hidden="true"><span class="rh-cal-m"></span><span class="rh-cal-d"></span></span>
+        <div class="rh-main">
+            <span class="rh-t"></span>
+            <span class="rh-x"></span>
+            <a class="rh-link" href="https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker" target="_blank" rel="noopener"><span class="rh-link-t"></span></a>
+            <button type="button" class="rh-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+    </aside>
 
     <!-- B-51: the menu. One component (style.css, "Menu panel"):
          large screens = side panel on the right, from below the header down to the bottom edge

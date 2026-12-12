@@ -771,13 +771,17 @@ Status: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (
 auf https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker (nie direkt auf Meet).
 Grundregel: niemanden vor dem Team bloßstellen – nichts auf dem Tisch, über den Karten, im Presenter-Modus/-Fenster,
 kein Modal, Ton, keine Animation.
-- **Karte in der rechten Leiste** (Kalenderblatt „JAN 15“ wie auf der Webseite, Titel „Agile Poker Review, Fr. 11 Uhr“,
+- **Karte am linken Fensterrand**, senkrecht zentriert, wie ein Reiter angedockt (fest, unter Menüs und Dialogen,
+  etwa 208 px breit): Kalenderblatt „JAN 15“ wie auf der Webseite über dem Text, Titel „Agile Poker Review, Fr. 11 Uhr“,
   am Termintag „Heute 11 Uhr: Agile Poker Review“, Text „Was ist neu, was wünscht ihr euch? Offen für alle, online.“,
-  Link „Dabei sein →“ in neuem Tab, × mit `aria-label="Hinweis ausblenden"`). Sichtbar für **Spieler nur, solange sie
-  allein am Board sind**; **Beobachter** sehen sie unabhängig von der Zahl der Leute (Andreas, 2026-12-12). Nicht im
-  Presenter-Modus, nicht in schmaler Ansicht (Handy), nicht bei eingeklappter Leiste. × merkt sich der Browser pro
-  Termin (`localStorage`), dann kommt sie für diesen Termin nicht wieder.
-- **„What's new“**: Ankündigung ganz oben, als Ankündigung erkennbar (keine Versionsnummer, kein roter Punkt), auch auf
+  Link „Dabei sein →“ in neuem Tab, × oben rechts mit `aria-label="Hinweis ausblenden"`. **Spieler** sehen sie nur,
+  solange sonst niemand am Board ist (wer abwesend ist, zählt als anwesend; Sina, 2026-12-12). **Beobachter** sehen
+  sie immer, aber als eingeklappten Reiter (nur das Kalenderblatt); ein Klick klappt sie auf, ein weiterer Klick oder
+  Escape wieder zu (Andreas, 2026-12-12). Nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (schmal/Touch).
+  × merkt sich der Browser pro Termin (`localStorage`), dann kommt sie für diesen Termin nicht wieder. Titel und
+  Ende wechseln von selbst (Timer), auch ohne neuen Board-Stand.
+- **„What's new“**: Ankündigung ganz oben als eigene Karte (Label „Ankündigung“, Kalenderblatt links bzw. auf dem
+  Handy darüber), als Ankündigung erkennbar (keine Versionsnummer, kein roter Punkt), auch auf
   dem Handy; Text siehe PR. Verschwindet nach dem Termin.
 - Beides nur bei deutscher Browsersprache (`navigator.languages[0]`, sonst `navigator.language`, beginnt mit `de`) und
   nur bis zum Ende des nächsten Termins. Termine als Liste (Datum/Start/Ende) in `release_notes.json` (`events`),
