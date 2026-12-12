@@ -165,8 +165,9 @@ function tshapeDots(svg, x, y, count, zero) {
 let gTshapeClip = 0;
 function tshapeSvg(m, b, v, levels) {
     const C = TSHAPE_CLASS;
-    const W = 320, X0 = 16, X1 = 304, MID = 160, HALF = (X1 - X0) / 2, BY = 54, TH = 46, SW = TH, SX = MID - SW / 2;
-    const SY = BY + TH, SEG = 44, SB = SY + 4 * SEG;
+    // B-176 (Andreas): square segments in a fixed grid: the crossbar is 7 squares (the crossing box, 3 on either side)
+    const W = 320, X0 = 16, X1 = 304, MID = 160, HALF = (X1 - X0) / 2, BY = 54, TH = (X1 - X0) / 7, SW = TH, SX = MID - SW / 2;
+    const SY = BY + TH, SEG = TH, SB = SY + 4 * SEG;  // square segments in the stem
     const svg = tsSvg('svg', { class: C.svg, viewBox: '0 0 ' + W + ' ' + (SB + 6), role: 'img',
         'aria-label': TSHAPE_TEXT.aria(b.text, m.wide, m.n, TSHAPE_TEXT.depth[m.depth], v.text) });
     const id = 'ts_clip' + (++gTshapeClip);
@@ -205,15 +206,12 @@ function tshapeSvg(m, b, v, levels) {
         tsSvg('rect', { class: C.fill + ' ' + C.breadthTone(b.tone), x: MID - w, y: BY, width: 2 * w, height: TH,
             fill: 'currentColor', 'data-ts': 'bar' }, inside);
     }
-    // the crossbar in segments as well, one per person, so the fill and the hatching always end at a divider (none
-    // beyond 12, too dense)
     // the crossing box, shared by crossbar and stem (as on the cards), closed towards the stem as well (over the fill)
     tsSvg('line', { class: C.divider, x1: SX, x2: SX + SW, y1: SY, y2: SY, 'data-ts': 'cross' }, inside);
-    if (m.n > 1 && m.n <= 12) {
-        for (let k = 1; k < m.n; k++) {
-            for (const x of [MID - ext(k), MID + ext(k)]) {
-                tsSvg('line', { class: C.divider, x1: x, x2: x, y1: BY, y2: SY, 'data-ts': 'bdiv' }, inside);
-            }
+    // the crossbar in the same square segments as the stem, the inner dividers in line with the stem
+    for (let k = 0; k < 3; k++) {
+        for (const x of [SX - k * TH, SX + SW + k * TH]) {
+            tsSvg('line', { class: C.divider, x1: x, x2: x, y1: BY, y2: SY, 'data-ts': 'bdiv' }, inside);
         }
     }
     tsSvg('path', { d: outline, class: C.line, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, svg);
