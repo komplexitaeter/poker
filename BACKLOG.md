@@ -38,8 +38,8 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
-- **R19 (2026-12-12) – Hinweis auf das Agile Poker Review** (#411; Release Notes 2026.18 leise): B-177 (Karte am linken
-  Rand, Ankündigung in What's new, nur deutsche Browser, bis 15.01.2027 11:45; Termine in `release_notes.json` `events`).
+- **R19 (2026-12-12) – Hinweis auf das Agile Poker Review** (#411; Release Notes 2026.18 leise): B-177 (Reiter am linken
+  Rand nur für Beobachter, Ankündigung in What's new, nur deutsche Browser, bis 15.01.2027 11:45; Termine in `release_notes.json` `events`).
 - **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
   T aus Breite und Tiefe mit Gesamteinschätzung, `?preset=TShape`, Link zur Methodenseite, API/MCP/Export mit `tshape`),
   B-175 (Clips je Tool für die Webseite, `tools/clips/`).
