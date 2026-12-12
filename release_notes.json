@@ -3,6 +3,9 @@
    "url": "https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker"}
 ],
 "releases": [
+  {"number": "2026.18", "date": "2026-12-12", "quiet": true, "items": [
+    {"title": "Small fixes and improvements.", "text": ""}
+  ]},
   {"number": "2026.17", "date": "2026-12-12", "items": [
     {"title": "New card set: T-Shape Skills",
      "text": "See where your team's skills are broad, deep or depend on a single person: everyone rates themselves for each topic, and after the reveal a T shape shows breadth and depth, plus an overall result.",

@@ -38,6 +38,8 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R19 (2026-12-12) – Hinweis auf das Agile Poker Review** (#411; Release Notes 2026.18 leise): B-177 (Karte am linken
+  Rand, Ankündigung in What's new, nur deutsche Browser, bis 15.01.2027 11:45; Termine in `release_notes.json` `events`).
 - **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
   T aus Breite und Tiefe mit Gesamteinschätzung, `?preset=TShape`, Link zur Methodenseite, API/MCP/Export mit `tshape`),
   B-175 (Clips je Tool für die Webseite, `tools/clips/`).
@@ -767,7 +769,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-177 Hinweis auf das „Agile Poker Review“ (offene Online-Session) im Tool
-Status: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer
+Status: Rollout R19 (2026-12-12), PR `release` → `master`. Vorher: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer
 auf https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker (nie direkt auf Meet).
 Grundregel: niemanden vor dem Team bloßstellen – nichts auf dem Tisch, über den Karten, im Presenter-Modus/-Fenster,
 kein Modal, Ton, keine Animation.
