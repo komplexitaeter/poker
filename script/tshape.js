@@ -191,8 +191,12 @@ function tshapeSvg(m, b, v, levels) {
     }
     // the crossbar: breadth from the middle outwards, the reserve hatched beyond it (only with a teacher)
     const reserve = tshapeReserve(m);
-    const w = m.wide / m.n * HALF;
-    const r = reserve / m.n * HALF;
+    // B-176 (Andreas): the first person is the middle segment above the stem (its dividers in line with the stem),
+    // every further person a step on either side in the rest of the bar
+    const step = m.n > 1 ? (HALF - SW / 2) / (m.n - 1) : 0;
+    const ext = k => k <= 0 ? 0 : (m.n === 1 ? HALF : SW / 2 + (k - 1) * step);
+    const w = ext(m.wide);
+    const r = ext(m.wide + reserve) - w;
     if (r > 0) {
         tsSvg('rect', { class: C.reserve + ' ' + C.breadthTone(b.tone), 'data-ts': 'reserve', x: MID - w - r, y: BY, width: 2 * (w + r), height: TH,
             fill: 'url(#' + id + 'h)' }, inside);
@@ -201,11 +205,11 @@ function tshapeSvg(m, b, v, levels) {
         tsSvg('rect', { class: C.fill + ' ' + C.breadthTone(b.tone), x: MID - w, y: BY, width: 2 * w, height: TH,
             fill: 'currentColor', 'data-ts': 'bar' }, inside);
     }
-    // B-176 (Andreas): the crossbar in segments as well, one per person: it grows from the middle, so a person is a
-    // step on either side and the fill and the hatching always end at a divider (none beyond 12, too dense)
+    // the crossbar in segments as well, one per person, so the fill and the hatching always end at a divider (none
+    // beyond 12, too dense)
     if (m.n > 1 && m.n <= 12) {
         for (let k = 1; k < m.n; k++) {
-            for (const x of [MID - k * HALF / m.n, MID + k * HALF / m.n]) {
+            for (const x of [MID - ext(k), MID + ext(k)]) {
                 tsSvg('line', { class: C.divider, x1: x, x2: x, y1: BY, y2: SY, 'data-ts': 'bdiv' }, inside);
             }
         }
