@@ -192,12 +192,14 @@ function tshapeSvg(m, b, v, levels) {
     }
     // the crossbar: breadth from the middle outwards, the reserve hatched beyond it (only with a teacher)
     const reserve = tshapeReserve(m);
-    // B-176 (Andreas): the first person is the middle segment above the stem (its dividers in line with the stem),
-    // every further person a step on either side in the rest of the bar
-    const step = m.n > 1 ? (HALF - SW / 2) / (m.n - 1) : 0;
-    const ext = k => k <= 0 ? 0 : (m.n === 1 ? HALF : SW / 2 + (k - 1) * step);
+    // B-176 (Andreas): the fill in whole segments: the first person the crossing box, everybody all 3 on either side,
+    // in between rounded, at least one segment more from the second person on and full only with everybody
+    const cells = k => k <= 0 ? 0 : (k >= m.n ? 3 : (k === 1 ? 0
+        : Math.min(2, Math.max(1, Math.round((k - 1) / (m.n - 1) * 3)))));
+    const ext = k => k <= 0 ? 0 : SW / 2 + cells(k) * TH;
     const w = ext(m.wide);
-    const r = ext(m.wide + reserve) - w;
+    // the reserve at least one segment beyond the fill when there is one
+    const r = reserve > 0 ? SW / 2 + Math.max(cells(m.wide + reserve), cells(m.wide) + 1) * TH - w : 0;
     if (r > 0) {
         tsSvg('rect', { class: C.reserve + ' ' + C.breadthTone(b.tone), 'data-ts': 'reserve', x: MID - w - r, y: BY, width: 2 * (w + r), height: TH,
             fill: 'url(#' + id + 'h)' }, inside);
