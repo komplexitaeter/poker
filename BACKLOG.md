@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
+  T aus Breite und Tiefe mit Gesamteinschätzung, `?preset=TShape`, Link zur Methodenseite, API/MCP/Export mit `tshape`),
+  B-175 (Clips je Tool für die Webseite, `tools/clips/`).
 - **R17 (2026-12-11) – Magic-Estimation-Artikel** (#389): `?setup=magic` (#386), Link „How Magic Estimation works“ im
   Tab „Game“ (nur deutschsprachige Browser) und leise Release Notes (#388), Messung des roten Punkts (#387, B-164);
   Release Notes 2026.16 leise.
@@ -762,6 +765,29 @@ Status: neu (Andreas, 2026-12-01). Erste echte MCP-Nutzung auf Live (2026-12-01,
 Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne `card` weiter `missing_param`
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
+
+### B-176 T-Shape: Selbsteinschätzung je Thema, Ergebnis als T
+Status: Rollout R18 (2026-12-12), PR `release` → `master`. Vorher: umgesetzt auf `release` (PR #405–#409). Kartenset „T-Shape Skills“, Methode „Team Skills Check“
+(Andreas, 2026-12-11), Methodenseite https://www.komplexitaeter.de/methode/team-skills-check/ (howto-Link), Direktaufruf
+`preset=TShape`. Konzept `docs/tshape-concept.md`, Mockup `mockups/tshape/`. Karten Variante C (Delia), T im Ergebnis
+(Fred, `script/tshape.js`), Texte von Rita gelesen. Gespeichert wird beim „Next item“ nur die Verteilung (`range: false`),
+das Urteil wird nur angezeigt.
+Team sammelt Themenkomplexe als Items; je Thema schätzt sich jede Person selbst ein (0 never heard of it … 4 can
+teach others). Neues Kartenset „T-Shape“ mit eigenen Symbolen; nach dem Aufdecken statt des Histogramms ein T:
+Stamm = Tiefe (höchste Stufe im Team), Querbalken = Breite (Anteil ab Stufe 3), dazu eine abgeleitete Team-Stufe
+(0 nobody knows … 4 well set up). Setup `preset=TShape`. Offen: siehe Konzept, Abschnitt 8.
+API/Export (Ben, Branch `feature/B-176-tshape-api`): `item_result_out()` liefert bei T-Shape-Items `tshape` (breadth {count, of, text}, with_help, depth {level, text}, new_to_me, verdict; `api/lib_tshape.php`, gleiche Regeln/Texte wie `script/tshape.js`), `votes_text` mit Stufentexten („new to me ×2, on my own ×1“), MCP-Text mit dem T in Worten; das Urteil wird aus der Verteilung berechnet, nicht gespeichert.
+
+### B-175 Clips je Tool für die Website (automatisch aufgenommen)
+Status: in Umsetzung (Andreas, 2026-12-11). Gehört zu B-171 (Methoden-/Tool-Seiten auf komplexitaeter.de).
+Je Tool ein kurzer Clip (10–20 s, genau ein Ablauf, ohne Ton, Schleife) für Hero bzw. „So geht's“ der Tool-Seiten:
+MP4 (H.264) + WebM, je unter 2 MB, 16:9, dazu ein Standbild (JPG) als Vorschau; Dateinamen nach Tool-Slug
+(`planning-poker.mp4` …). Tools: Planning Poker (wählen, aufdecken, Ergebnis), Magic Estimation, Tier-Schätzung,
+Team Assessment, Squad Health Check, Delegation Poker, Konsent.
+Entscheidungen (Andreas, 2026-12-11): Oberfläche bleibt englisch wie die App, Inhalte (Teamname, Items, Notiz) deutsch
+und erfunden, keine echten Teamnamen. Aufnahme per Playwright-Skript `tools/clips/` gegen die lokale Testinstanz
+(Adresse wählbar), Umwandlung mit ffmpeg; die Clips kommen nicht ins Repo, sondern als Download im Chat; kein Workflow – die
+Clips sind eine Vorschau und dürfen hinter der App zurückliegen, bei Bedarf lokal neu erzeugen).
 
 ### B-174 Squad Health Check als Setup: Ampel und zehn Themen als Items
 Status: umgesetzt, Hotfix (2026-12-11), dazu Link „Example: Squad Health Check“ beim Set Ampel. Gehört zu B-171 (Deeplinks je Methode), gleiches Muster wie B-173.

@@ -60,6 +60,7 @@ const MILESTONES = array(
     '2026-11-30' => 'Presenter mode',
     '2026-12-03' => 'Magic Estimation (beta), Animals',
     '2026-12-11' => 'Magic Estimation article, ?setup=magic',
+    '2026-12-12' => 'T-Shape Skills (Team Skills Check)',
 );
 /* milestone lines on/off per viewer (localStorage, stats.php only) */
 const MS_STORAGE_KEY = 'stats_milestones';

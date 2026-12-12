@@ -469,7 +469,8 @@ return [
         'summary' => 'Get an item and its result',
         'description' => 'One item by its key (case-insensitive) with its result like the export of the board: the '
             . 'agreed value (for an open item the current proposal), the votes of the last revealed round and the '
-            . 'number of rounds. result is null while no round was played.',
+            . 'number of rounds; for the T-Shape Skills set also tshape (breadth, depth and the overall verdict). result is '
+            . 'null while no round was played.',
         'auth' => 'member',
         'params' => [
             'key' => ['in' => 'path', 'type' => 'string', 'required' => true, 'max_length' => 20,
@@ -1059,12 +1060,36 @@ return [
                 'card_key' => ['type' => 'string', 'nullable' => true, 'description' => 'Key of that card.'],
                 'chosen' => ['type' => 'boolean', 'description' => 'true if the team picked the card, false if automatic (highest vote).'],
                 'votes' => 'ItemVote[]',
-                'votes_text' => ['type' => 'string', 'description' => 'The votes as text, e.g. "5 ×2, 8 ×3".'],
+                'votes_text' => ['type' => 'string', 'description' => 'The votes as text, e.g. "5 ×2, 8 ×3" '
+                    . '(T-Shape cards by their level, e.g. "new to me ×2, on my own ×1").'],
                 'rounds' => ['type' => 'integer', 'description' => 'Revealed rounds played for the item.'],
                 'last_round_date' => ['type' => 'string', 'nullable' => true, 'description' => 'ISO 8601, UTC.'],
                 'done_date' => ['type' => 'string', 'nullable' => true, 'description' => 'ISO 8601, UTC; null while open.'],
+                'estimated_by' => ['type' => 'string', 'enum' => ['magic'],
+                                   'description' => 'Only if the value comes from Magic Estimation.'],
+                'tshape' => 'ItemTshape',
             ],
             'required' => ['value', 'card_key', 'chosen', 'votes', 'votes_text', 'rounds', 'last_round_date', 'done_date'],
+        ],
+        'ItemTshape' => [
+            'type' => 'object',
+            'description' => 'Only for items voted with the T-Shape Skills set: the team\'s T for the item, as the board shows it. '
+                . 'Breadth = people who can do it alone (level 3-4), depth = the highest level played; coffee and ? do not count.',
+            'properties' => [
+                'breadth' => ['type' => 'object', 'properties' => [
+                    'count' => ['type' => 'integer', 'description' => 'People who can do it alone.'],
+                    'of' => ['type' => 'integer', 'description' => 'People with a T-Shape card.'],
+                    'text' => ['type' => 'string', 'description' => 'e.g. "Only one of us can do it".'],
+                ], 'required' => ['count', 'of', 'text']],
+                'with_help' => ['type' => 'integer', 'description' => 'People who can pitch in with help (level 2).'],
+                'depth' => ['type' => 'object', 'properties' => [
+                    'level' => ['type' => 'integer', 'description' => '0 (new to me) … 4 (can teach).'],
+                    'text' => ['type' => 'string', 'description' => 'e.g. "We can teach it".'],
+                ], 'required' => ['level', 'text']],
+                'new_to_me' => ['type' => 'integer', 'description' => 'People to whom the topic is new (level 0).'],
+                'verdict' => ['type' => 'string', 'description' => 'Overall, e.g. "Well set up".'],
+            ],
+            'required' => ['breadth', 'with_help', 'depth', 'new_to_me', 'verdict'],
         ],
         'ItemVote' => [
             'type' => 'object',

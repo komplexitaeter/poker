@@ -232,12 +232,12 @@ test('"+ New set" from a built-in set: the choice, Esc cancels, Fibonacci fills 
   // the choice in the overlay: from scratch or a built-in set (a row per group); Esc cancels, nothing is stored
   await alice.locator('#deck_new_set').click();
   await expect(editor(alice)).toBeVisible();
-  await expect(alice.locator('#cs_from [data-group]')).toHaveCount(9); // B-144: with Animals
+  await expect(alice.locator('#cs_from [data-group]')).toHaveCount(10); // B-144: with Animals, B-176: T-Shape
   await expect(alice.locator('#cs_from [data-group="fib"]')).toContainText('Fibonacci');
   // Andreas (compact list): one line per row, no line below the names, "Start from scratch" first
   await expect(alice.locator('#cs_body small')).toHaveCount(0);
   await expect(alice.locator('#cs_body .dm-prow-b').first()).toHaveAttribute('id', 'cs_scratch');
-  await expect(alice.locator('#cs_from [data-group] .dm-fan')).toHaveCount(9);
+  await expect(alice.locator('#cs_from [data-group] .dm-fan')).toHaveCount(10);
   await expect(alice.locator('#cs_save')).toHaveCount(0);
   await alice.keyboard.press('Escape');
   await expect(editor(alice)).toBeHidden();

@@ -107,6 +107,11 @@ body {
     --c-g5: #57c287; --on-c-g5: #1d2027;
     --c-g6: #5aa8e6; --on-c-g6: #1d2027;
     --c-g7: #8f84f0; --on-c-g7: #1d2027;
+    --c-ts0: #5b6170; --on-c-ts0: #ffffff;
+    --c-ts1: #4a62c4; --on-c-ts1: #ffffff;
+    --c-ts2: #5f80ff; --on-c-ts2: #1d2027;
+    --c-ts3: #97a6ff; --on-c-ts3: #1d2027;
+    --c-ts4: #d2d8ff; --on-c-ts4: #1d2027;
 
     /* palette for custom cards */
     --c-red: #d86464; --on-c-red: #1d2027;
@@ -204,6 +209,11 @@ body.light-theme {
     --c-g5: #3f9e6a; --on-c-g5: #1d2027;
     --c-g6: #2f7fb8; --on-c-g6: #ffffff;
     --c-g7: #5b4fc4; --on-c-g7: #ffffff;
+    --c-ts0: #c3c6cf; --on-c-ts0: #1d2027;
+    --c-ts1: #a9b8f2; --on-c-ts1: #1d2027;
+    --c-ts2: #6f88ec; --on-c-ts2: #1d2027;
+    --c-ts3: #3f52d6; --on-c-ts3: #ffffff;
+    --c-ts4: #24247f; --on-c-ts4: #ffffff;
 
     /* palette for custom cards */
     --c-red: #d23a3a; --on-c-red: #ffffff;

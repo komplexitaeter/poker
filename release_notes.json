@@ -1,4 +1,14 @@
 {"releases": [
+  {"number": "2026.17", "date": "2026-12-12", "items": [
+    {"title": "New card set: T-Shape Skills",
+     "text": "See where your team's skills are broad, deep or depend on a single person: everyone rates themselves for each topic, and after the reveal a T shape shows breadth and depth, plus an overall result.",
+     "where": "Board settings → Deck → Change → T-Shape Skills"},
+    {"title": "Learn how to run a Team Skills Check",
+     "text": "An article explains the Team Skills Check, the method behind the T-Shape Skills cards, and how to run it with your team.",
+     "where": "Board settings → Deck (with T-Shape Skills selected), below the cards",
+     "lang": "de",
+     "links": [{"label": "How the Team Skills Check works", "url": "https://www.komplexitaeter.de/methode/team-skills-check/"}]}
+  ]},
   {"number": "2026.16", "date": "2026-12-11", "quiet": true, "items": [
     {"title": "Learn how Magic Estimation works",
      "text": "An article explains the method and how to run it with your team.",
