@@ -20,8 +20,9 @@ const REVIEW_TZ = 'Europe/Berlin';
 const REVIEW_HIDDEN_KEY = 'REVIEW_HINT_HIDDEN'; // the id of the event whose card was closed with ×
 
 const REVIEW_TEXT = {
-    title: (weekday, time) => 'Agile Poker Review, ' + weekday + ' ' + time,
-    today: time => 'Heute ' + time + ': Agile Poker Review',
+    // Delia: day and time never apart ("Fr. 11 Uhr" on one line): no-break spaces, the text stays the same
+    title: (weekday, time) => 'Agile Poker Review, ' + (weekday + ' ' + time).replace(/ /g, '\u00a0'),
+    today: time => 'Heute ' + time.replace(/ /g, '\u00a0') + ': Agile Poker Review',
     text: 'Was ist neu, was wünscht ihr euch? Offen für alle, online.',
     join: 'Dabei sein →',
     close: 'Hinweis ausblenden',
