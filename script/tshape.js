@@ -207,6 +207,8 @@ function tshapeSvg(m, b, v, levels) {
     }
     // the crossbar in segments as well, one per person, so the fill and the hatching always end at a divider (none
     // beyond 12, too dense)
+    // the crossing box, shared by crossbar and stem (as on the cards), closed towards the stem as well (over the fill)
+    tsSvg('line', { class: C.divider, x1: SX, x2: SX + SW, y1: SY, y2: SY, 'data-ts': 'cross' }, inside);
     if (m.n > 1 && m.n <= 12) {
         for (let k = 1; k < m.n; k++) {
             for (const x of [MID - ext(k), MID + ext(k)]) {
@@ -215,6 +217,13 @@ function tshapeSvg(m, b, v, levels) {
         }
     }
     tsSvg('path', { d: outline, class: C.line, fill: 'none', stroke: 'currentColor', 'stroke-width': 2 }, svg);
+    // B-176 (Andreas): everybody new to it (depth 0): the × in the crossing box, as on the card "new to me"
+    if (m.depth === 0) {
+        const p = 12;
+        tsSvg('path', { class: C.line, 'data-ts': 'none', fill: 'none', stroke: 'currentColor', 'stroke-width': 2,
+            'stroke-linecap': 'round', d: 'M' + (SX + p) + ' ' + (BY + p) + 'L' + (SX + SW - p) + ' ' + (SY - p)
+                + 'M' + (SX + SW - p) + ' ' + (BY + p) + 'L' + (SX + p) + ' ' + (SY - p) }, svg);
+    }
 
     // labels outside the T: breadth on top, the levels left of the stem, the people per level right of it
     const label = tsSvg('text', { class: C.breadthLabel, x: MID, y: 13, 'text-anchor': 'middle', fill: 'currentColor',

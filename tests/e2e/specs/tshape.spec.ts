@@ -103,6 +103,15 @@ test('T-shape: the T instead of the spread, breadth, depth and verdict for three
   await expect(verdict(alice)).toHaveText('Well set up');
   await expect(levelCount(alice, 0)).toHaveAttribute('data-level-count', '0');
   await expect(alice.locator('#tshape [data-ts="bar"]')).toHaveCount(1);
+  await expect(alice.locator('#tshape [data-ts="none"]')).toHaveCount(0);
+
+  // 4) everybody new to it: the × in the crossing box, as on the card (Andreas 2026-12-12)
+  await newRound(alice, t);
+  await round(alice, t, ids, ['tshape0', 'tshape0', 'tshape0', 'tshape0'], 'tshape0');
+  await expect(verdict(alice)).toHaveText('Nobody knows what this is');
+  await expect(alice.locator('#tshape [data-ts="none"]')).toHaveCount(1);
+  await expect(alice.locator('#tshape [data-ts="cross"]')).toHaveCount(1);
+  await expect(alice.locator('#tshape [data-ts="bar"], #tshape [data-ts="stem"]')).toHaveCount(0);
 
   // another deck: the spread again, no T
   await newRound(alice, t);
