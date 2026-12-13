@@ -7663,7 +7663,9 @@ body.api-doc {
     .review-hint.rh-observer:not(.rh-open) { padding: 8px 8px 8px 11px; }
 }
 html.pk-presenter #review_hint,
-html.pk-remote #review_hint { display: none; } /* presenter mode switches without a board state (review_hint.js) */
+html.pk-remote #review_hint,
+html.pk-presenter #team_check,
+html.pk-remote #team_check { display: none; } /* presenter mode switches without a board state (review_hint.js) */
 .rh-tab { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-m); cursor: pointer; }
 .rh-tab:hover .rh-cal { border-color: var(--text); }
 .rh-tab[hidden], .rh-cal-static[hidden], .rh-main[hidden] { display: none; }
@@ -7692,6 +7694,59 @@ html.pk-remote #review_hint { display: none; } /* presenter mode switches withou
 .rh-close .i { width: 14px; height: 14px; }
 .rh-close:hover { color: var(--text); background: var(--bg-4); }
 .rh-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- B-178: the Team-Check (team_check.js) ----------
+ * The box of the review hint (.review-hint above: place, edge, colours, width when open); folded a small tab with an
+ * icon and "Team-Check". Open: the question, two quotes as quiet cards (links) with "oder" between them, a quiet
+ * text button and the small note. Minimal, Delia polishes. */
+@media (min-width: 800px) and (hover: hover) and (pointer: fine) {
+    .review-hint.tc:not(.rh-open) { padding: 8px 10px 8px 11px; }
+}
+.tc-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.tc-tab .i { width: 16px; height: 16px; color: var(--brand-pink); }
+.tc-tab:hover { color: var(--link-color); }
+.tc-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tc-main { align-self: stretch; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tc-main[hidden] { display: none; }
+.tc-q { margin: 0; padding-right: 22px; font-size: var(--fs-s); font-weight: 700; line-height: 1.3; }
+.tc-quote {
+    display: block;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-2);
+    color: var(--text);
+    text-decoration: none;
+}
+.tc-quote:hover { border-color: var(--link-color); }
+.tc-quote:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tc-or { align-self: center; color: var(--muted); }
+.tc-none {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.tc-none:hover { color: var(--text); }
+.tc-none:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tc-note { margin: 0; color: var(--muted); font-size: 11px; }
 
 /* ---------- Presenter (B-114) ----------
  * One button in the header (#presenter_btn, next to the QR code) switches two things at once (presenter.js):
