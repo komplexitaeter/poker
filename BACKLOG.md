@@ -768,6 +768,25 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-178 Box „Team-Check“ am linken Rand (Teaser für den Team-Navigator)
+Status: im Sprint (Andreas, 2026-12-13). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
+zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
+- **Platz/Optik:** derselbe Reiter am linken Rand wie die Review-Box (B-177), gleiche Größe und Akzent, hell/dunkel wie
+  die App. Immer nur eine Box: die Review-Box hat Vorrang; der Team-Check erscheint erst, wenn sie weggeklickt ist
+  oder es sie nicht (mehr) gibt (Spieler sehen die Review-Box nie, also gleich den Team-Check).
+- **Wer:** alle (Spieler und Beobachter) sehen zugeklappt den kleinen Reiter „Team-Check“; die Zitate nur nach eigenem
+  Klick. Nur bei deutscher Browsersprache (`navigator.languages[0]`), nur wenn die Team-Einstellung „Tips“ an ist
+  (`show_tips`, B-96), nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (Andreas, 2026-12-13).
+- **Aufgeklappt:** „Welche Aussage trifft eher auf dein Team zu?“, zwei Zitate als klickbare Karten untereinander mit
+  „oder“ dazwischen, dezenter Link „Trifft beides nicht zu“, klein „Führt zum Team-Navigator auf komplexitaeter.de“.
+  Bei jedem Aufklappen zwei zufällige Zitate aus zwei verschiedenen Feldern. X klappt nur zu.
+- **Klick auf ein Zitat:** Link aus `link` der Datei (`{feldA}-{indexA}-{feldB}-{indexB}-{gewaehlt}`, oben = A, 0/1 =
+  gewählt) in neuem Tab (`target=_blank rel=noopener`); danach Box für heute weg. **„Trifft beides nicht zu“:** Box für
+  heute weg. Merken pro Browser in `localStorage` (Datum).
+- **Daten:** `GET https://www.komplexitaeter.de/wp-content/uploads/kx-navigator/quotes.json` (CORS offen, Cache 1 h,
+  Format `{version, link, felder:[{id, zitate[]}]}`), nichts fest einbauen. Geladen nur, wenn die Box gezeigt würde;
+  Fehler → keine Box, keine Meldung. Es geht nichts aus der App an die Webseite außer dem Link mit Zitat-Nummern.
+
 ### B-177 Hinweis auf das „Agile Poker Review“ (offene Online-Session) im Tool
 Status: live (R19, 2026-12-12). Vorher: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer
 auf https://www.komplexitaeter.de/agile-poker-review/?ref=agile-poker (nie direkt auf Meet).
