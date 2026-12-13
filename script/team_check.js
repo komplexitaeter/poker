@@ -182,9 +182,11 @@ document.addEventListener('DOMContentLoaded', () => {
     box.querySelector('.tc-note').textContent = TEAM_CHECK_TEXT.note;
     box.querySelector('.tc-close').setAttribute('aria-label', TEAM_CHECK_TEXT.close);
     box.querySelector('.tc-tab').addEventListener('click', () => teamCheckToggle(!gTeamCheckOpen));
-    box.querySelector('.tc-close').addEventListener('click', () => {
+    box.querySelector('.tc-close').addEventListener('click', event => {
         teamCheckToggle(false);
-        box.querySelector('.tc-tab').focus();
+        // focus back on the tab only for the keyboard (detail 0): after a mouse click a focused tab would show its
+        // focus ring (Safari) and keep the text slid out
+        if (event.detail === 0) box.querySelector('.tc-tab').focus();
     });
     // the link opens in the new tab first (default action), then the box goes
     box.querySelectorAll('.tc-quote').forEach(a => a.addEventListener('click', () => setTimeout(teamCheckDone, 0)));

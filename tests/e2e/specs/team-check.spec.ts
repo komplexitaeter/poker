@@ -176,8 +176,11 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
       .map(async sel => (await main.locator(sel).boundingBox())!.y));
     expect([...ys].sort((x, y) => x - y)).toEqual(ys);
 
-    if (round === 0) await box(page).locator('.tc-close').click();
-    else if (round === 1) await page.keyboard.press('Escape');
+    if (round === 0) {
+      await box(page).locator('.tc-close').click();
+      // a mouse click leaves no focus on the tab (no focus ring, the text slides back)
+      expect(await page.evaluate(() => document.activeElement?.classList.contains('tc-tab'))).toBe(false);
+    } else if (round === 1) await page.keyboard.press('Escape');
     else await tab(page).click();
     await expectFolded(page); // folded, not gone
   }
