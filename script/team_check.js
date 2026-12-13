@@ -63,10 +63,11 @@ function teamCheckValid(data) {
     if (data === null || typeof data !== 'object') return null;
     const link = data.link;
     if (typeof link !== 'string' || !link.startsWith('https://www.komplexitaeter.de/')) return null;
-    if (!Array.isArray(data.felder)) return null;
+    if (!Array.isArray(data.felder) || data.felder.length > 50) return null;
     const fields = data.felder.filter(f => f !== null && typeof f === 'object' && typeof f.id === 'string'
         && /^[a-z]+$/.test(f.id) && Array.isArray(f.zitate) && f.zitate.length > 0
-        && f.zitate.every(q => typeof q === 'string' && q.trim() !== ''));
+        && f.zitate.length <= 50
+        && f.zitate.every(q => typeof q === 'string' && q.trim() !== '' && q.length <= 300));
     if (fields.length < 2 || fields.length !== data.felder.length) return null;
     return { link, fields: fields.map(f => ({ id: f.id, quotes: f.zitate.slice() })) };
 }
@@ -74,7 +75,7 @@ function teamCheckValid(data) {
 /* loads the quotes once per page; resolves to the checked data or false */
 function teamCheckLoad() {
     if (gTeamCheckData === null) {
-        gTeamCheckData = fetch(TEAM_CHECK_URL, { credentials: 'omit', cache: 'default' })
+        gTeamCheckData = fetch(TEAM_CHECK_URL, { credentials: 'omit', cache: 'default', referrerPolicy: 'no-referrer' })
             .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
             .then(data => teamCheckValid(data) || false, () => false)
             .then(data => {

@@ -157,7 +157,7 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
     for (const q of picked) {
       expect(QUOTES[q.field][q.index]).toBe(q.text);
       expect(q.target).toBe('_blank');
-      expect(q.rel).toBe('noopener');
+      expect(q.rel).toBe('noopener noreferrer');
     }
     const base = `https://www.komplexitaeter.de/methoden/?ref=agile-poker#s-${a.field}-${a.index}-${b.field}-${b.index}-`;
     expect(a.href).toBe(base + '0');
