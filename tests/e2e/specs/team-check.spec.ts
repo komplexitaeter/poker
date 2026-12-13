@@ -21,7 +21,7 @@ const DATA = { version: 3, link: LINK, felder: Object.entries(QUOTES).map(([id, 
 
 const DESKTOP = { width: 1280, height: 900 };
 const BEFORE = '2027-01-10T12:00:00+01:00';  // a Sunday before the review event (2027-01-15, 11:00-11:45 Berlin)
-const AFTER = '2027-01-20T12:00:00+01:00';   // after the review event: no review hint, the Team-Check may show
+const AFTER = '2099-01-20T12:00:00+01:00';   // after every review event (release_notes.json): no review hint
 
 const box = (page: Page) => page.locator('#team_check');
 const tab = (page: Page) => box(page).locator('.tc-tab');
@@ -210,12 +210,12 @@ test('a quote opens the navigator in a new tab; the box is gone for today, back 
   const opened = await popup;
   await expect.poll(() => opened.url()).toBe(href);
   await expect(box(page)).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('TEAM_CHECK_HIDDEN'))).toBe('2027-01-20');
+  expect(await page.evaluate(() => localStorage.getItem('TEAM_CHECK_HIDDEN'))).toBe('2099-01-20');
   await page.reload();
   await settled(page);
   await expect(box(page)).toBeHidden();
 
-  await page.clock.setFixedTime(new Date('2027-01-21T08:00:00+01:00'));
+  await page.clock.setFixedTime(new Date('2099-01-21T08:00:00+01:00'));
   await page.reload();
   await expectFolded(page);
 });
