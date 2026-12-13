@@ -182,6 +182,7 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
     const main = box(page).locator('.tc-main');
     await expect(main).toBeVisible();
     await expect(main.locator('.tc-q')).toHaveText('Was hört man in eurem Team häufiger?');
+    await expect(tab(page)).toHaveText('Team-Check'); // no question mark when unfolded
     await expect(main.locator('.tc-or')).toHaveText('oder');
     await expect(main.locator('.tc-none')).toHaveText('Trifft beides nicht zu');
     await expect(main.locator('.tc-note')).toHaveText('Führt zum Team-Navigator auf komplexitaeter.de');

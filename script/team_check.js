@@ -22,6 +22,7 @@ const TEAM_CHECK_TZ = 'Europe/Berlin';
 
 const TEAM_CHECK_TEXT = {
     tab: 'Team-Check?',
+    tabOpen: 'Team-Check', // unfolded: the question below asks already (Andreas, 2026-12-13)
     open: 'Team-Check öffnen',
     fold: 'Team-Check einklappen',
     question: 'Was hört man in eurem Team häufiger?',
@@ -171,6 +172,9 @@ function syncTeamCheck(json) {
     tab.setAttribute('aria-expanded', gTeamCheckOpen ? 'true' : 'false');
     tab.setAttribute('aria-label', gTeamCheckOpen ? TEAM_CHECK_TEXT.fold : TEAM_CHECK_TEXT.open);
     box.querySelector('.tc-main').hidden = !gTeamCheckOpen;
+    const label = box.querySelector('.tc-tab-t');
+    const labelText = gTeamCheckOpen ? TEAM_CHECK_TEXT.tabOpen : TEAM_CHECK_TEXT.tab;
+    if (label.textContent !== labelText) label.textContent = labelText;
     box.hidden = false;
 }
 
