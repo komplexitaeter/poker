@@ -241,7 +241,8 @@ function reviewClose() {
     try { localStorage.setItem(REVIEW_HIDDEN_KEY, card.dataset.review || ''); } catch (e) { /* only for this page */ }
     if (gReviewEvent !== null) gReviewEvent = { ...gReviewEvent, end: 0 }; // gone for this page in any case
     card.hidden = true;
-    if (typeof syncTeamCheck === 'function') syncTeamCheck(); // B-178: now the Team-Check may show
+    // B-178: the Team-Check follows with the own next "New round" (teamCheckDefer() in team_check.js), not at once
+    if (typeof teamCheckDefer === 'function') teamCheckDefer();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

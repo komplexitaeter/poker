@@ -22,6 +22,7 @@ const TEAM_CHECK_TZ = 'Europe/Berlin';
 
 const TEAM_CHECK_TEXT = {
     tab: 'Team-Check?',
+    tabOpen: 'Team-Check', // unfolded: the question below asks already (Andreas, 2026-12-13)
     open: 'Team-Check öffnen',
     fold: 'Team-Check einklappen',
     question: 'Was hört man in eurem Team häufiger?',
@@ -32,6 +33,7 @@ const TEAM_CHECK_TEXT = {
 };
 
 let gTeamCheckJson = null;   // the board state shown last
+let gTeamCheckDeferred = false; // the review hint was closed with × on this page: wait for the own next "New round"
 let gTeamCheckOpen = false;  // unfolded (this page only)
 let gTeamCheckData = null;   // null: not asked yet; a promise while loading; then the checked data or false
 
@@ -91,6 +93,7 @@ function teamCheckLoad() {
 function teamCheckWanted(json) {
     if (json === null || typeof json !== 'object') return false;
     if (json.player_type !== 'OBSERVER') return false; // observers only for a start (Andreas, 2026-12-13)
+    if (gTeamCheckDeferred) return false; // not right after closing the review hint (teamCheckDefer())
     if (json.show_tips === 0) return false;
     const html = document.documentElement.classList;
     if (html.contains('pk-presenter') || html.contains('pk-remote')) return false;
@@ -135,6 +138,20 @@ function teamCheckFill(data) {
     });
 }
 
+/* Andreas: after the review hint is closed with ×, the Team-Check does not follow at once but with the person's own
+ * next click on "New round" / "Restart round" (teamCheckRelease(), newRound() in script.js); otherwise on the next
+ * page load (only this page's flag, nothing stored). The review event ending by itself shows it at once. */
+function teamCheckDefer() {
+    gTeamCheckDeferred = true;
+    syncTeamCheck();
+}
+
+function teamCheckRelease() {
+    if (!gTeamCheckDeferred) return;
+    gTeamCheckDeferred = false;
+    syncTeamCheck();
+}
+
 /* the box: with every board state shown (updateDom() in script.js), when the quotes arrive and when the review hint
  * changes (review_hint.js) */
 function syncTeamCheck(json) {
@@ -155,6 +172,9 @@ function syncTeamCheck(json) {
     tab.setAttribute('aria-expanded', gTeamCheckOpen ? 'true' : 'false');
     tab.setAttribute('aria-label', gTeamCheckOpen ? TEAM_CHECK_TEXT.fold : TEAM_CHECK_TEXT.open);
     box.querySelector('.tc-main').hidden = !gTeamCheckOpen;
+    const label = box.querySelector('.tc-tab-t');
+    const labelText = gTeamCheckOpen ? TEAM_CHECK_TEXT.tabOpen : TEAM_CHECK_TEXT.tab;
+    if (label.textContent !== labelText) label.textContent = labelText;
     box.hidden = false;
 }
 

@@ -126,8 +126,8 @@ test('Tips off: no box, the quotes are not even loaded (B-178)', async ({ browse
   expect(calls.n).toBe(0);
 });
 
-test('an observer: the review hint first; closed with ×, the Team-Check shows (B-178)', async ({ browser }) => {
-  const { page } = await boardAt(browser, 'Check Observer', {}, { time: BEFORE });
+test('an observer: the review hint first; closed with ×, the Team-Check follows the own next "New round" or a reload (B-178)', async ({ browser }) => {
+  const { page, url, t } = await boardAt(browser, 'Check Observer', {}, { time: BEFORE });
   await joinAsObserver(page, 'Olga');
   await expect(review(page).locator('.rh-tab')).toBeVisible();
   await settled(page);
@@ -135,7 +135,29 @@ test('an observer: the review hint first; closed with ×, the Team-Check shows (
   await review(page).locator('.rh-tab').click();
   await review(page).locator('.rh-close').click();
   await expect(review(page)).toBeHidden();
+  await page.waitForTimeout(700); // as in settled(): not right after the ×
+  await expect(box(page)).toBeHidden();
+
+  // a card on the table enables "Restart round"; a new board state alone does not bring the box
+  const [bob] = await addPlayersViaApi(page, url, ['Bob']);
+  const res = await page.request.post(`/api/setc.php?${new URLSearchParams({ t, cardkey: 'five001' })}`, asUser(bob));
+  expect(res.ok()).toBeTruthy();
+  await expect(page.locator('#newroundbtn')).toBeEnabled();
+  await page.waitForTimeout(700);
+  await expect(box(page)).toBeHidden();
+  await page.locator('#newroundbtn').click();
   await expectFolded(page);
+
+  // never clicked: the next page load shows it (the review hint stays closed)
+  const other = await boardAt(browser, 'Check Observer Reload', {}, { time: BEFORE });
+  await joinAsObserver(other.page, 'Otto');
+  await review(other.page).locator('.rh-tab').click();
+  await review(other.page).locator('.rh-close').click();
+  await other.page.waitForTimeout(700);
+  await expect(box(other.page)).toBeHidden();
+  await other.page.reload();
+  await expectFolded(other.page);
+  await expect(review(other.page)).toBeHidden();
 });
 
 test('an observer: once the review event has ended, the Team-Check shows (B-178)', async ({ browser }) => {
@@ -160,6 +182,7 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
     const main = box(page).locator('.tc-main');
     await expect(main).toBeVisible();
     await expect(main.locator('.tc-q')).toHaveText('Was hört man in eurem Team häufiger?');
+    await expect(tab(page)).toHaveText('Team-Check'); // no question mark when unfolded
     await expect(main.locator('.tc-or')).toHaveText('oder');
     await expect(main.locator('.tc-none')).toHaveText('Trifft beides nicht zu');
     await expect(main.locator('.tc-note')).toHaveText('Führt zum Team-Navigator auf komplexitaeter.de');

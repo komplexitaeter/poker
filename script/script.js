@@ -136,6 +136,7 @@ function getBrowserWidth(){
 }
 
 function newRound() {
+    if (typeof teamCheckRelease === 'function') teamCheckRelease(); // B-178 (team_check.js)
     let url = './api/newround.php?t=' + encodeURIComponent(t);
     apiWrite(url);
 }
