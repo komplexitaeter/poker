@@ -38,6 +38,7 @@ const REVIEW_TEXT = {
 let gReviewEvent = null;   // the next event (null: none, not loaded, or not a German browser)
 let gReviewJson = null;    // the board state shown last (for a check after the notes arrive)
 let gReviewOpen = false;   // an observer unfolded the tab (this page only)
+let gReviewReady = false;  // B-178: the notes have answered (or are never asked): the card's decision is final
 let gReviewTimer = null;   // the next moment the texts change without a new board state (see reviewArm())
 const REVIEW_MAX_DELAY = 20 * 24 * 3600 * 1000; // below the setTimeout limit (about 24.8 days): longer waits re-arm
 
@@ -150,6 +151,14 @@ function reviewForMe(json) {
     return json !== null && typeof json === 'object' && json.player_type === 'OBSERVER';
 }
 
+/* B-178: one box at a time at the left edge, this card wins: the Team-Check (team_check.js) waits while the card shows
+ * or may still show (an observer before the notes have answered) */
+function reviewBlocksTeamCheck() {
+    if (!reviewForMe(gReviewJson)) return false;
+    const card = document.getElementById('review_hint');
+    return !gReviewReady || (card !== null && !card.hidden);
+}
+
 /* the card: with every board state shown (updateDom() in script.js) and once the notes are there: the tab of an
  * observer, unfolded on request */
 function syncReviewHint(json) {
@@ -163,6 +172,7 @@ function syncReviewHint(json) {
     const show = ev !== null && !presenter && !reviewHiddenFor(ev.id) && reviewForMe(gReviewJson);
     if (!show) {
         if (!card.hidden) card.hidden = true;
+        if (typeof syncTeamCheck === 'function') syncTeamCheck(); // B-178
         return;
     }
     const observer = gReviewJson.player_type === 'OBSERVER';
@@ -183,6 +193,7 @@ function syncReviewHint(json) {
     card.querySelector('.rh-cal-static').hidden = observer;
     card.querySelector('.rh-main').hidden = !open;
     card.hidden = false;
+    if (typeof syncTeamCheck === 'function') syncTeamCheck(); // B-178: hides it
 }
 
 /* midnight in Berlin at the start of the event day (ms) */
@@ -230,6 +241,7 @@ function reviewClose() {
     try { localStorage.setItem(REVIEW_HIDDEN_KEY, card.dataset.review || ''); } catch (e) { /* only for this page */ }
     if (gReviewEvent !== null) gReviewEvent = { ...gReviewEvent, end: 0 }; // gone for this page in any case
     card.hidden = true;
+    if (typeof syncTeamCheck === 'function') syncTeamCheck(); // B-178: now the Team-Check may show
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -249,10 +261,17 @@ document.addEventListener('DOMContentLoaded', () => {
         card.querySelector('.rh-tab').focus();
     });
     // the notes only for German browsers, not in the presenter window (once per page, shared with "What's new")
-    if (!reviewGerman() || (typeof isRemote === 'function' && isRemote()) || typeof notesData !== 'function') return;
+    if (!reviewGerman() || (typeof isRemote === 'function' && isRemote()) || typeof notesData !== 'function') {
+        gReviewReady = true;
+        return;
+    }
     notesData().then(data => {
         gReviewEvent = reviewNextEvent(data, Date.now());
+        gReviewReady = true;
         syncReviewHint();
         reviewArm();
-    }, () => { /* no notes, no card */ });
+    }, () => {
+        gReviewReady = true; // no notes, no card
+        syncReviewHint();
+    });
 });

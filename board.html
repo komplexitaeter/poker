@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.52" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.54" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -75,8 +75,9 @@
     <script defer src="script/presenter.js?v=9" type="text/javascript"></script>
     <script defer src="script/magic.js?v=40" type="text/javascript"></script>
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
-    <script defer src="script/review_hint.js?v=5" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.72" type="text/javascript"></script>
+    <script defer src="script/review_hint.js?v=6" type="text/javascript"></script>
+    <script defer src="script/team_check.js?v=3" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.73" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -413,6 +414,22 @@
         </div>
     </aside>
 
+    <!-- B-178: the "Team-Check" (German browsers, Tips on; only while the review hint is not shown): the same tab at
+         the left edge, a click unfolds two quotes of the Team-Navigator (links to komplexitaeter.de, new tab). Filled by
+         team_check.js (textContent / setAttribute), style.css "B-178" -->
+    <aside id="team_check" class="review-hint tc" lang="de" aria-label="Team-Check" hidden>
+        <button type="button" class="tc-tab" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span class="tc-tab-t"></span></button>
+        <div class="tc-main" hidden>
+            <p class="tc-q"></p>
+            <a class="tc-quote" target="_blank" rel="noopener noreferrer"></a>
+            <span class="tc-or"></span>
+            <a class="tc-quote" target="_blank" rel="noopener noreferrer"></a>
+            <button type="button" class="tc-none"></button>
+            <p class="tc-note"></p>
+            <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+    </aside>
+
     <!-- B-51: the menu. One component (style.css, "Menu panel"):
          large screens = side panel on the right, from below the header down to the bottom edge
          (non-modal, covers topic, table and deck); phones = bottom sheet over a backdrop (modal).
@@ -564,14 +581,14 @@
                             <button type="button" id="cet_change_name" class="btn-box" onclick="updateTeamName()">Save</button>
                         </div>
                     </div>
-                    <!-- B-96: the tips in the column (#round_tip) for the whole team (show_tips, changeShowTips()) -->
+                    <!-- B-96: the tips in the column (#round_tip) for the whole team (show_tips, changeShowTips()); also switches the Team-Check (B-178) -->
                     <fieldset class="f" id="cet_show_tips">
-                        <legend class="lab">Tips</legend>
+                        <legend class="lab">Tips &amp; Team-Check</legend>
                         <div class="seg">
                             <label><input type="radio" name="cet_show_tips" value="0" onchange="changeShowTips(this.value)"/><span>Off</span></label>
                             <label><input type="radio" name="cet_show_tips" value="1" onchange="changeShowTips(this.value)"/><span>On</span></label>
                         </div>
-                        <p class="hint">Short hints for everyone on what to do next (large screens).</p>
+                        <p class="hint">Short hints for everyone on what to do next, and the Team-Check.</p>
                     </fieldset>
                     <!-- B-151: "Allow AI assistants" for the whole team (allow_ai, changeAllowAi() in script_feedback.js; Andreas,
                          data protection). Off: /mcp refuses every call of the team, #ai_btn and #join_mcp_hint are hidden -->
