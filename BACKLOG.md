@@ -768,6 +768,20 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-179 Karte nach dem Aufdecken nicht mehr zurücknehmen – auch nicht über API/MCP
+Status: neu, keine Prio (Andreas, 2026-12-13). Anlass: B-178 (Team-Check nach neuer Runde).
+- **Ist:** Im Board nimmt ein zweiter Klick auf die eigene Karte sie nach dem Aufdecken nicht mehr zurück
+  (`setC()` in `script/script.js`, `gAllPlayersReady`). Die API erlaubt es weiterhin: `setc.php` ohne Karte, REST
+  `card_withdraw`, MCP `play_card` mit `withdraw` – die Karten sind dann wieder verdeckt; `core_card_set()`
+  (`api/lib_core_member.php`) merkt sich dabei die Karte vom Aufdecken für „See changed cards“ (B-115).
+- **Soll:** Nach dem Aufdecken (alle Spieler haben eine Karte) lehnen alle Wege das Zurücknehmen ab, z. B.
+  `409 round_revealed` mit verständlichem Text für MCP. Ändern einer Karte nach dem Aufdecken bleibt wie heute.
+- **Tests:** nach dem Aufdecken kein Zurücknehmen (Board, `setc.php`, REST, MCP); Gegentest: solange noch nicht alle
+  gelegt haben, geht es. Bestehende Tests, die sich auf das bisherige Verhalten stützen, anpassen
+  (`card-changed.spec.ts` „Carol takes her card back“, `card-changes-toggle.spec.ts`).
+- **Offen:** Was passiert mit einer liegenden Karte, wenn ein Spieler nach dem Aufdecken den Tisch verlässt oder
+  entfernt wird (bleibt aufgedeckt)? Folgt aus der Regel B-115 für „See changed cards“ etwas?
+
 ### B-178 Box „Team-Check“ am linken Rand (Teaser für den Team-Navigator)
 Status: im Sprint (Andreas, 2026-12-13). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
 zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
