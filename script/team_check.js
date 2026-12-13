@@ -24,7 +24,7 @@ const TEAM_CHECK_TEXT = {
     tab: 'Team-Check',
     open: 'Team-Check öffnen',
     fold: 'Team-Check einklappen',
-    question: 'Welche Aussage trifft eher auf dein Team zu?',
+    question: 'Was hört man in eurem Team häufiger?',
     or: 'oder',
     none: 'Trifft beides nicht zu',
     note: 'Führt zum Team-Navigator auf komplexitaeter.de',

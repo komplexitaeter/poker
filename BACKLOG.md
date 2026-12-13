@@ -777,7 +777,7 @@ zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die W
 - **Wer:** alle (Spieler und Beobachter) sehen zugeklappt den kleinen Reiter „Team-Check“; die Zitate nur nach eigenem
   Klick. Nur bei deutscher Browsersprache (`navigator.languages[0]`), nur wenn die Team-Einstellung „Tips“ an ist
   (`show_tips`, B-96), nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (Andreas, 2026-12-13).
-- **Aufgeklappt:** „Welche Aussage trifft eher auf dein Team zu?“, zwei Zitate als klickbare Karten untereinander mit
+- **Aufgeklappt:** „Was hört man in eurem Team häufiger?“, zwei Zitate als klickbare Karten untereinander mit
   „oder“ dazwischen, dezenter Link „Trifft beides nicht zu“, klein „Führt zum Team-Navigator auf komplexitaeter.de“.
   Bei jedem Aufklappen zwei zufällige Zitate aus zwei verschiedenen Feldern. X klappt nur zu.
 - **Klick auf ein Zitat:** Link aus `link` der Datei (`{feldA}-{indexA}-{feldB}-{indexB}-{gewaehlt}`, oben = A, 0/1 =
