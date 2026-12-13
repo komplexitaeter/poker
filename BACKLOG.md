@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R20 (2026-12-13) – Team-Check** (#415–#419; ohne Release Notes und ohne neue Nummer, Andreas): B-178 (Reiter am
+  linken Rand nur für Beobachter mit deutschem Browser und Tips an, zwei Zitate des Team-Navigators; nach dem × der
+  Review-Box erst mit der nächsten neuen Runde). Schalter in den Einstellungen heißt „Tips & Team-Check“.
 - **R19 (2026-12-12, Nachtrag zu R18) – Hinweis auf das Agile Poker Review** (#411, #412; keine eigene Release-Notes-Nummer, gleicher Tag wie 2026.17): B-177 (Reiter am linken
   Rand nur für Beobachter, Ankündigung in What's new, nur deutsche Browser, bis 15.01.2027 11:45; Termine in `release_notes.json` `events`).
 - **R18 (2026-12-12) – T-Shape Skills (Team Skills Check)** (Release Notes 2026.17): B-176 (Kartenset „T-Shape Skills“,
@@ -767,6 +770,40 @@ Status: neu (Andreas, 2026-12-01). Erste echte MCP-Nutzung auf Live (2026-12-01,
 Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne `card` weiter `missing_param`
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
+
+### B-179 Karte nach dem Aufdecken nicht mehr zurücknehmen – auch nicht über API/MCP
+Status: neu, keine Prio (Andreas, 2026-12-13). Anlass: B-178 (Team-Check nach neuer Runde).
+- **Ist:** Im Board nimmt ein zweiter Klick auf die eigene Karte sie nach dem Aufdecken nicht mehr zurück
+  (`setC()` in `script/script.js`, `gAllPlayersReady`). Die API erlaubt es weiterhin: `setc.php` ohne Karte, REST
+  `card_withdraw`, MCP `play_card` mit `withdraw` – die Karten sind dann wieder verdeckt; `core_card_set()`
+  (`api/lib_core_member.php`) merkt sich dabei die Karte vom Aufdecken für „See changed cards“ (B-115).
+- **Soll:** Nach dem Aufdecken (alle Spieler haben eine Karte) lehnen alle Wege das Zurücknehmen ab, z. B.
+  `409 round_revealed` mit verständlichem Text für MCP. Ändern einer Karte nach dem Aufdecken bleibt wie heute.
+- **Tests:** nach dem Aufdecken kein Zurücknehmen (Board, `setc.php`, REST, MCP); Gegentest: solange noch nicht alle
+  gelegt haben, geht es. Bestehende Tests, die sich auf das bisherige Verhalten stützen, anpassen
+  (`card-changed.spec.ts` „Carol takes her card back“, `card-changes-toggle.spec.ts`).
+- **Offen:** Was passiert mit einer liegenden Karte, wenn ein Spieler nach dem Aufdecken den Tisch verlässt oder
+  entfernt wird (bleibt aufgedeckt)? Folgt aus der Regel B-115 für „See changed cards“ etwas?
+
+### B-178 Box „Team-Check“ am linken Rand (Teaser für den Team-Navigator)
+Status: live (R20). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
+zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
+- **Platz/Optik:** derselbe Reiter am linken Rand wie die Review-Box (B-177), gleiche Größe und Akzent, hell/dunkel wie
+  die App. Immer nur eine Box: die Review-Box hat Vorrang; der Team-Check erscheint erst, wenn sie weggeklickt ist
+  oder es sie nicht (mehr) gibt. Nach dem × der Review-Box kommt er erst mit der nächsten neuen Runde, egal wer
+  „New round“/„Restart round“ drückt (sonst beim nächsten Laden); endet der Termin von selbst, gleich (Andreas, 2026-12-13).
+- **Wer:** zum Start nur Beobachter (Andreas, 2026-12-13: „wir starten klein“; Spieler sehen nichts) – zugeklappt nur
+  das Symbol, beim Hovern fährt „Team-Check?“ aus; die Zitate nur nach eigenem Klick. Nur bei deutscher Browsersprache (`navigator.languages[0]`), nur wenn die Team-Einstellung „Tips“ an ist
+  (`show_tips`, B-96), nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (Andreas, 2026-12-13).
+- **Aufgeklappt:** „Was hört man in eurem Team häufiger?“, zwei Zitate als klickbare Karten untereinander mit
+  „oder“ dazwischen, dezenter Link „Trifft beides nicht zu“, klein „Führt zum Team-Navigator auf komplexitaeter.de“.
+  Bei jedem Aufklappen zwei zufällige Zitate aus zwei verschiedenen Feldern. X klappt nur zu.
+- **Klick auf ein Zitat:** Link aus `link` der Datei (`{feldA}-{indexA}-{feldB}-{indexB}-{gewaehlt}`, oben = A, 0/1 =
+  gewählt) in neuem Tab (`target=_blank rel=noopener noreferrer`); danach Box für heute weg. **„Trifft beides nicht zu“:** Box für
+  heute weg. Merken pro Browser in `localStorage` (Datum).
+- **Daten:** `GET https://www.komplexitaeter.de/wp-content/uploads/kx-navigator/quotes.json` (CORS offen, Cache 1 h,
+  Format `{version, link, felder:[{id, zitate[]}]}`), nichts fest einbauen. Geladen nur, wenn die Box gezeigt würde;
+  Fehler → keine Box, keine Meldung. Es geht nichts aus der App an die Webseite außer dem Link mit Zitat-Nummern.
 
 ### B-177 Hinweis auf das „Agile Poker Review“ (offene Online-Session) im Tool
 Status: live (R19, 2026-12-12). Vorher: im Sprint (Andreas, 2026-12-12). Termin: Fr. 15.01.2027, 11:00–11:45 (Europe/Berlin), Google Meet; Link immer

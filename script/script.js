@@ -136,6 +136,7 @@ function getBrowserWidth(){
 }
 
 function newRound() {
+    if (typeof teamCheckRelease === 'function') teamCheckRelease(); // B-178 (team_check.js)
     let url = './api/newround.php?t=' + encodeURIComponent(t);
     apiWrite(url);
 }
@@ -2065,6 +2066,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
 
     updateSide(myJson);
     if (typeof syncReviewHint === 'function') syncReviewHint(myJson); // B-177 (review_hint.js)
+    if (typeof syncTeamCheck === 'function') syncTeamCheck(myJson); // B-178 (team_check.js), after the review hint
 
 
     controlsDsp(myJson.player_type);
