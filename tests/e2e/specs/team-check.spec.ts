@@ -126,7 +126,7 @@ test('Tips off: no box, the quotes are not even loaded (B-178)', async ({ browse
   expect(calls.n).toBe(0);
 });
 
-test('an observer: the review hint first; closed with ×, the Team-Check follows the own next "New round" or a reload (B-178)', async ({ browser }) => {
+test('an observer: the review hint first; closed with ×, the Team-Check follows the next new round (anyone\'s) or a reload (B-178)', async ({ browser }) => {
   const { page, url, t } = await boardAt(browser, 'Check Observer', {}, { time: BEFORE });
   await joinAsObserver(page, 'Olga');
   await expect(review(page).locator('.rh-tab')).toBeVisible();
@@ -145,7 +145,9 @@ test('an observer: the review hint first; closed with ×, the Team-Check follows
   await expect(page.locator('#newroundbtn')).toBeEnabled();
   await page.waitForTimeout(700);
   await expect(box(page)).toBeHidden();
-  await page.locator('#newroundbtn').click();
+  // Bob (a player) starts the new round, not the observer herself
+  const nr = await page.request.post(`/api/newround.php?${new URLSearchParams({ t })}`, asUser(bob));
+  expect(nr.ok()).toBeTruthy();
   await expectFolded(page);
 
   // never clicked: the next page load shows it (the review hint stays closed)
