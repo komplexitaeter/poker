@@ -7700,16 +7700,19 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
  * small edge tab, a speech bubble in a magenta-tinted chip (the counterpart of the review's date chip) and
  * "Team-Check". Open, the tab stays on top as the header; below it the question, two quotes as cards (links, new tab):
  * German quote marks in magenta, on hover/focus a magenta border and a faint magenta tint, so they read as clickable;
- * "oder" between hairlines; a quiet text button; the note in small print. No motion. */
+ * "oder" between hairlines; a quiet text button; the note in small print.
+ * Folded, only the chip shows; hovering the tab (or keyboard focus on it) slides the text "Team-Check" out to the right
+ * (Andreas, 2026-12-13: the one motion here, short; none with prefers-reduced-motion). The text stays in the DOM, the
+ * button keeps its aria-label. Only #team_check, the review hint's tab is not affected. */
 @media (min-width: 800px) and (hover: hover) and (pointer: fine) {
-    .review-hint.tc:not(.rh-open) { padding: 8px 10px 8px 11px; }
+    .review-hint.tc:not(.rh-open) { padding: 8px 8px 8px 11px; }
     .review-hint.tc.rh-open { gap: var(--space-2); }
 }
 .tc-tab {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: 2px 4px 2px 2px;
+    gap: 0;
+    padding: 2px;
     border: 0;
     border-radius: var(--radius-m);
     background: none;
@@ -7733,6 +7736,21 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tc-tab:hover .i { border-color: var(--brand-pink); }
 .tc-tab:hover .tc-tab-t { color: var(--link-color); }
 .tc-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tc-tab-t {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+    transition: max-width 0.18s ease-out, margin-left 0.18s ease-out, opacity 0.18s ease-out;
+}
+#team_check:not(.rh-open) .tc-tab:hover .tc-tab-t,
+#team_check:not(.rh-open) .tc-tab:focus-visible .tc-tab-t,
+#team_check.rh-open .tc-tab-t { max-width: 10em; margin-left: var(--space-2); padding-right: 2px; opacity: 1; }
+#team_check.rh-open .tc-tab-t { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+    .tc-tab-t { transition: none; }
+}
 .rh-open .tc-tab { padding-right: 26px; } /* room for the × */
 .tc-main { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .tc-main[hidden] { display: none; }

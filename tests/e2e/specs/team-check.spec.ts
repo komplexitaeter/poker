@@ -69,7 +69,7 @@ async function settled(page: Page) {
 
 async function expectFolded(page: Page) {
   await expect(box(page)).toBeVisible();
-  await expect(tab(page)).toHaveText('Team-Check');
+  await expect(tab(page)).toHaveText('Team-Check?');
   await expect(tab(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(box(page).locator('.tc-main')).toBeHidden();
 }
@@ -78,6 +78,15 @@ test('German player, alone and with others: the folded tab at the left edge; Eng
   const { page, url, calls } = await boardAt(browser, 'Check DE');
   await joinAsPlayer(page, url, 'Alice');
   await expectFolded(page);
+  // folded: only the icon chip; hovering the tab slides the text out (the name stays with aria-label)
+  await expect(tab(page)).toHaveAccessibleName('Team-Check öffnen');
+  const label = box(page).locator('.tc-tab-t');
+  const labelWidth = async () => (await label.boundingBox())?.width ?? 0;
+  expect(await labelWidth()).toBeLessThan(1);
+  await tab(page).hover();
+  await expect.poll(labelWidth).toBeGreaterThan(40);
+  await page.mouse.move(900, 80);
+  await expect.poll(labelWidth).toBeLessThan(1);
   const b = (await box(page).boundingBox())!;
   expect(Math.round(b.x)).toBe(0);
   expect(Math.abs(b.y + b.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(2);
