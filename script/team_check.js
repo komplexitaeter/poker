@@ -21,7 +21,7 @@ const TEAM_CHECK_HIDDEN_KEY = 'TEAM_CHECK_HIDDEN'; // the day (YYYY-MM-DD, Berli
 const TEAM_CHECK_TZ = 'Europe/Berlin';
 
 const TEAM_CHECK_TEXT = {
-    tab: 'Team-Check',
+    tab: 'Team-Check?',
     open: 'Team-Check öffnen',
     fold: 'Team-Check einklappen',
     question: 'Was hört man in eurem Team häufiger?',
