@@ -33,7 +33,8 @@ const TEAM_CHECK_TEXT = {
 };
 
 let gTeamCheckJson = null;   // the board state shown last
-let gTeamCheckDeferred = false; // the review hint was closed with × on this page: wait for the own next "New round"
+let gTeamCheckDeferred = false; // the review hint was closed with × on this page: wait for the next new round
+let gTeamCheckReady = 0;     // cards on the table in the board state shown last (a new round: from >0 to 0)
 let gTeamCheckOpen = false;  // unfolded (this page only)
 let gTeamCheckData = null;   // null: not asked yet; a promise while loading; then the checked data or false
 
@@ -138,9 +139,10 @@ function teamCheckFill(data) {
     });
 }
 
-/* Andreas: after the review hint is closed with ×, the Team-Check does not follow at once but with the person's own
- * next click on "New round" / "Restart round" (teamCheckRelease(), newRound() in script.js); otherwise on the next
- * page load (only this page's flag, nothing stored). The review event ending by itself shows it at once. */
+/* Andreas: after the review hint is closed with ×, the Team-Check does not follow at once but with the next new round,
+ * started by anyone ("New round" / "Restart round": the cards on the table go from some to none, syncTeamCheck(); the
+ * own click at once, teamCheckRelease() in newRound() of script.js); otherwise on the next page load (only this page's
+ * flag, nothing stored). The review event ending by itself shows it at once. */
 function teamCheckDefer() {
     gTeamCheckDeferred = true;
     syncTeamCheck();
@@ -155,6 +157,11 @@ function teamCheckRelease() {
 /* the box: with every board state shown (updateDom() in script.js), when the quotes arrive and when the review hint
  * changes (review_hint.js) */
 function syncTeamCheck(json) {
+    if (json !== undefined && json !== null && typeof json === 'object') {
+        const ready = Number(json.ready_players_count) || 0;
+        if (gTeamCheckDeferred && gTeamCheckReady > 0 && ready === 0) gTeamCheckDeferred = false; // a new round
+        gTeamCheckReady = ready;
+    }
     if (json !== undefined) gTeamCheckJson = json;
     const box = document.getElementById('team_check');
     if (box === null) return;

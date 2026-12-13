@@ -787,8 +787,8 @@ Status: im Sprint (Andreas, 2026-12-13). Ziel: Nutzer entdecken beiläufig den T
 zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
 - **Platz/Optik:** derselbe Reiter am linken Rand wie die Review-Box (B-177), gleiche Größe und Akzent, hell/dunkel wie
   die App. Immer nur eine Box: die Review-Box hat Vorrang; der Team-Check erscheint erst, wenn sie weggeklickt ist
-  oder es sie nicht (mehr) gibt. Nach dem × der Review-Box kommt er erst mit dem eigenen nächsten Klick auf „New
-  round“/„Restart round“ (sonst beim nächsten Laden); endet der Termin von selbst, gleich (Andreas, 2026-12-13).
+  oder es sie nicht (mehr) gibt. Nach dem × der Review-Box kommt er erst mit der nächsten neuen Runde, egal wer
+  „New round“/„Restart round“ drückt (sonst beim nächsten Laden); endet der Termin von selbst, gleich (Andreas, 2026-12-13).
 - **Wer:** zum Start nur Beobachter (Andreas, 2026-12-13: „wir starten klein“; Spieler sehen nichts) – zugeklappt nur
   das Symbol, beim Hovern fährt „Team-Check?“ aus; die Zitate nur nach eigenem Klick. Nur bei deutscher Browsersprache (`navigator.languages[0]`), nur wenn die Team-Einstellung „Tips“ an ist
   (`show_tips`, B-96), nicht im Presenter-Modus/-Fenster, nicht auf dem Handy (Andreas, 2026-12-13).
