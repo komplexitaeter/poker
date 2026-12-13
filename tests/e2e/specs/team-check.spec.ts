@@ -3,8 +3,8 @@ import { newPlayer, createTeam, joinAsPlayer, addPlayersViaApi, asUser, getSid, 
 
 /**
  * B-178: the "Team-Check" box (team_check.js): the same tab at the left edge as the review hint (B-177), folded first;
- * open it shows two quotes of the Team-Navigator (two different fields) as links to komplexitaeter.de. For players and
- * observers with a German browser and Tips on; never in presenter mode or on phones; the review hint wins (one box at
+ * open it shows two quotes of the Team-Navigator (two different fields) as links to komplexitaeter.de. For observers
+ * (players never) with a German browser and Tips on; never in presenter mode or on phones; the review hint wins (one box at
  * a time). A quote or "Trifft beides nicht zu" hides it for today (localStorage), × and Escape only fold it.
  * The quotes come from the website: here always from page.route (newPlayer() blocks every external host, so no other
  * spec ever gets the box). The clock is fixed (page.clock).
@@ -21,6 +21,7 @@ const DATA = { version: 3, link: LINK, felder: Object.entries(QUOTES).map(([id, 
 
 const DESKTOP = { width: 1280, height: 900 };
 const BEFORE = '2027-01-10T12:00:00+01:00';  // a Sunday before the review event (2027-01-15, 11:00-11:45 Berlin)
+const AFTER = '2099-01-20T12:00:00+01:00';   // after every review event (release_notes.json): no review hint
 
 const box = (page: Page) => page.locator('#team_check');
 const tab = (page: Page) => box(page).locator('.tc-tab');
@@ -44,7 +45,7 @@ async function routeQuotes(page: Page, quotes: Quotes = 'ok') {
 }
 
 async function boardAt(browser: Browser, name: string, options: BrowserContextOptions = {},
-                       { time = BEFORE, quotes = 'ok' as Quotes, running = false } = {}) {
+                       { time = AFTER, quotes = 'ok' as Quotes, running = false } = {}) {
   const page = await newPlayer(browser, { viewport: DESKTOP, locale: 'de-DE', ...options });
   const calls = await routeQuotes(page, quotes);
   if (running) await page.clock.install({ time: new Date(time) });
@@ -74,9 +75,9 @@ async function expectFolded(page: Page) {
   await expect(box(page).locator('.tc-main')).toBeHidden();
 }
 
-test('German player, alone and with others: the folded tab at the left edge; English browser: nothing (B-178)', async ({ browser }) => {
+test('German observer, alone and with others: the folded tab at the left edge; English browser and players: nothing (B-178)', async ({ browser }) => {
   const { page, url, calls } = await boardAt(browser, 'Check DE');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   await expectFolded(page);
   // folded: only the icon chip; hovering the tab slides the text out (the name stays with aria-label)
   await expect(tab(page)).toHaveAccessibleName('Team-Check öffnen');
@@ -90,24 +91,31 @@ test('German player, alone and with others: the folded tab at the left edge; Eng
   const b = (await box(page).boundingBox())!;
   expect(Math.round(b.x)).toBe(0);
   expect(Math.abs(b.y + b.height / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(2);
-  await expect(review(page)).toBeHidden(); // players never get the review hint
+  await expect(review(page)).toBeHidden(); // the review event is over
 
   await addPlayersViaApi(page, url, ['Bob', 'Cleo']);
   await page.reload();
-  await expect(page.locator('#cbox .c')).toHaveCount(3);
+  await expect(page.locator('#cbox .c')).toHaveCount(2); // the observer has no card
   await expectFolded(page);
   expect(calls.n).toBe(2); // once per page load (before and after the reload)
 
   const en = await boardAt(browser, 'Check EN', { locale: 'en-US' });
-  await joinAsPlayer(en.page, en.url, 'Ben');
+  await joinAsObserver(en.page, 'Ben');
   await settled(en.page);
   await expect(box(en.page)).toBeHidden();
   expect(en.calls.n).toBe(0); // not even asked
+
+  // a German player: nothing either (observers only for a start)
+  const pl = await boardAt(browser, 'Check Player');
+  await joinAsPlayer(pl.page, pl.url, 'Pia');
+  await settled(pl.page);
+  await expect(box(pl.page)).toBeHidden();
+  expect(pl.calls.n).toBe(0);
 });
 
 test('Tips off: no box, the quotes are not even loaded (B-178)', async ({ browser }) => {
   const { page, url, t, calls } = await boardAt(browser, 'Check Tips');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   const res = await page.request.post(`/api/update_team.php?t=${encodeURIComponent(t)}&show_tips=0`,
     asUser(await getSid(page)));
   expect(res.ok()).toBeTruthy();
@@ -119,7 +127,7 @@ test('Tips off: no box, the quotes are not even loaded (B-178)', async ({ browse
 });
 
 test('an observer: the review hint first; closed with ×, the Team-Check shows (B-178)', async ({ browser }) => {
-  const { page } = await boardAt(browser, 'Check Observer');
+  const { page } = await boardAt(browser, 'Check Observer', {}, { time: BEFORE });
   await joinAsObserver(page, 'Olga');
   await expect(review(page).locator('.rh-tab')).toBeVisible();
   await settled(page);
@@ -143,7 +151,7 @@ test('an observer: once the review event has ended, the Team-Check shows (B-178)
 
 test('open: the question, two quotes of two fields as links (0 above, 1 below); × and Escape only fold (B-178)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Check Open');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   await expectFolded(page);
 
   for (let round = 0; round < 3; round++) { // every unfolding picks anew; the rules hold each time
@@ -176,8 +184,11 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
       .map(async sel => (await main.locator(sel).boundingBox())!.y));
     expect([...ys].sort((x, y) => x - y)).toEqual(ys);
 
-    if (round === 0) await box(page).locator('.tc-close').click();
-    else if (round === 1) await page.keyboard.press('Escape');
+    if (round === 0) {
+      await box(page).locator('.tc-close').click();
+      // a mouse click leaves no focus on the tab (no focus ring, the text slides back)
+      expect(await page.evaluate(() => document.activeElement?.classList.contains('tc-tab'))).toBe(false);
+    } else if (round === 1) await page.keyboard.press('Escape');
     else await tab(page).click();
     await expectFolded(page); // folded, not gone
   }
@@ -187,7 +198,7 @@ test('open: the question, two quotes of two fields as links (0 above, 1 below); 
 
 test('a quote opens the navigator in a new tab; the box is gone for today, back the next day (B-178)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Check Quote');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   // the navigator page itself (the context of newPlayer() blocks external hosts; a later route wins)
   await page.context().route('https://www.komplexitaeter.de/methoden/**',
     route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Team-Navigator</title>' }));
@@ -199,19 +210,19 @@ test('a quote opens the navigator in a new tab; the box is gone for today, back 
   const opened = await popup;
   await expect.poll(() => opened.url()).toBe(href);
   await expect(box(page)).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('TEAM_CHECK_HIDDEN'))).toBe('2027-01-10');
+  expect(await page.evaluate(() => localStorage.getItem('TEAM_CHECK_HIDDEN'))).toBe('2099-01-20');
   await page.reload();
   await settled(page);
   await expect(box(page)).toBeHidden();
 
-  await page.clock.setFixedTime(new Date('2027-01-11T08:00:00+01:00'));
+  await page.clock.setFixedTime(new Date('2099-01-21T08:00:00+01:00'));
   await page.reload();
   await expectFolded(page);
 });
 
 test('"Trifft beides nicht zu": gone for today, also after a reload (B-178)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Check None');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   await tab(page).click();
   await box(page).locator('.tc-none').click();
   await expect(box(page)).toBeHidden();
@@ -224,7 +235,7 @@ test('"Trifft beides nicht zu": gone for today, also after a reload (B-178)', as
 test('the quotes fail or have a wrong format: no box, no message (B-178)', async ({ browser }) => {
   for (const quotes of ['abort', 'invalid'] as Quotes[]) {
     const { page, url, calls } = await boardAt(browser, 'Check Fail', {}, { quotes });
-    await joinAsPlayer(page, url, 'Alice');
+    await joinAsObserver(page, 'Alice');
     await expect.poll(() => calls.n).toBe(1);
     await settled(page);
     await expect(box(page)).toBeHidden();
@@ -233,21 +244,15 @@ test('the quotes fail or have a wrong format: no box, no message (B-178)', async
 
 test('presenter mode and phones: no box (B-178)', async ({ browser }) => {
   const { page, url } = await boardAt(browser, 'Check Presenter');
-  await joinAsPlayer(page, url, 'Alice');
+  await joinAsObserver(page, 'Alice');
   await expectFolded(page);
-  const popup = page.context().waitForEvent('page');
   await page.locator('#presenter_btn').click();
-  const remote = await popup;
-  await pageReady(remote);
   await expect(page.locator('html')).toHaveClass(/pk-presenter/);
   await expect(box(page)).toBeHidden();
-  await expect(remote.locator('html')).toHaveClass(/pk-remote/);
-  await remote.waitForTimeout(700);
-  await expect(box(remote)).toBeHidden();
 
   const phone = await boardAt(browser, 'Check Phone',
     { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await joinAsPlayer(phone.page, phone.url, 'Ben');
+  await joinAsObserver(phone.page, 'Ben');
   await settled(phone.page);
   await expect(box(phone.page)).toBeHidden();
   expect(phone.calls.n).toBe(0);
