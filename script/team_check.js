@@ -4,7 +4,7 @@
  * edge of the window like the review hint (B-177, review_hint.js; same look: classes review-hint / rh-*), folded to a
  * small tab "Team-Check" first; a click unfolds it: a question, two quotes from two different fields of the
  * navigator as links (new tab), "Trifft beides nicht zu" and a small note where the links lead.
- * Who: players and observers with a German browser, the team setting Tips on (show_tips, B-96), not in presenter
+ * Who: observers (for a start, Andreas 2026-12-13) with a German browser, the team setting Tips on (show_tips, B-96), not in presenter
  * mode / the presenter window, not on phones / touch layouts (style.css). Only one box at a time: the review hint wins
  * (reviewBlocksTeamCheck() in review_hint.js), the Team-Check shows once it is closed or there is no event (any more).
  * A click on a quote or on "Trifft beides nicht zu" hides the box for today (Europe/Berlin, localStorage); × and
@@ -90,7 +90,7 @@ function teamCheckLoad() {
 /* everything but the data allows the box */
 function teamCheckWanted(json) {
     if (json === null || typeof json !== 'object') return false;
-    if (json.player_type !== 'PLAYER' && json.player_type !== 'OBSERVER') return false;
+    if (json.player_type !== 'OBSERVER') return false; // observers only for a start (Andreas, 2026-12-13)
     if (json.show_tips === 0) return false;
     const html = document.documentElement.classList;
     if (html.contains('pk-presenter') || html.contains('pk-remote')) return false;
