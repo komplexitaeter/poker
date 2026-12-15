@@ -265,15 +265,48 @@ function teamcheck_after_round(mysqli $link, string $t, ?int $roundstat_id): voi
  * day). Only a locked team without stored progress (e.g. after the deploy) computes it once and stores it; dao.php
  * never unlocks (only start_new_round() does). null without the schema.
  */
+/* the team row for teamcheck_dao(); teamcheck_rev null while the column is missing (code deployed before the schema) */
+function teamcheck_dao_row(mysqli $link, string $t): ?array
+{
+    static $with_rev = true;
+    if ($with_rev) {
+        try {
+            $sql = $link->prepare("select unix_timestamp(teamcheck_unlocked_at) unlocked_ts, teamcheck_on, teamcheck_progress,
+                                          teamcheck_rev from pok_teams_tbl where id = ?");
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() !== 1054) throw $e;
+            $with_rev = false;
+        }
+    }
+    if (!$with_rev) {
+        $sql = $link->prepare("select unix_timestamp(teamcheck_unlocked_at) unlocked_ts, teamcheck_on, teamcheck_progress,
+                                      null teamcheck_rev from pok_teams_tbl where id = ?");
+    }
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $row = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    return is_array($row) ? $row : null;
+}
+
+/* the answers of board $t changed (answer, admin delete or test answers): dao "teamcheck.rev" moves on, so open boards
+   load the tile again after the pull of notify_team(). Without the column (block "B-180 rev" not run yet) nothing. */
+function teamcheck_bump_rev(mysqli $link, string $t): void
+{
+    try {
+        $sql = $link->prepare("update pok_teams_tbl set teamcheck_rev = teamcheck_rev + 1 where id = ?");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $sql->close();
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() !== 1054) throw $e;
+    }
+}
+
 function teamcheck_dao(mysqli $link, string $t): ?array
 {
     try {
-        $sql = $link->prepare("select unix_timestamp(teamcheck_unlocked_at) unlocked_ts, teamcheck_on, teamcheck_progress
-                                 from pok_teams_tbl where id = ?");
-        $sql->bind_param('s', $t);
-        $sql->execute();
-        $row = $sql->get_result()->fetch_assoc();
-        $sql->close();
+        $row = teamcheck_dao_row($link, $t);
         if (!is_array($row)) return null;
         $unlocked = $row['unlocked_ts'] !== null;
         $progress = teamcheck_stored_progress($row['teamcheck_progress']);
@@ -288,6 +321,10 @@ function teamcheck_dao(mysqli $link, string $t): ?array
             'unlocked' => $unlocked,
             'unlocked_at' => $unlocked ? gmdate('Y-m-d\TH:i:s\Z', (int)$row['unlocked_ts']) : null,
             'on' => $unlocked && (int)$row['teamcheck_on'] === 1,
+            // live status (Andreas, 2026-12-15): changes with every stored answer of the board (no who, no what);
+            // only while the Team-Check is usable, null without the column (block "B-180 rev" not run yet)
+            'rev' => $unlocked && (int)$row['teamcheck_on'] === 1 && $row['teamcheck_rev'] !== null
+                ? (int)$row['teamcheck_rev'] : null,
             'progress' => [
                 'days_done' => $days,
                 'days_needed' => TEAMCHECK_UNLOCK_DAYS,
@@ -353,6 +390,7 @@ function teamcheck_delete_answers(mysqli $link, string $t): int
     $sql->execute();
     $deleted = $sql->affected_rows;
     $sql->close();
+    teamcheck_bump_rev($link, $t);
     return $deleted;
 }
 
@@ -381,6 +419,7 @@ function teamcheck_generate_answers(mysqli $link, string $t, int $answers, int $
         $written += $sql->affected_rows;
     }
     $sql->close();
+    teamcheck_bump_rev($link, $t);
     return $written;
 }
 
@@ -530,6 +569,7 @@ function teamcheck_answer(mysqli $link, string $t, #[\SensitiveParameter] string
         if ($e->getCode() === 1062) throw new ApiError(409, 'already_answered'); // a second window was faster
         throw new RuntimeException('teamcheck answer not stored (mysql error ' . $e->getCode() . ')');
     }
+    teamcheck_bump_rev($link, $t); // after the insert (autocommit): a board loading on the new rev sees the answer
     return $day;
 }
 

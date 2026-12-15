@@ -867,6 +867,12 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   calm / „!“ mit 1–3 Themen-Links, neuer Tab, `rel=noopener`, `referrerpolicy=origin`, „(de)“ bei englischer Oberfläche);
   „Wer macht mit“ wieder entfernt, auch aus der Board-Antwort von `teamcheck_today.php` (nur noch im Admin); „Heute nicht“ blendet nur noch den Satz aus; eingeklappt Punkt pink, bei alert „!“; aufgeklappt 244px breit.
   B-178 entfernt (`script/team_check.js`, CSS, Spec).
+- **Live-Stand** (Ben, 2026-12-15, Andreas: „das Team soll gemeinsam sehen, dass es etwas anzuschauen gibt“,
+  `fix/B-180-live-status`): Spalte `pok_teams_tbl.teamcheck_rev` zählt jede Änderung der Antworten eines Boards (Antwort,
+  Admin „Delete answers“/„Generate test answers“); dao liefert sie als `teamcheck.rev` (nur freigeschaltet und an, kein Wer/Was,
+  gelesen in derselben Team-Zeile, keine Zusatzabfrage). Weicht sie ab, lädt die Kachel `teamcheck_today.php` neu, auch
+  eingeklappt (höchstens eine Anfrage gleichzeitig): Balken und „!“ ändern sich auf allen offenen Boards. Schema-Block
+  „B-180 rev“ in `db_schema_pok_inc.sql`; ohne Spalte bleibt alles wie vorher.
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).

@@ -76,6 +76,7 @@ let gTctHash = null;      // null: not computed; a promise; then the hash (64 he
 let gTctBoard = null;     // the board the state below belongs to
 let gTctDay = null;       // the local Berlin day of the last request (a new day asks again)
 let gTctLoading = null;   // the running request (a promise) or null
+let gTctRev = null;       // dao teamcheck.rev at the start of the last request (another answer moves it: load again)
 // the state from the server: null (not asked / failed) or {date, mode: 'ask'|'thanks'|'done'|'full', statement, status}
 let gTctState = null;
 let gTctBusy = false;     // an answer is on its way
@@ -180,11 +181,18 @@ function tctHashFor(board) {
     return Promise.resolve(gTctHash);
 }
 
+/* dao teamcheck.rev: a number, or null (locked, off, schema block not run yet) */
+function tctRev(json) {
+    const tc = json !== null && typeof json === 'object' ? json.teamcheck : null;
+    return tc !== null && typeof tc === 'object' && typeof tc.rev === 'number' ? tc.rev : null;
+}
+
 /* asks the server for today's statement (once at a time); the tile follows */
 function tctLoad() {
     if (gTctLoading !== null) return gTctLoading;
     const board = t;
     gTctDay = tctToday();
+    gTctRev = tctRev(gTctJson);
     gTctLoading = tctHashFor(board).then(h => {
         if (!h) return null;
         return tctPost('teamcheck_today.php', { h, lang: tctLang() }).then(res => {
@@ -341,6 +349,9 @@ function syncTeamcheckTile(json) {
     if (wanted && gTctLoading === null && (gTctBoard !== t || gTctState === null && gTctDay === null
         || gTctDay !== tctToday())) {
         tctLoad(); // first show, or a new day
+    } else if (wanted && gTctLoading === null && !gTctBusy && gTctState !== null && gTctBoard === t
+        && tctRev(gTctJson) !== null && tctRev(gTctJson) !== gTctRev) {
+        tctLoad(); // someone on the board answered: status and "!" live, folded too (one request at a time)
     }
     if (!wanted) {
         // switched off or locked again: ask afresh once it is back

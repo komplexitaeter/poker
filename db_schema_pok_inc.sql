@@ -1797,3 +1797,28 @@ deallocate prepare b180_len_stmt;
 select column_type from information_schema.columns
  where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_progress';
 /* end B-180 progress length */
+
+/* B-180 rev: live status of the Team-Check tile (Andreas, 2026-12-15). pok_teams_tbl.teamcheck_rev counts the changes
+   of the board's answers (every stored answer, the admin "Delete answers" and "Generate test answers" in stats.php); dao.php
+   delivers it as teamcheck.rev (only while unlocked and on) and open boards load the tile again when it moves. A plain
+   counter per board: no person, no statement, no value. Read in the one team row of dao.php (no extra query).
+   Additive (instant column add), idempotent, before or after deploying the code: without the column the code delivers
+   rev null and the tile loads as before (first show, unfolding, own answer, new day).
+   Run only this block: sed -n '/^\/\* B-180 rev:/,/^\/\* end B-180 rev/p' db_schema_pok_inc.sql */
+select column_name, column_type, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_rev';
+set session lock_wait_timeout = 5;
+set @b180_rev_sql = if((select count(1) from information_schema.columns
+                         where table_schema = database() and table_name = 'pok_teams_tbl'
+                           and column_name = 'teamcheck_rev') = 0,
+  'alter table pok_teams_tbl
+     add column teamcheck_rev int unsigned not null default 0
+       comment ''B-180: changes of the Team-Check answers of the board (live status of the tile)'',
+     algorithm = instant',
+  'select ''already done'' as b180_rev');
+prepare b180_rev_stmt from @b180_rev_sql;
+execute b180_rev_stmt;
+deallocate prepare b180_rev_stmt;
+select column_name, column_type, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_rev';
+/* end B-180 rev */
