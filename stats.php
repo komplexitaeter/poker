@@ -62,6 +62,7 @@ const MILESTONES = array(
     '2026-12-11' => 'Magic Estimation article, ?setup=magic',
     '2026-12-12' => 'T-Shape Skills (Team Skills Check); Agile Poker Review hint',
     '2026-12-13' => 'Team-Check teaser (observers, German browsers)',
+    '2026-12-15' => 'Team-Check (unlock 3x3x3, statement of the day, status); keyboard letters',
 );
 /* milestone lines on/off per viewer (localStorage, stats.php only) */
 const MS_STORAGE_KEY = 'stats_milestones';
