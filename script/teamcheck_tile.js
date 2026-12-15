@@ -45,6 +45,8 @@ const TCT_TEXT = {
             persons > 0 ? persons + (persons === 1 ? ' person' : ' people') : '',
             answers > 0 ? answers + (answers === 1 ? ' answer' : ' answers') : '',
         ].filter(Boolean).join(' and ') + ' until the first assessment.',
+        // enough people and answers, but too few topics with enough answers to call it calm (Andreas, 2026-12-15)
+        topicsMissing: 'Your answers are still spread over many topics. A few more and you get a first assessment.',
         calm: 'Nothing unusual in your answers.',
         alert: 'Something to look at:',
         pageDe: ' (de)',
@@ -67,6 +69,7 @@ const TCT_TEXT = {
             persons > 0 ? persons + (persons === 1 ? ' Person' : ' Personen') : '',
             answers > 0 ? answers + (answers === 1 ? ' Antwort' : ' Antworten') : '',
         ].filter(Boolean).join(' und ') + ' bis zur ersten Einschätzung.',
+        topicsMissing: 'Eure Antworten verteilen sich noch auf viele Themen. Mit ein paar weiteren gibt es die erste Einschätzung.',
         calm: 'Keine Auffälligkeiten in euren Antworten.',
         alert: 'Darauf könntet ihr schauen:',
         pageDe: '',
@@ -261,7 +264,11 @@ function tctStatus(body, status, tx) {
     if (status.state === 'collecting') {
         const persons = Math.max(0, Number(status.persons_missing) || 0);
         const answers = Math.max(0, Number(status.answers_missing) || 0);
-        if (persons > 0 || answers > 0) sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting(persons, answers)));
+        if (persons > 0 || answers > 0) {    // missing people/answers win
+            sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting(persons, answers)));
+        } else if (Number(status.topics_missing) > 0) {
+            sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.topicsMissing));
+        }
     } else if (status.state === 'calm') {
         sec.appendChild(tctEl('p', 'tct-state tct-calm', tx.calm));
     } else if (status.state === 'alert' || status.state === 'notice') { // topics from 1.5 always (Andreas)

@@ -40,5 +40,7 @@ const _MYSQL_PORT = 3306;
 // B-180: once a topic reaches the threshold, the strongest topics from this mean on are shown (at most _MAX_TOPICS)
 // const _TEAMCHECK_SHOW_MIN = 1.5;
 // const _TEAMCHECK_MAX_TOPICS = 3;
+// B-180: "calm" only once this many topics have enough answers with a value (else still collecting)
+// const _TEAMCHECK_MIN_TOPICS = 3;
 // B-180: at most this many Team-Check answers per board and day (rough limit against misuse)
 // const _TEAMCHECK_MAX_ANSWERS_PER_DAY = 200;

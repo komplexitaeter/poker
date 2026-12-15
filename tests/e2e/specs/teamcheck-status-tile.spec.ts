@@ -117,7 +117,7 @@ test('alert: "!" folded (wins over the dot); topic links strongest first, new ta
 });
 
 test('German interface: calm, the pink dot; the thanks with the status, no "Diese Woche" (B-180)', async ({ browser }) => {
-  const { page } = await boardWith(browser, 'TCST Calm', [...many('ziele', 0, 5), ...many('team', 1, 5)], { locale: 'de-DE' });
+  const { page } = await boardWith(browser, 'TCST Calm', [...many('ziele', 0, 5), ...many('team', 1, 5), ...many('fokus', 0, 3)], { locale: 'de-DE' });
   await expect(dot(page)).toBeVisible();
   await expect(mark(page)).toBeHidden();
   expect(await dot(page).evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await pink(page)); // pink, not grey
@@ -156,6 +156,14 @@ test('notice (1.6 to 1.9): the topics without "!", the pink dot while today is o
   await expect(tile(second.page).locator('.tct-topic-link')).toHaveText([topicOf('ziele').titel.en, topicOf('fokus').titel.en]);
 });
 
+test('enough people and answers, but no topic with 3 answers: "spread over many topics", not calm (B-180)', async ({ browser }) => {
+  const topics = ['austausch', 'entscheiden', 'fokus', 'ziele', 'ownership', 'team', 'beziehungen', 'lernen', 'sicherheit', 'kunde'];
+  const { page } = await boardWith(browser, 'TCST Thin', topics.map((topic) => ({ topic, value: 0 })), { locale: 'de-DE' });
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-state')).toHaveText('Eure Antworten verteilen sich noch auf viele Themen. Mit ein paar weiteren gibt es die erste Einschätzung.');
+  await expect(tile(page)).not.toContainText('Keine Auffälligkeiten');
+});
+
 test('German topic links on a German interface: no "(de)" (B-180)', async ({ browser }) => {
   const { page } = await boardWith(browser, 'TCST Alert DE', [...many('kunde', 3, 10)], { locale: 'de-DE' });
   await expect(mark(page)).toBeVisible();
@@ -182,7 +190,8 @@ test('collecting: only the missing conditions, singular; the own answer complete
   await expect(tile(page0).locator('.tct-state')).toHaveText('Still 1 person and 1 answer until the first assessment.');
   await tile(page0).getByRole('button', { name: 'Not true at all' }).click();
   await expect(tile(page0).locator('.tct-msg')).toHaveText('Thanks! There will be a new statement tomorrow.');
-  await expect(tile(page0).locator('.tct-state')).toHaveText('Nothing unusual in your answers.');
+  // 3 persons and 10 answers, but only 2 topics with 3 answers: no assessment yet (not "Nothing unusual")
+  await expect(tile(page0).locator('.tct-state')).toHaveText('Your answers are still spread over many topics. A few more and you get a first assessment.');
 
   // only answers missing: plural, no persons named
   const other = await newPlayer(browser, { viewport: DESKTOP });
