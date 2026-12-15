@@ -2,6 +2,7 @@
 require_once __DIR__ . '/lib_custom.php'; // B-98 S4: custom sets
 require_once __DIR__ . '/lib_topics.php'; // B-52 S1: topic items
 require_once __DIR__ . '/lib_magic.php'; // B-169: magic estimation
+require_once __DIR__ . '/lib_teamcheck.php'; // B-180: Team-Check (content, unlock 3x3x3)
 require_once __DIR__ . '/lib_tshape.php'; // B-176: T-shape summary of the API
 
 /*
@@ -1056,6 +1057,8 @@ function start_new_round($link, string $t, bool $keep_chosen = false): void
             error_log('poker new round: topic item of the round not stored: ' . $e->getMessage());
         }
     }
+    // B-180: progress and unlock of the Team-Check (3x3x3) from the stored rounds (skipped without its schema)
+    teamcheck_after_round($link, $t, ($obj != null && $obj->last_id != 0) ? (int)$obj->last_id : null);
 
     /* B-52 S1: a revealed round is stored at the active topic item (distribution, rounds_cnt) before the cards go up.
        A missing table (code deployed before the schema) must not break "New round": the failed statement does not
@@ -1674,6 +1677,7 @@ function getDao($t, $id, bool $keep_ended = false) {
 
     // B-169: game mode (poker | magic); the magic state itself comes from magic_state.php when magic_rev changed
     $magic = magic_settings($link, $t);
+    $teamcheck = teamcheck_dao($link, $t); // B-180
 
     /* Read-only: a missing user row gives the defaults above. getDao() must never create pok_user_tbl rows: a
        dao.php still in flight with a UID that "Delete my data" has just removed would bring the row back. The row is
@@ -1795,6 +1799,7 @@ function getDao($t, $id, bool $keep_ended = false) {
         "show_card_changes"=>$show_card_changes, // B-115: team setting "See changed cards", 1 = on (default)
         "round_show_card_changes"=>$round_show_card_changes, // B-115: the setting of the running round, 0 = no stacks
         "allow_ai"=>$allow_ai, // B-151: team setting "Allow AI assistants", 1 = on (default), 0 = /mcp refused
+        "teamcheck"=>$teamcheck, // B-180: {unlocked, unlocked_at, on, progress {days_done, days_needed, rounds_today, rounds_needed, players_needed}}, null without the schema
         "needs_setup"=>$needs_setup,
         "selected_card_key"=>$card_key,
         "player_type"=>$player_type,

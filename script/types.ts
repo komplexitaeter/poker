@@ -50,6 +50,7 @@ export interface myJsonType {
     show_card_changes: number; // B-115: team setting, 1 = keep the first card when changed after the reveal (B-104)
     round_show_card_changes: number; // B-115: the running round's copy; 0 = original_card_key is always null
     allow_ai: number; // B-151: team setting "Allow AI assistants", 1 = on (default), 0 = /mcp refused for the team
+    teamcheck: TeamCheck | null; // B-180: Team-Check unlock and switch; null until its schema is applied
     needs_setup: boolean;
     needs_celebration: boolean;
     players_count: number;
@@ -237,4 +238,18 @@ export interface TopicItemNextJsonType {
     active_id: number | null;        // the active item now (later + only open item: item_id), null = none
     result_card_key: string | null;  // stored result (later: null)
     result_auto: number;             // 1 automatic, 0 chosen or deliberately empty (close_empty)
+}
+
+/** B-180: dao.php "teamcheck" (api/lib_teamcheck.php teamcheck_dao()) */
+interface TeamCheck {
+    unlocked: boolean;          // 3x3x3 reached (permanent for the board)
+    unlocked_at: string | null; // ISO 8601 UTC, null while locked
+    on: boolean;                // team switch "Team-Check"; always false while locked
+    progress: {
+        days_done: number;      // 0..days_needed (days_needed once unlocked)
+        days_needed: number;    // 3
+        rounds_today: number;   // counting rounds today (Europe/Berlin), 0 once unlocked
+        rounds_needed: number;  // 3 per day
+        players_needed: number; // 3 player cards per round
+    };
 }
