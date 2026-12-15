@@ -378,7 +378,7 @@ function teamcheck_require_content(): array
 }
 
 /* has person $hash answered on board $t on $day already? (primary key lookup) */
-function teamcheck_answered(mysqli $link, string $t, string $day, string $hash): bool
+function teamcheck_answered(mysqli $link, string $t, string $day, #[\SensitiveParameter] string $hash): bool
 {
     $sql = $link->prepare("select count(1) n from pok_teamcheck_answers_tbl where team_id = ? and answer_date = ? and person_hash = ?");
     $sql->bind_param('sss', $t, $day, $hash);
@@ -397,7 +397,7 @@ function teamcheck_answered(mysqli $link, string $t, string $day, string $hash):
  * statements, and when a statement leaves the group (someone answered it today) only the persons who had exactly that
  * one get another. null if there is no statement at all.
  */
-function teamcheck_pick(array $content, array $answered, string $hash, string $day): ?string
+function teamcheck_pick(array $content, array $answered, #[\SensitiveParameter] string $hash, string $day): ?string
 {
     $groups = [[], [], []];
     foreach ($content['statements'] as $id => $s) {
@@ -428,7 +428,7 @@ function teamcheck_pick(array $content, array $answered, string $hash, string $d
  * topic: {id, title, lang}}} in language $lang (de|en; en missing -> de, "lang" says which one came).
  * ApiError 409 teamcheck_locked|teamcheck_off, 503 teamcheck_unavailable.
  */
-function teamcheck_today(mysqli $link, string $t, string $hash, string $lang): array
+function teamcheck_today(mysqli $link, string $t, #[\SensitiveParameter] string $hash, string $lang): array
 {
     teamcheck_require_active($link, $t);
     $content = teamcheck_require_content();
@@ -466,7 +466,7 @@ function teamcheck_today(mysqli $link, string $t, string $hash, string $lang): a
  * answer per board, day and person: the primary key), 429 too_many_answers (TEAMCHECK_MAX_ANSWERS_PER_DAY per board).
  * Returns the date. The duplicate key error is caught and never logged (its message would contain the hash).
  */
-function teamcheck_answer(mysqli $link, string $t, string $hash, string $statement_id, ?int $value): string
+function teamcheck_answer(mysqli $link, string $t, #[\SensitiveParameter] string $hash, string $statement_id, ?int $value): string
 {
     teamcheck_require_active($link, $t);
     $day = teamcheck_day(time());

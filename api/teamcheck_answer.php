@@ -7,7 +7,7 @@
  * request is logged.
  * 200 {ok: true, date}; 400 {error: invalid, param: h|statement_id|value}; 403 unknown team; 405 not POST;
  * 409 {error: teamcheck_locked|teamcheck_off|already_answered}; 429 {error: too_many_answers} (per board and day);
- * 503 {error: teamcheck_unavailable}. After storing: notify_team() ("who takes part" concerns every board).
+ * 503 {error: teamcheck_unavailable}; 500 {error: internal} (only "teamcheck: error <code>" in the PHP log). After storing: notify_team() ("who takes part" concerns every board).
  */
 require '../config.php';
 require './lib.php';
@@ -39,6 +39,13 @@ try {
 } catch (ApiError $e) {
     http_response_code($e->status);
     echo json_encode(array_filter(['error' => $e->error, 'param' => $e->param], fn($v) => $v !== null));
+    exit;
+} catch (\Throwable $e) {
+    // anything unexpected (deadlock, missing table, lost connection): only the code in the log - no message, no trace
+    // (they could hold the team or the hash); no notify
+    error_log('teamcheck: error ' . $e->getCode());
+    http_response_code(500);
+    echo json_encode(['error' => 'internal']);
     exit;
 }
 notify_team($t);
