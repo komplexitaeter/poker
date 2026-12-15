@@ -878,7 +878,13 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   „B-180 rev“ in `db_schema_pok_inc.sql`; ohne Spalte bleibt alles wie vorher.
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
-Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).
+Status: live auf beiden Servern (2026-12-15; Staging am Nachmittag, Live abends mit R21). Alte Logs mit voller IP
+auf Live gelöscht, die Webseite kann ab sofort „gekürzte IP-Adresse“ schreiben. Umsetzung: `/etc/nginx/conf.d/b181-anon-log.conf`
+(`map` → `log_format anon`, IPv4 letztes Byte 0, IPv6 /48), altes `access_log` in `nginx.conf` auskommentiert (Backup
+`nginx.conf.b181.bak`); gilt für alle Seiten des Servers. Staging zusätzlich `/var/log/nginx-security/security.log` mit
+voller IP nur für fail2ban (`nginx-probe`, `wordpress-login`). Team-IDs in den URLs bleiben im Log (Andreas: kein
+Geheimnis im engeren Sinn, steht ohnehin in jeder Anfrage). Noch offen: PHP- und poker-msg-Logs auf IPs prüfen.
+Anlass: B-180 (Antworten ohne IP), Andreas, 2026-12-15: „wir brauchen sie nie“.
 - nginx-Access-Logs beider Server nur noch mit gekürzter IP (z. B. IPv4 letztes Oktett, IPv6 auf /48), per `map` und
   eigenem `log_format`; gilt für alle Seiten auf dem Server oder nur für poker (klären).
 - **Haken:** fail2ban (`nginx-limit-req`, `nginx-probe`, Staging) liest die nginx-Logs und braucht volle IPs. Lösung
