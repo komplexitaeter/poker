@@ -35,3 +35,5 @@ const _MYSQL_PORT = 3306;
 // const _TEAMCHECK_HALF_LIFE_DAYS = 28;
 // const _TEAMCHECK_THRESHOLD = 2.0;
 // const _TEAMCHECK_MAX_TOPICS = 3;
+// B-180: at most this many Team-Check answers per board and day (rough limit against misuse)
+// const _TEAMCHECK_MAX_ANSWERS_PER_DAY = 200;
