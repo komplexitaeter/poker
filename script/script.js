@@ -510,7 +510,10 @@ const DECK_KEY_CODES = [
 
 /* the label under a card: the character of the key in the user's layout. navigator.keyboard.getLayoutMap()
  * tells it (Chromium); where it is missing (Firefox, Safari) the browser language guesses it (R3 review E9):
- * QWERTZ for German and the other QWERTZ languages, QWERTY otherwise (only Y and Z swap places). */
+ * QWERTZ for German and the other QWERTZ languages, QWERTY otherwise (only Y and Z swap places).
+ * The guess is wrong for e.g. an English browser on a German keyboard (live feedback, Safari): so the real key presses
+ * teach the layout (learnDeckKey(), also while typing a name or topic) and the browser remembers it
+ * (DECK_KEY_LAYOUT_KEY: only the keys that differ from QWERTY). The layout map, where there is one, still wins. */
 const DECK_KEY_LABELS_QWERTY = {
     KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R', KeyT: 'T', KeyY: 'Y', KeyU: 'U', KeyI: 'I', KeyO: 'O', KeyP: 'P',
     KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', KeyG: 'G', KeyH: 'H', KeyJ: 'J', KeyK: 'K', KeyL: 'L',
@@ -524,8 +527,54 @@ function defaultDeckKeyLabels() {
     return QWERTZ_LANGS.includes(lang) ? DECK_KEY_LABELS_QWERTZ : DECK_KEY_LABELS_QWERTY;
 }
 
+const DECK_KEY_LAYOUT_KEY = 'DECK_KEY_LAYOUT';
+let gDeckKeyMapOk = false; // getLayoutMap() answered: no learning from key presses
+
+/* a key's character as a label: exactly one letter, upper case; else null */
+function deckKeyChar(key) {
+    if (typeof key !== 'string' || !/^\p{L}$/u.test(key)) return null;
+    const up = key.toUpperCase();
+    return [...up].length === 1 ? up : null;
+}
+
+/* the layout learned in an earlier visit (QWERTY plus the stored differences), or null */
+function storedDeckKeyLabels() {
+    try {
+        const raw = localStorage.getItem(DECK_KEY_LAYOUT_KEY);
+        if (raw === null) return null;
+        const data = JSON.parse(raw);
+        if (data === null || typeof data !== 'object' || Array.isArray(data)) return null;
+        const labels = { ...DECK_KEY_LABELS_QWERTY };
+        DECK_KEY_CODES.forEach(code => {
+            const char = deckKeyChar(data[code]);
+            if (char !== null) labels[code] = char;
+        });
+        return labels;
+    } catch (e) {
+        return null;
+    }
+}
+
 const DECK_KEY_LABELS_DEFAULT = defaultDeckKeyLabels();
-let gDeckKeyLabels = DECK_KEY_LABELS_DEFAULT;
+let gDeckKeyLabels = storedDeckKeyLabels() || DECK_KEY_LABELS_DEFAULT;
+
+/* every keydown (capture, only reads): a letter key of the deck rows without Ctrl / Alt / Meta tells its character.
+ * Y or Z found: the other one of the pair follows at once (QWERTY / QWERTZ). Labels redrawn only on a change. */
+function learnDeckKey(event) {
+    if (gDeckKeyMapOk || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (!DECK_KEY_CODES.includes(event.code)) return;
+    const char = deckKeyChar(event.key);
+    if (char === null || gDeckKeyLabels[event.code] === char) return;
+    const labels = { ...gDeckKeyLabels, [event.code]: char };
+    if ((event.code === 'KeyY' || event.code === 'KeyZ') && (char === 'Y' || char === 'Z')) {
+        labels[event.code === 'KeyY' ? 'KeyZ' : 'KeyY'] = char === 'Y' ? 'Z' : 'Y';
+    }
+    gDeckKeyLabels = labels;
+    const diff = {};
+    DECK_KEY_CODES.forEach(code => { if (labels[code] !== DECK_KEY_LABELS_QWERTY[code]) diff[code] = labels[code]; });
+    try { localStorage.setItem(DECK_KEY_LAYOUT_KEY, JSON.stringify(diff)); } catch (e) { /* this page only */ }
+    updateDeckKeys();
+}
 
 function deckKeyLabel(code) {
     return gDeckKeyLabels[code] || DECK_KEY_LABELS_DEFAULT[code];
@@ -543,6 +592,7 @@ function loadDeckKeyLayout() {
             labels[code] = typeof char === 'string' && [...char].length === 1 && char.trim() !== ''
                 ? char.toUpperCase() : DECK_KEY_LABELS_DEFAULT[code];
         });
+        gDeckKeyMapOk = true;
         if (DECK_KEY_CODES.every(code => labels[code] === gDeckKeyLabels[code])) return;
         gDeckKeyLabels = labels;
         updateDeckKeys();
@@ -2795,6 +2845,7 @@ function initDisplayHandling() {
     initCarousel(); // B-75
     loadDeckKeyLayout(); // F8
     window.addEventListener('focus', loadDeckKeyLayout);
+    document.addEventListener('keydown', learnDeckKey, true); // the layout from real key presses (only reads)
     // B-69: the "<" / ">" bars follow the deck's scroll position; the wheel scrolls it sideways
     const ctl = document.getElementById('ctl');
     if (ctl !== null) {
