@@ -245,6 +245,7 @@ interface TeamCheck {
     unlocked: boolean;          // 3x3x3 reached (permanent for the board)
     unlocked_at: string | null; // ISO 8601 UTC, null while locked
     on: boolean;                // team switch "Team-Check"; always false while locked
+    rev: number | null;         // changes with every change of the board's answers (live tile); null while locked/off
     progress: {
         days_done: number;      // 0..days_needed (days_needed once unlocked)
         days_needed: number;    // 3

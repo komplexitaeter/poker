@@ -61,7 +61,7 @@ test('3x3x3: two days are not enough, the third day unlocks with its third round
   const b = await board(request, 'TC Unlock', 3);
   const progress = (days: number, rounds: number) =>
     ({ days_done: days, days_needed: 3, rounds_today: rounds, rounds_needed: 3, players_needed: 3 });
-  expect(await teamcheck(request, b)).toEqual({ unlocked: false, unlocked_at: null, on: false, progress: progress(0, 0) });
+  expect(await teamcheck(request, b)).toEqual({ unlocked: false, unlocked_at: null, on: false, rev: null, progress: progress(0, 0) });
 
   // day 1 (two days ago): three rounds
   for (let i = 0; i < 3; i++) await round(request, b);
@@ -77,7 +77,7 @@ test('3x3x3: two days are not enough, the third day unlocks with its third round
   const res = await request.post(`/api/setc.php?${new URLSearchParams({ t: b.t, cardkey: 'five001' })}`, asUser(b.players[0]));
   expect(res.ok()).toBeTruthy();
   expect((await request.post(`/api/newround.php?${new URLSearchParams({ t: b.t })}`, asUser(b.players[0]))).ok()).toBeTruthy();
-  expect(await teamcheck(request, b)).toEqual({ unlocked: false, unlocked_at: null, on: false, progress: progress(2, 2) });
+  expect(await teamcheck(request, b)).toEqual({ unlocked: false, unlocked_at: null, on: false, rev: null, progress: progress(2, 2) });
 
   // the switch is refused while locked
   const locked = await request.post(`/api/update_team.php?${new URLSearchParams({ t: b.t, teamcheck_on: '0' })}`, asUser(b.players[0]));
@@ -87,7 +87,7 @@ test('3x3x3: two days are not enough, the third day unlocks with its third round
   // the third round of today unlocks (with the New round), for good
   await round(request, b);
   const open = await teamcheck(request, b);
-  expect(open).toMatchObject({ unlocked: true, on: true, progress: progress(3, 0) });
+  expect(open).toMatchObject({ unlocked: true, on: true, rev: 0, progress: progress(3, 0) });
   expect(open.unlocked_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   await round(request, b);
   expect((await teamcheck(request, b)).unlocked_at).toBe(open.unlocked_at);
