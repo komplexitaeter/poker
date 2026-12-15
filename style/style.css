@@ -8027,15 +8027,20 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tcb-badge[data-unlocked="false"] .tcb-icon { filter: grayscale(1); opacity: 0.5; }
 .tcb-body { flex: 1; min-width: 0; }
 .tcb-body p { margin: 0; line-height: 1.4; }
-.tcb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); font-weight: 700; }
-.tcb-flag {
-    padding: 1px 6px;
+.tcb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-2); font-weight: 700; } /* the chip on the title's baseline */
+.tcb-flag { /* the chip "Locked"/"Unlocked": the text optically centred. Mono fonts keep room for descenders below
+                 the caps, so the text sat high: trim the line box to cap height and baseline where the browser can
+                 (text-box), else a little more room on top */
+    padding: 4px 6px 2px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-s);
     color: var(--muted);
     font-size: var(--fs-xs);
     font-weight: 400;
-    line-height: 1.4;
+    line-height: 1;
+}
+@supports (text-box: trim-both cap alphabetic) {
+    .tcb-flag { padding: 5px 6px; text-box: trim-both cap alphabetic; }
 }
 .tcb-badge[data-unlocked="true"] .tcb-flag {
     border-color: var(--brand-pink);
