@@ -97,7 +97,8 @@ test('unlocked: toast on open boards, badge in colour, the switch works for the 
     await expect(toast(page)).toHaveClass(/toast-on/);
     await expect(badge(page)).toHaveAttribute('data-unlocked', 'true');
     await expect(badge(page).locator('.tcb-flag')).toHaveText('Unlocked');
-    await expect(badge(page).locator('.tcb-state')).toHaveText('Unlocked for this board.');
+    await expect(badge(page).locator('.tcb-state')).toBeHidden(); // the flag says it all (Andreas)
+    await expect(badge(page).locator('.tcb-rule')).toBeHidden();
     await expect(tcRadio(page, '1')).toBeEnabled();
     await expect(tcRadio(page, '1')).toBeChecked();
     await expect(sec(page).locator('.tcb-hint')).toHaveText('For everyone on this board.');
@@ -123,6 +124,8 @@ test('unlocked: toast on open boards, badge in colour, the switch works for the 
   // locked and unlocked again (stats.php): the toast once more
   await admin(browser, t, 'Lock again');
   await expect(badge(bob)).toHaveAttribute('data-unlocked', 'false');
+  await expect(badge(bob).locator('.tcb-rule')).toBeVisible(); // locked again: rule and progress come back
+  await expect(badge(bob).locator('.tcb-state')).toBeVisible();
   await admin(browser, t, 'Unlock now');
   await expect(toast(bob)).toHaveText(TOAST);
   await expect(toast(bob)).toHaveClass(/toast-on/);
@@ -167,8 +170,8 @@ test('opened after the unlock: the toast once per browser; German texts for Germ
   await openTeamTab(cleo);
   await expect(sec(cleo)).toHaveAttribute('lang', 'de');
   await expect(badge(cleo).locator('.tcb-flag')).toHaveText('Freigeschaltet');
-  await expect(badge(cleo).locator('.tcb-rule')).toHaveText('3 Tage mit je 3 Runden mit 3+ Spielern');
-  await expect(badge(cleo).locator('.tcb-state')).toHaveText('Für dieses Board freigeschaltet.');
+  await expect(badge(cleo).locator('.tcb-rule')).toBeHidden();
+  await expect(badge(cleo).locator('.tcb-state')).toBeHidden();
   await expect(sec(cleo).locator('.tcb-off')).toHaveText('Aus');
   await expect(sec(cleo).locator('.tcb-on')).toHaveText('An');
   await expect(sec(cleo).locator('.tcb-hint')).toHaveText('Für alle an diesem Board.');

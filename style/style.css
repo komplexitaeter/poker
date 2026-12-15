@@ -8016,7 +8016,7 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 }
 .tcb-rule { margin-top: 2px; color: var(--muted); font-size: var(--fs-s); }
 .tcb-state { color: var(--muted); font-size: var(--fs-s); }
-.tcb-badge[data-unlocked="true"] .tcb-state { color: var(--text); }
+.tcb-rule[hidden], .tcb-state[hidden] { display: none; }
 
 .tcb-days { display: flex; gap: 6px; margin: var(--space-2) 0 6px; }
 .tcb-day {

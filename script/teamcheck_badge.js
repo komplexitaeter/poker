@@ -24,7 +24,6 @@ const TEAMCHECK_BADGE_TEXT = {
         rule: p => p.days_needed + ' days with ' + p.rounds_needed + ' rounds of ' + p.players_needed + '+ players',
         progress: p => p.days_done + ' of ' + p.days_needed + ' days done, ' + p.rounds_today + ' of ' + p.rounds_needed
             + ' rounds today',
-        unlocked: 'Unlocked for this board.',
         locked: 'Locked',
         open: 'Unlocked',
         legend: 'Team-Check',
@@ -39,7 +38,6 @@ const TEAMCHECK_BADGE_TEXT = {
         rule: p => p.days_needed + ' Tage mit je ' + p.rounds_needed + ' Runden mit ' + p.players_needed + '+ Spielern',
         progress: p => p.days_done + ' von ' + p.days_needed + ' Tagen geschafft, heute ' + p.rounds_today + ' von '
             + p.rounds_needed + ' Runden',
-        unlocked: 'Für dieses Board freigeschaltet.',
         locked: 'Gesperrt',
         open: 'Freigeschaltet',
         legend: 'Team-Check',
@@ -83,8 +81,12 @@ function syncTeamcheckBadge(json) {
     if (badge.dataset.unlocked !== flag) badge.dataset.unlocked = flag;
     teamcheckSetText(sec.querySelector('.tcb-name'), tx.name);
     teamcheckSetText(sec.querySelector('.tcb-flag'), unlocked ? tx.open : tx.locked);
-    teamcheckSetText(sec.querySelector('.tcb-rule'), tx.rule(p));
-    teamcheckSetText(sec.querySelector('.tcb-state'), unlocked ? tx.unlocked : tx.progress(p));
+    // unlocked: the flag says it all - no rule, no progress line (Andreas, 2026-12-15)
+    for (const [cls, text] of [['.tcb-rule', tx.rule(p)], ['.tcb-state', tx.progress(p)]]) {
+        const el = sec.querySelector(cls);
+        if (el.hidden !== unlocked) el.hidden = unlocked;
+        if (!unlocked) teamcheckSetText(el, text);
+    }
     teamcheckDays(sec.querySelector('.tcb-days'), p, unlocked);
 
     teamcheckSetText(sec.querySelector('.tcb-legend'), tx.legend);
