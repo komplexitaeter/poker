@@ -263,14 +263,16 @@ function tctStatus(body, status, tx) {
     if (status.state === 'collecting') {
         const persons = Math.max(0, Number(status.persons_missing) || 0);
         const answers = Math.max(0, Number(status.answers_missing) || 0);
-        if (persons > 0 || answers > 0) sec.appendChild(tctEl('p', 'tct-state', tx.collecting(persons, answers)));
+        if (persons > 0 || answers > 0) sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting(persons, answers)));
     } else if (status.state === 'calm') {
-        sec.appendChild(tctEl('p', 'tct-state', tx.calm));
+        sec.appendChild(tctEl('p', 'tct-state tct-calm', tx.calm));
     } else if (status.state === 'alert') {
         const list = tctTopics(status, tx);
         if (list !== null) {
-            sec.appendChild(tctEl('p', 'tct-state tct-alert', tx.alert));
-            sec.appendChild(list);
+            const box = tctEl('div', 'tct-alert-box'); // display only (Delia): the invitation as a box of its own
+            box.appendChild(tctEl('p', 'tct-state tct-alert', tx.alert));
+            box.appendChild(list);
+            sec.appendChild(box);
         }
     }
     const part = status.participation;

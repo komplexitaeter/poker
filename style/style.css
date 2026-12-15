@@ -7783,32 +7783,33 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 .tct .tc-tab { padding: 0; }
 .tct .tc-tab .i { width: 40px; height: 42px; padding: 4px 8px; background: var(--bg-2); } /* as wide as the JAN 15 chip */
 .tct .tc-tab:hover .i { border-color: var(--brand-pink); }
-.tct-dot {
+.tct-dot { /* today's statement is open: a pink dot on the corner of the chip (the colour of the edge, never red) */
     position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 10px;
-    height: 10px;
+    top: -5px;
+    right: -5px;
+    width: 12px;
+    height: 12px;
     box-sizing: border-box;
     border: 2px solid var(--bg-3);
     border-radius: 50%;
-    background: var(--brand-pink); /* the colour of the edge, never red (Andreas) */
+    background: var(--brand-pink);
 }
 .tct-dot[hidden] { display: none; }
 .tct-mark { /* step 4: a topic stands out - a small "!" in the same pink instead of the dot */
     position: absolute;
-    top: -6px;
-    right: -6px;
+    top: -7px;
+    right: -7px;
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     box-sizing: border-box;
     border: 2px solid var(--bg-3);
     border-radius: 50%;
     background: var(--brand-pink);
     color: var(--bg);
-    font-size: 10px;
+    font-family: var(--font);
+    font-size: 11px;
     font-weight: 800;
     line-height: 1;
 }
@@ -7817,16 +7818,58 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
     /* open: wide enough for "trifft gar nicht zu" on one line (Andreas); folded flush with JAN 15 as before */
     .review-hint.tct.rh-open { width: 244px; }
 }
-.tct-status { display: flex; flex-direction: column; gap: 4px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
-.tct-state, .tct-part { margin: 0; font-size: var(--fs-xs); line-height: 1.4; }
-.tct-alert { font-weight: 700; }
+/* step 4: the status, a section of its own below the statement or the thanks (hairline above). collecting: neutral,
+ * behind a dashed grey ring; calm: friendly, behind a small blue check (Komplexitaeter blue, like the medal ribbon -
+ * no green, no traffic light); alert: an inviting box (faint pink, pink edge) with the bold lead and the topic links
+ * (pink, underlined, an arrow in front, "(de)" quiet behind). Who takes part: small and muted at the end. */
+.tct-status { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.tct-state, .tct-part { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
+.tct-collecting, .tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
+.tct-collecting::before, .tct-calm::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border-radius: 50%;
+}
+.tct-collecting { color: var(--muted); }
+.tct-collecting::before { border: 2px dashed var(--line-strong); }
+.tct-calm::before {
+    border: 1.5px solid #1d2027;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.2l2.4 2.4 4.8-5.1' fill='none' stroke='%231d2027' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat,
+        #4fc3f7;
+}
+.tct-alert-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--brand-pink) 35%, var(--line));
+    border-radius: var(--radius-m);
+    background: color-mix(in srgb, var(--brand-pink) 7%, var(--bg-2));
+    box-shadow: inset 3px 0 0 var(--brand-pink);
+}
+.tct-alert { font-size: var(--fs-s); font-weight: 700; }
 .tct-part { color: var(--muted); }
-.tct-topics { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
-.tct-topic { font-size: var(--fs-s); line-height: 1.35; }
-.tct-topic-link { color: var(--link-color); font-weight: 700; text-decoration: none; border-radius: var(--radius-s); }
-.tct-topic-link:hover, .tct-topic-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.tct-topics { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.tct-topic { position: relative; padding-left: 16px; font-size: var(--fs-s); line-height: 1.35; }
+.tct-topic::before { content: "\2192"; position: absolute; left: 0; color: var(--brand-pink); font-weight: 700; }
+.tct-topic-link {
+    color: var(--link-color);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--brand-pink) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-s);
+}
+.tct-topic-link:hover, .tct-topic-link:focus-visible { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .tct-topic-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tct-topic-lang { color: var(--muted); font-size: var(--fs-xs); }
+.tct-topic-lang { color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .tct-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .tct-body .tc-q { margin-top: 2px; }
 .tct-statement {
@@ -7901,6 +7944,7 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 .tct-none:hover:not(:disabled), .tct-skip:hover { color: var(--text); text-decoration-color: currentColor; }
 .tct-none:disabled { opacity: 0.6; cursor: default; }
 .tct-skip { margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); border-radius: 0; align-self: stretch; text-align: left; }
+.tct-skip:has(+ .tct-status) { padding-top: 0; border-top: 0; } /* one hairline only: the status brings its own */
 .tct-answer:focus-visible, .tct-none:focus-visible, .tct-skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tct-msg { margin: 0; font-size: var(--fs-s); line-height: 1.4; }
 .tct-msg:not(.tct-failed) { position: relative; padding: 1px 0 0 28px; } /* the thanks: behind the check */
