@@ -1719,7 +1719,7 @@ drop temporary table if exists b144c_expected;
    (1) pok_teams_tbl.teamcheck_unlocked_at: when the board reached 3x3x3 (3 days, Europe/Berlin, each with at least 3
        revealed poker rounds with at least 3 player cards); null = locked. Permanent (only the admin in stats.php
        locks it again). teamcheck_on: team switch "Team-Check", only effective once unlocked (default on).
-       teamcheck_progress: the progress while locked as JSON {"day":"YYYY-MM-DD","rounds":n,"days":n}, written by
+       teamcheck_progress: the progress while locked as JSON {"day":"YYYY-MM-DD","rounds":n,"days":n,"f":count-from}, by
        start_new_round(), read by dao.php (so the pull never counts rounds); null = not computed yet.
    (2) pok_teamcheck_answers_tbl: one answer per team, day (Europe/Berlin) and person. person_hash = hash of a random
        browser secret and the team (never the UID, no IP, no player id); value 3/2/1/0 (fits fully ... not at all),
@@ -1768,74 +1768,7 @@ select column_name, column_type, is_nullable, column_default from information_sc
  where table_schema = database() and table_name = 'pok_teams_tbl' and column_name like 'teamcheck%';
 /* end B-180 teamcheck */
 
-/* B-180 teamcheck backfill: boards that reached 3x3x3 within the last 60 days are unlocked right away (once, after the
-   block "B-180 teamcheck"). Same rule as api/lib_teamcheck.php teamcheck_after_round(): a round counts if it was
-   revealed (type_code NEW_ROUND = every player had a card down; Magic Estimation writes MAGIC_ROUND) and at least 3
-   PLAYER cards of its snapshot are real cards (observers and "joined in" late001 do not count). The day is the date in
-   Europe/Berlin: the session works in UTC, CEST (+2) until 2026-10-25 01:00 UTC and from 2027-03-28 01:00 UTC, else
-   CET (+1) - written for runs until autumn 2027. Reads with READ COMMITTED (no shared locks on the round tables);
-   the check SELECT has MAX_EXECUTION_TIME (the UPDATE cannot take the hint, it uses the same plan: range on
-   type_code_creation_date, the details by roundstat_id). Idempotent: unlocked boards stay as they are.
-   Low traffic preferred (evening). Run only this block:
-   sed -n '/^\/\* B-180 teamcheck backfill/,/^\/\* end B-180 teamcheck backfill/p' db_schema_pok_inc.sql */
-set session time_zone = '+00:00';
-set session transaction_isolation = 'READ-COMMITTED';
-drop temporary table if exists b180_unlock;
-create temporary table b180_unlock (
-  team_id varchar(80) character set utf8mb4 collate utf8mb4_0900_ai_ci primary key, days int
-) engine=memory;
-
-/* 1. check (read only): the boards that would be unlocked */
-select /*+ MAX_EXECUTION_TIME(120000) */ count(1) as b180_boards_to_unlock from (
-  select d.team_id from (
-    select r.team_id,
-           date(timestampadd(hour, if((r.creation_date >= '2026-03-29 01:00:00' and r.creation_date < '2026-10-25 01:00:00')
-                                       or (r.creation_date >= '2027-03-28 01:00:00' and r.creation_date < '2027-10-31 01:00:00'),
-                                      2, 1), r.creation_date)) as day
-      from pok_roundstats_tbl r
-     where r.type_code = 'NEW_ROUND'
-       and r.creation_date >= timestampadd(day, -60, current_timestamp)
-       and r.players_count >= 3
-       and (select count(1) from pok_roundstat_details_tbl x
-             where x.roundstat_id = r.id and x.player_type = 'PLAYER'
-               and x.card_key is not null and x.card_key <> 'late001') >= 3
-     group by r.team_id, day
-    having count(1) >= 3) d
-   group by d.team_id
-  having count(1) >= 3) u;
-
-/* 2. change */
-insert into b180_unlock (team_id, days)
-select d.team_id, count(1) from (
-  select r.team_id,
-         date(timestampadd(hour, if((r.creation_date >= '2026-03-29 01:00:00' and r.creation_date < '2026-10-25 01:00:00')
-                                     or (r.creation_date >= '2027-03-28 01:00:00' and r.creation_date < '2027-10-31 01:00:00'),
-                                    2, 1), r.creation_date)) as day
-    from pok_roundstats_tbl r
-   where r.type_code = 'NEW_ROUND'
-     and r.creation_date >= timestampadd(day, -60, current_timestamp)
-     and r.players_count >= 3
-     and (select count(1) from pok_roundstat_details_tbl x
-           where x.roundstat_id = r.id and x.player_type = 'PLAYER'
-             and x.card_key is not null and x.card_key <> 'late001') >= 3
-   group by r.team_id, day
-  having count(1) >= 3) d
- group by d.team_id
-having count(1) >= 3;
-set session lock_wait_timeout = 5;
-set session innodb_lock_wait_timeout = 5;
-/* plan check: u first (ALL, a few rows), then t eq_ref on PRIMARY. JOIN_ORDER keeps that plan on small tables too
-   (without it MySQL may scan pok_teams_tbl when it has few rows). Both team_id columns are utf8mb4_0900_ai_ci (B-12). */
-explain update /*+ JOIN_ORDER(u, t) */ pok_teams_tbl t join b180_unlock u on u.team_id = t.id
-   set t.teamcheck_unlocked_at = current_timestamp
- where t.teamcheck_unlocked_at is null;
-update /*+ JOIN_ORDER(u, t) */ pok_teams_tbl t join b180_unlock u on u.team_id = t.id
-   set t.teamcheck_unlocked_at = current_timestamp
- where t.teamcheck_unlocked_at is null;
-select row_count() as b180_boards_unlocked;
-drop temporary table if exists b180_unlock;
-set session time_zone = default;
-set session transaction_isolation = default;
-set session lock_wait_timeout = default;
-set session innodb_lock_wait_timeout = default;
-/* end B-180 teamcheck backfill */
+/* B-180 no backfill (Andreas, 2026-12-15): nothing is unlocked retroactively - every board starts at 0 and only rounds
+   from TEAMCHECK_COUNT_FROM (2026-12-16, api/lib_teamcheck.php) count. The former block "B-180 teamcheck backfill" is
+   gone (on staging it ran and unlocked 0 boards: nothing to undo). A progress stored before (teamcheck_progress without
+   "f") is computed again by the code; no SQL needed. */

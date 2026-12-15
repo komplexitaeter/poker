@@ -102,6 +102,35 @@ test('3x3x3: two days are not enough, the third day unlocks with its third round
   expect(sql(`select teamcheck_on from pok_teams_tbl where id = '${b.t}'`)).toBe('1');
 });
 
+test('3x3x3: rounds before the count-from day do not count (setup: 10 days ago); an old stored progress is computed again', async ({ request }) => {
+  const b = await board(request, 'TC Count from', 3);
+  // three full days, but 30, 20 and 15 days ago: inside the 60 days, before the count-from day
+  for (const back of [30, 20, 15]) {
+    for (let i = 0; i < 3; i++) await round(request, b);
+    moveRecentRounds(b, back);
+  }
+  // the stored progress still has the rounds as "today" (moved by SQL afterwards): compute it from the rounds
+  sql(`update pok_teams_tbl set teamcheck_progress = null where id = '${b.t}'`);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 0, rounds_today: 0 } });
+  // two days after the count-from day count
+  for (const back of [5, 0]) {
+    for (let i = 0; i < 3; i++) await round(request, b);
+    if (back > 0) moveRecentRounds(b, back);
+  }
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 3 } });
+
+  // a progress stored before the count-from day existed (no "f", counted the old rounds): computed again on the pull
+  const today = JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`)).day as string;
+  sql(`update pok_teams_tbl set teamcheck_progress = '{"day":"${safe(today)}","rounds":3,"days":5}' where id = '${b.t}'`);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 3 } });
+  expect(JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`))).toMatchObject({ days: 2, f: expect.any(String) });
+  // a round that does not count also recomputes an old progress (and does not unlock with it)
+  sql(`update pok_teams_tbl set teamcheck_progress = '{"day":"${safe(today)}","rounds":3,"days":5}' where id = '${b.t}'`);
+  expect((await request.post(`/api/newround.php?${new URLSearchParams({ t: b.t })}`, asUser(b.players[0]))).ok()).toBeTruthy();
+  expect(JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`))).toMatchObject({ days: 2 });
+  expect((await teamcheck(request, b)).unlocked).toBe(false);
+});
+
 test('3x3x3: observers do not count - two players and an observer never make a counting round', async ({ request }) => {
   const b = await board(request, 'TC Observer', 2, true);
   for (let i = 0; i < 3; i++) await round(request, b);
