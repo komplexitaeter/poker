@@ -89,7 +89,7 @@ test('alert: "!" folded (wins over the dot); topic links strongest first, new ta
 
   await tab(page).click();
   await expect(tile(page).locator('.tct-statement')).toBeVisible(); // the statement first
-  await expect(tile(page).locator('.tct-alert')).toHaveText('This could be worth a look:');
+  await expect(tile(page).locator('.tct-alert')).toHaveText('Something to look at:');
   const links = tile(page).locator('.tct-topic-link');
   await expect(links).toHaveText([topicOf('ziele').titel.en, topicOf('fokus').titel.en]);
   for (const [n, id] of [[0, 'ziele'], [1, 'fokus']] as const) {
@@ -138,7 +138,7 @@ test('notice (1.6 to 1.9): the topics without "!", the pink dot while today is o
   await expect(dot(page)).toBeVisible();
   await expect(mark(page)).toBeHidden();
   await tab(page).click();
-  await expect(tile(page).locator('.tct-alert')).toHaveText('This could be worth a look:');
+  await expect(tile(page).locator('.tct-alert')).toHaveText('Something to look at:');
   await expect(tile(page).locator('.tct-topic-link')).toHaveText([topicOf('team').titel.en, topicOf('fokus').titel.en]);
   await expect(tile(page)).not.toContainText('Nothing unusual');
   // answered: no dot, still no "!"
@@ -160,7 +160,7 @@ test('German topic links on a German interface: no "(de)" (B-180)', async ({ bro
   const { page } = await boardWith(browser, 'TCST Alert DE', [...many('kunde', 3, 10)], { locale: 'de-DE' });
   await expect(mark(page)).toBeVisible();
   await tab(page).click();
-  await expect(tile(page).locator('.tct-alert')).toHaveText('Das könnte sich lohnen:');
+  await expect(tile(page).locator('.tct-alert')).toHaveText('Darauf könntet ihr schauen:');
   await expect(tile(page).locator('.tct-topic')).toHaveText([topicOf('kunde').titel.de]);
   await expect(tile(page).locator('.tct-topic-link')).toHaveAttribute('lang', 'de');
 });
