@@ -857,6 +857,9 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   ohne `X-Poker-User`/Cookies; „Heute nicht“ blendet die Kachel für den Server-Tag aus; B-178 tritt zurück, solange
   Team-Check an ist. Gestaltung vorläufig (Delia), Texte vorläufig (Rita).
 
+- **Schritt 4 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-status`): `teamcheck_today.php` liefert `status` (collecting mit
+  fehlenden Personen/Antworten, calm, alert mit 1–3 Themen und Link) und `participation` (Personen mit Antwort / am Board aktiv, 7 Tage);
+  Personen und Antworten einfach gezählt, gewichtet nur der Wert. Werte je Thema nur im `stats.php`-Admin. Anzeige: Fred.
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).
 - nginx-Access-Logs beider Server nur noch mit gekürzter IP (z. B. IPv4 letztes Oktett, IPv6 auf /48), per `map` und

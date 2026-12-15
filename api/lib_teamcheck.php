@@ -285,9 +285,15 @@ function teamcheck_admin_state(mysqli $link, string $t): ?array
     $sql->execute();
     $answers = $sql->get_result()->fetch_assoc();
     $sql->close();
+    // step 4: the evaluation as the tile gets it, plus the value of every topic (ONLY here, for the admin)
+    $content = teamcheck_content();
+    $numbers = teamcheck_numbers($link, $t, teamcheck_day(time()), true);
+    $evaluation = $content === null ? null : teamcheck_evaluate($content, $numbers['rows'], $numbers['answers'], $numbers['persons']);
     return ['unlocked_at' => $row['teamcheck_unlocked_at'], 'on' => (int)$row['teamcheck_on'] === 1,
             'progress' => teamcheck_progress_compute($link, $t, true), 'answers' => (int)$answers['answers'],
-            'persons' => (int)$answers['persons'], 'first_day' => $answers['first_day'], 'last_day' => $answers['last_day']];
+            'persons' => (int)$answers['persons'], 'first_day' => $answers['first_day'], 'last_day' => $answers['last_day'],
+            'evaluation' => $evaluation, 'answered_week' => $numbers['answered_week'],
+            'active_week' => max($numbers['active_week'], $numbers['answered_week'])];
 }
 
 /* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again with the
@@ -424,8 +430,8 @@ function teamcheck_pick(array $content, array $answered, #[\SensitiveParameter] 
 }
 
 /*
- * api/teamcheck_today.php: {date, answered_today: true} or {date, answered_today: false, statement: {id, text, lang,
- * topic: {id, title, lang}}} in language $lang (de|en; en missing -> de, "lang" says which one came).
+ * api/teamcheck_today.php: {date, answered_today: true, status} or {date, answered_today: false, status, statement: {id,
+ * text, lang, topic: {id, title, lang}}} (status: teamcheck_status()) in language $lang (de|en; en missing -> de, "lang" says which one came).
  * ApiError 409 teamcheck_locked|teamcheck_off, 503 teamcheck_unavailable.
  */
 function teamcheck_today(mysqli $link, string $t, #[\SensitiveParameter] string $hash, string $lang): array
@@ -433,7 +439,8 @@ function teamcheck_today(mysqli $link, string $t, #[\SensitiveParameter] string 
     teamcheck_require_active($link, $t);
     $content = teamcheck_require_content();
     $day = teamcheck_day(time());
-    if (teamcheck_answered($link, $t, $day, $hash)) return ['date' => $day, 'answered_today' => true];
+    $status = teamcheck_status($link, $t, $content, $day, $lang);
+    if (teamcheck_answered($link, $t, $day, $hash)) return ['date' => $day, 'answered_today' => true, 'status' => $status];
 
     $sql = $link->prepare("select statement_id, max(answer_date = ?) today from pok_teamcheck_answers_tbl
                             where team_id = ? group by statement_id");
@@ -450,7 +457,7 @@ function teamcheck_today(mysqli $link, string $t, #[\SensitiveParameter] string 
     $topic = $content['topics'][$s['topic']];
     $text_lang = $lang === 'en' && $s['en'] !== null ? 'en' : 'de';
     $title_lang = $lang === 'en' && $topic['title_en'] !== null ? 'en' : 'de';
-    return ['date' => $day, 'answered_today' => false, 'statement' => [
+    return ['date' => $day, 'answered_today' => false, 'status' => $status, 'statement' => [
         'id' => $id,
         'text' => $text_lang === 'en' ? $s['en'] : $s['de'],
         'lang' => $text_lang,
@@ -488,4 +495,119 @@ function teamcheck_answer(mysqli $link, string $t, #[\SensitiveParameter] string
         throw new RuntimeException('teamcheck answer not stored (mysql error ' . $e->getCode() . ')');
     }
     return $day;
+}
+
+/* ---------- status and participation (step 4) ---------- */
+
+const TEAMCHECK_REF = 'ref=agile-poker-teamcheck';
+const TEAMCHECK_ACTIVE_DAYS = 7;          // "this week": today and the 6 days before (answers by date, Berlin)
+
+/* the topic page with ?ref=... (or &ref=... if it has a query already; before a #fragment) */
+function teamcheck_topic_url(string $page): string
+{
+    $hash_pos = strpos($page, '#');
+    $base = $hash_pos === false ? $page : substr($page, 0, $hash_pos);
+    $fragment = $hash_pos === false ? '' : substr($page, $hash_pos);
+    return $base . (str_contains($base, '?') ? '&' : '?') . TEAMCHECK_REF . $fragment;
+}
+
+/*
+ * The evaluation of board $t (pure): $rows = per statement and answer date [statement_id, age (days), n (answers with a
+ * value), sum (of the values)], $answers / $persons = all answers / different persons of the board (12 months kept).
+ * Counting is plain (not weighted): a first assessment from TEAMCHECK_MIN_PERSONS persons and TEAMCHECK_MIN_ANSWERS
+ * answers ("makes no sense" included). A topic counts from TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value; its value
+ * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS); "!" from TEAMCHECK_THRESHOLD, at most
+ * TEAMCHECK_MAX_TOPICS, the strongest first. Statements unknown to teamcheck.json are left out of the topics (retired
+ * ones stay: their answers still say something about the topic).
+ * Returns [state collecting|calm|alert, persons_missing, answers_missing, topics (alert: ids, strongest first),
+ * values (id => [n, mean] of every topic with answers - ONLY for the admin)].
+ */
+function teamcheck_evaluate(array $content, array $rows, int $answers, int $persons): array
+{
+    $topics = [];
+    foreach ($rows as $r) {
+        $s = $content['statements'][$r['statement_id']] ?? null;
+        if ($s === null || (int)$r['n'] === 0) continue;
+        $w = 0.5 ** ((int)$r['age'] / TEAMCHECK_HALF_LIFE_DAYS);
+        $topic = &$topics[$s['topic']];
+        $topic['n'] = ($topic['n'] ?? 0) + (int)$r['n'];
+        $topic['w'] = ($topic['w'] ?? 0.0) + $w * (int)$r['n'];
+        $topic['ws'] = ($topic['ws'] ?? 0.0) + $w * (int)$r['sum'];
+        unset($topic);
+    }
+    $values = [];
+    foreach ($topics as $id => $topic) {
+        $values[$id] = ['n' => $topic['n'], 'mean' => $topic['w'] > 0 ? $topic['ws'] / $topic['w'] : null];
+    }
+    $persons_missing = max(0, TEAMCHECK_MIN_PERSONS - $persons);
+    $answers_missing = max(0, TEAMCHECK_MIN_ANSWERS - $answers);
+    $out = ['persons_missing' => $persons_missing, 'answers_missing' => $answers_missing, 'topics' => [], 'values' => $values];
+    if ($persons_missing > 0 || $answers_missing > 0) return ['state' => 'collecting'] + $out;
+    $alert = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null
+                                                         && $v['mean'] >= TEAMCHECK_THRESHOLD);
+    uksort($alert, fn($a, $b): int => [$alert[$b]['mean'], $a] <=> [$alert[$a]['mean'], $b]);
+    $out['topics'] = array_slice(array_map('strval', array_keys($alert)), 0, TEAMCHECK_MAX_TOPICS);
+    return ['state' => $out['topics'] === [] ? 'calm' : 'alert'] + $out;
+}
+
+/*
+ * The raw numbers of board $t on $day (Berlin): ['rows' => per statement and date, 'answers', 'persons', 'answered_week'
+ * (different persons with an answer in the last TEAMCHECK_ACTIVE_DAYS days), 'active_week' (people at the board in the
+ * last TEAMCHECK_ACTIVE_DAYS days: players and observers of pok_players_tbl with a callback since then)].
+ * Three reads by index: the answers of the board (primary key range on team_id, at most 12 months, a few thousand rows
+ * even for a daily team), the players of the board (key team_id). $admin: with MAX_EXECUTION_TIME (stats.php).
+ */
+function teamcheck_numbers(mysqli $link, string $t, string $day, bool $admin = false): array
+{
+    $hint = $admin ? "/*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */ " : "";
+    $sql = $link->prepare("select " . $hint . "statement_id, datediff(?, answer_date) age, count(value) n, ifnull(sum(value), 0) sum
+                             from pok_teamcheck_answers_tbl where team_id = ? group by statement_id, answer_date");
+    $sql->bind_param('ss', $day, $t);
+    $sql->execute();
+    $rows = $sql->get_result()->fetch_all(MYSQLI_ASSOC);
+    $sql->close();
+    $week_start = (new DateTimeImmutable($day))->modify('-' . (TEAMCHECK_ACTIVE_DAYS - 1) . ' days')->format('Y-m-d');
+    $sql = $link->prepare("select " . $hint . "count(1) answers, count(distinct person_hash) persons,
+                                  count(distinct case when answer_date >= ? then person_hash end) answered_week
+                             from pok_teamcheck_answers_tbl where team_id = ?");
+    $sql->bind_param('ss', $week_start, $t);
+    $sql->execute();
+    $counts = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    $sql = $link->prepare("select " . $hint . "count(1) n from pok_players_tbl
+                            where team_id = ? and last_callback_time >= timestampadd(DAY, -" . TEAMCHECK_ACTIVE_DAYS . ", current_timestamp)");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $active = (int)$sql->get_result()->fetch_assoc()['n'];
+    $sql->close();
+    return ['rows' => $rows, 'answers' => (int)$counts['answers'], 'persons' => (int)$counts['persons'],
+            'answered_week' => (int)$counts['answered_week'], 'active_week' => $active];
+}
+
+/*
+ * status of api/teamcheck_today.php: {state: collecting, persons_missing, answers_missing, participation} |
+ * {state: calm, participation} | {state: alert, topics: [{id, title, title_lang, url, url_lang}] (1..3, strongest
+ * first), participation}; participation {answered_week, active_week} (active_week at least answered_week: hashes and
+ * players cannot be matched). Never values of statements, persons or topics.
+ */
+function teamcheck_status(mysqli $link, string $t, array $content, string $day, string $lang): array
+{
+    $numbers = teamcheck_numbers($link, $t, $day);
+    $e = teamcheck_evaluate($content, $numbers['rows'], $numbers['answers'], $numbers['persons']);
+    $status = ['state' => $e['state']];
+    if ($e['state'] === 'collecting') {
+        $status['persons_missing'] = $e['persons_missing'];
+        $status['answers_missing'] = $e['answers_missing'];
+    }
+    if ($e['state'] === 'alert') {
+        $status['topics'] = array_map(function (string $id) use ($content, $lang): array {
+            $topic = $content['topics'][$id];
+            $title_lang = $lang === 'en' && $topic['title_en'] !== null ? 'en' : 'de';
+            return ['id' => $id, 'title' => $title_lang === 'en' ? $topic['title_en'] : $topic['title_de'],
+                    'title_lang' => $title_lang, 'url' => teamcheck_topic_url($topic['page']), 'url_lang' => $topic['page_lang']];
+        }, $e['topics']);
+    }
+    $status['participation'] = ['answered_week' => $numbers['answered_week'],
+                                'active_week' => max($numbers['active_week'], $numbers['answered_week'])];
+    return $status;
 }

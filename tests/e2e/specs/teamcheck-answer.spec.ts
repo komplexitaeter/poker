@@ -84,7 +84,8 @@ test('a statement for today, stable on reload; one answer per day; works without
   const res = await answer(request, t, h, body.statement.id, '2');
   expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({ ok: true, date: body.date });
-  expect(await (await today(request, t, h)).json()).toEqual({ date: body.date, answered_today: true });
+  expect(await (await today(request, t, h)).json()).toMatchObject({ date: body.date, answered_today: true });
+  expect(await (await today(request, t, h)).json()).not.toHaveProperty('statement');
   // stored: board, day, hash, statement, value - nothing else
   expect(sql(`select concat_ws(',', answer_date, person_hash, statement_id, value) from pok_teamcheck_answers_tbl where team_id = '${t}'`))
     .toBe(`${body.date},${h},${body.statement.id},2`);

@@ -2148,7 +2148,25 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
             <dt>Answers</dt><dd data-tc="answers"><?= h($tc['answers']) ?></dd>
             <dt>Persons</dt><dd data-tc="persons"><?= h($tc['persons']) ?></dd>
             <dt>Days</dt><dd><?= h($tc['first_day'] === null ? '-' : $tc['first_day'] . ' – ' . $tc['last_day']) ?></dd>
+<?php $ev = $tc['evaluation']; ?>
+            <dt>State</dt><dd data-tc="state"><?= h($ev === null ? '-' : match ($ev['state']) {
+                'collecting' => 'collecting (' . $ev['persons_missing'] . ' persons, ' . $ev['answers_missing'] . ' answers missing)',
+                'alert' => 'alert: ' . implode(', ', $ev['topics']),
+                default => $ev['state'] }) ?></dd>
+            <dt>This week</dt><dd data-tc="participation"><?= h($tc['answered_week'] . ' of ' . $tc['active_week'] . ' answered') ?></dd>
         </dl>
+<?php if ($ev !== null && $ev['values'] !== []) { ?>
+        <table class="tc-topics">
+            <caption>Topics (admin only: the board never shows values)</caption>
+            <thead><tr><th>Topic</th><th>Answers with a value</th><th>Weighted mean</th><th></th></tr></thead>
+            <tbody>
+<?php foreach ($ev['values'] as $topic_id => $v) {
+        $topic_id = (string)$topic_id; ?>
+                <tr data-tc-topic="<?= h($topic_id) ?>"><td><?= h($content['topics'][$topic_id]['title_de'] ?? $topic_id) ?></td><td><?= h($v['n']) ?></td><td><?= h($v['mean'] === null ? '-' : number_format($v['mean'], 2, '.', '')) ?></td><td><?= in_array($topic_id, $ev['topics'], true) ? '!' : '' ?></td></tr>
+<?php } ?>
+            </tbody>
+        </table>
+<?php } ?>
         <form class="tc" method="post" action="stats.php?tab=teamcheck">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
             <button type="submit" name="action" value="tc_unlock">Unlock now</button>
