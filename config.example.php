@@ -28,8 +28,8 @@ const _MYSQL_PORT = 3306;
 
 // B-180 Team-Check: stats.php "Generate test answers" (random answers of made-up persons) - staging only, never live
 // const _TEAMCHECK_TEST_TOOLS = true;
-// B-180: rounds count for the Team-Check unlock (3x3x3) only from this day on (Europe/Berlin, YYYY-MM-DD; default
-// 2026-12-16: every board starts at 0, nothing is unlocked retroactively)
+// B-180: rounds count for the Team-Check unlock (3x3x3) from this day on, every day since then (no window; Europe/Berlin,
+// YYYY-MM-DD; default 2026-12-16: every board starts at 0, nothing is unlocked retroactively)
 // const _TEAMCHECK_COUNT_FROM = '2026-12-16';
 // B-180: start values of the evaluation (api/lib_teamcheck.php), e.g. lower on staging to test it
 // const _TEAMCHECK_MIN_PERSONS = 3;
