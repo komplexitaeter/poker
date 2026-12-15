@@ -813,8 +813,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   über die Zeit sind in Ordnung (es kann sich ja etwas ändern). Am selben Tag möglichst verschiedene Sätze im Team.
 - **Auswertung (Startwerte als Konfiguration):** erste Einschätzung ab mindestens 3 verschiedenen Personen und 10
   Antworten (Andreas); Thema nennbar ab 3 Antworten je Thema; Punkte voll 3 / eher 2 / kaum 1 / gar nicht 0, „ergibt
-  keinen Sinn“ zählt mit, aber nicht in den Wert; Halbwertszeit 4 Wochen; „!“ ab gewichtetem Mittel ≥ 2,0; höchstens 3
-  Themen. Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
+  keinen Sinn“ zählt mit, aber nicht in den Wert; Halbwertszeit 4 Wochen; „!“ ab gewichtetem Mittel ≥ 2,0; dann die bis zu
+  3 stärksten Themen ab 1,5 (Andreas, 2026-12-15). Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
 - **Pseudonym, nicht verknüpfbar:** Browser erzeugt ein zufälliges Geheimnis (localStorage), an den Server geht nur
   `hash(geheimnis + team)` – für „1 Satz pro Tag“ und zum Zählen verschiedener Personen; gespeichert wird je Antwort
   Team, Tag, Satz-ID, Wert, Hash – nie die UID. Eigener Endpunkt, der **ohne** `X-Poker-User` aufgerufen wird (nicht
