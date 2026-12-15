@@ -802,7 +802,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
     Person und Tag (auch über Neuladen und mehrere Fenster).
   - *Stand:* „Noch X Personen und Y Antworten bis zur ersten Einschätzung“ (nur die fehlende Bedingung nennen) /
     „Aus euren Antworten sticht gerade kein Thema heraus.“ / „!“ mit 1–3 Themen, stärkstes zuerst, Link auf die
-    Themenseite (neuer Tab, `?ref=agile-poker-teamcheck`, bei englischer Oberfläche „(de)“ dahinter). Nie
+    Themenseite (neuer Tab, `?ref=agile-poker-teamcheck`, bei englischer Oberfläche „(de)“ dahinter; `rel=noopener`,
+    `referrerpolicy=origin`: Referrer nur die App, nie das Board – Andreas 2026-12-15 für die Datenschutzerklärung). Nie
     Einzelergebnisse einzelner Sätze oder Personen.
   - *Wer macht mit:* „Diese Woche haben 3 von 5 geantwortet“ (5 = in den letzten 7 Tagen aktive Personen am Board),
     dazu „Du hast heute schon geantwortet.“
