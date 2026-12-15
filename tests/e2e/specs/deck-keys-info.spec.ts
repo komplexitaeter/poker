@@ -133,6 +133,36 @@ test('labels QWERTY without a layout map in other languages (R3 review E9)', asy
   await expect(deckCards(alice).nth(5)).toHaveClass(/selected/);
 });
 
+/* live feedback (Safari, English browser, German keyboard): "I can select the correct number by pressing (z) ... However
+ * it's labelled y". Without a layout map the key presses teach the layout; the browser remembers it. */
+test('labels learned from key presses without a layout map: English browser, German keyboard; kept after a reload', async ({ browser }) => {
+  const alice = await newPlayer(browser, { viewport: DESKTOP, locale: 'en-US' });
+  await withLayout(alice, null);
+  const url = await createTeam(alice, 'Learned Keys');
+  await setTeamDeck(alice, url, 'fib-classic', FIB_ALL, CONTROLS_ALL);
+  await joinAsPlayer(alice, url, 'Alice');
+  await expect(deckCards(alice)).toHaveCount(21);
+  expect((await KEY_LABELS(alice)).join('')).toBe('QWERTYUIOPASDFGHJKLZX'); // the guess from the language
+  // the key in the place of Y prints a "z" (QWERTZ): it picks the 6th card and teaches the pair Y/Z at once
+  await alice.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyY', key: 'z', bubbles: true })));
+  await expect(deckCards(alice).nth(5)).toHaveClass(/selected/);
+  await expect.poll(async () => (await KEY_LABELS(alice)).join('')).toBe('QWERTZUIOPASDFGHJKLYX');
+  expect(await alice.evaluate(() => localStorage.getItem('DECK_KEY_LAYOUT'))).toBe('{"KeyY":"Z","KeyZ":"Y"}');
+  await alice.reload();
+  await expect(deckCards(alice)).toHaveCount(21);
+  expect((await KEY_LABELS(alice)).join('')).toBe('QWERTZUIOPASDFGHJKLYX');
+  await expect(alice.locator('#ctl .ctl-key').nth(5)).toHaveText('Z');
+
+  // typing in a field teaches as well (and picks nothing): back to QWERTY with a "y" on KeyY
+  await alice.locator('#topic_btn').click();
+  const topic = alice.locator('#topic_txt');
+  await topic.click();
+  await topic.press('KeyY'); // Playwright types with a US layout: "y"
+  await expect(topic).toHaveValue('y');
+  await expect.poll(async () => (await KEY_LABELS(alice)).join('')).toBe('QWERTYUIOPASDFGHJKLZX');
+  await expect(selectedDeckCards(alice)).toHaveCount(1);
+});
+
 test('labels follow the layout map, the key stays physical (QWERTY, AZERTY) (F8, 22)', async ({ browser }) => {
   const alice = await newPlayer(browser, { viewport: DESKTOP });
   // AZERTY: the top row starts with A Z, the middle row with Q, the bottom row with W
