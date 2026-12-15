@@ -26,7 +26,7 @@ test('phones show the logo mark file, large screens the full logo; the theme swi
   // the file really loaded (no broken image)
   await expect.poll(() => icon.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   // one name for the link: the hidden image is not in the accessibility tree
-  await expect(alice.locator('.brand')).toHaveAccessibleName('Komplexitäter tools');
+  await expect(alice.locator('.brand')).toHaveAccessibleName('Komplexitäter');
 
   await alice.setViewportSize(LARGE);
   await expect(logo).toBeVisible();
