@@ -7787,11 +7787,11 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tct .tc-tab:hover .i { border-color: var(--brand-pink); }
 /* folded: two calm, separate signals on the corners of the chip, both in the pink of the edge (never red), each with
  * a ring in the box colour so it lifts off the chip's border; no motion (placement: Delia).
- *   .tct-mark  top right: a topic stands out (until seen) - a small "!" badge, the one that says "look here"
- *   .tct-dot   bottom right: today's statement is open - a plain small dot, the everyday reminder */
+ *   .tct-dot   top right: today's statement is open - a plain small dot, the everyday reminder
+ *   .tct-mark  bottom right: a topic stands out (until seen) - a small "!" badge, the one that says "look here" */
 .tct-dot {
     position: absolute;
-    bottom: -4px;
+    top: -4px;
     right: -4px;
     width: 10px;
     height: 10px;
@@ -7803,7 +7803,7 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tct-dot[hidden] { display: none; }
 .tct-mark {
     position: absolute;
-    top: -6px;
+    bottom: -6px;
     right: -6px;
     display: grid;
     place-items: center;
