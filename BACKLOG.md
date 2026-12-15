@@ -799,7 +799,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Aufgeklappt, in dieser Reihenfolge:**
   - *Satz für heute* (nur wenn heute noch nicht beantwortet): „Wie sehr passt dieser Satz zu eurem Team?“, der Satz,
     vier Antworten (trifft voll / eher / kaum / gar nicht zu) und zurückgenommen „ergibt für uns keinen Sinn“; Link
-    „Heute nicht“ (heute kein Satz mehr). Danach „Danke! Morgen gibt es den nächsten Satz.“ Höchstens ein Satz pro
+    „Heute nicht“ (heute kein Satz mehr). Danach „Danke! Für heute genügt das.“ (Andreas, 2026-12-15) Höchstens ein Satz pro
     Person und Tag (auch über Neuladen und mehrere Fenster).
   - *Stand:* „Noch X Personen und Y Antworten bis zur ersten Einschätzung“ (nur die fehlende Bedingung nennen) /
     „Keine Auffälligkeiten in euren Antworten.“ (Andreas, 2026-12-15) / „!“ mit 1–3 Themen, stärkstes zuerst, Link auf die

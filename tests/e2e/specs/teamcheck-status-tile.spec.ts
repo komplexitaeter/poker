@@ -124,7 +124,7 @@ test('German interface: calm, the pink dot; the thanks with the status, no "Dies
   await tab(page).click();
   await expect(tile(page).locator('.tct-state')).toHaveText('Keine Auffälligkeiten in euren Antworten.');
   await tile(page).getByRole('button', { name: 'trifft gar nicht zu' }).click();
-  await expect(tile(page).locator('.tct-msg')).toHaveText('Danke! Morgen gibt es den nächsten Satz.');
+  await expect(tile(page).locator('.tct-msg')).toHaveText('Danke! Für heute genügt das.');
   await expect(tile(page)).not.toContainText('Diese Woche');
   await expect(tile(page).locator('.tct-state')).toHaveText('Keine Auffälligkeiten in euren Antworten.');
   await expect(dot(page)).toBeHidden();
@@ -143,7 +143,7 @@ test('notice (1.6 to 1.9): the topics without "!", the pink dot while today is o
   await expect(tile(page)).not.toContainText('Nothing unusual');
   // answered: no dot, still no "!"
   await tile(page).getByRole('button', { name: 'Hardly true' }).click();
-  await expect(tile(page).locator('.tct-msg')).toHaveText('Thanks! There will be a new statement tomorrow.');
+  await expect(tile(page).locator('.tct-msg')).toHaveText("Thanks! That's enough for today.");
   await expect(dot(page)).toBeHidden();
   await expect(mark(page)).toBeHidden();
 
@@ -189,7 +189,7 @@ test('collecting: only the missing conditions, singular; the own answer complete
   await tab(page0).click();
   await expect(tile(page0).locator('.tct-state')).toHaveText('Still 1 person and 1 answer until the first assessment.');
   await tile(page0).getByRole('button', { name: 'Not true at all' }).click();
-  await expect(tile(page0).locator('.tct-msg')).toHaveText('Thanks! There will be a new statement tomorrow.');
+  await expect(tile(page0).locator('.tct-msg')).toHaveText("Thanks! That's enough for today.");
   // 3 persons and 10 answers, but only 2 topics with 3 answers: no assessment yet (not "Nothing unusual")
   await expect(tile(page0).locator('.tct-state')).toHaveText('Your answers are still spread over many topics. A few more and you get a first assessment.');
 
