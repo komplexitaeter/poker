@@ -67,7 +67,11 @@ test('a statement for today, stable on reload; one answer per day; works without
   const first = await today(request, t, h);
   expect(first.status()).toBe(200);
   const body = await first.json();
-  expect(body).toMatchObject({ answered_today: false, statement: { lang: 'de', topic: { lang: 'de' } } });
+  expect(body).toMatchObject({ answered_today: false, statement: { lang: 'en', topic: { lang: 'en' } } });
+  // the same statement in German for lang=de (teamcheck.json has both; an empty "en" falls back to German)
+  const de = await (await today(request, t, h, 'de')).json();
+  expect(de).toMatchObject({ answered_today: false, statement: { id: body.statement.id, lang: 'de', topic: { lang: 'de' } } });
+  expect(de.statement.text).not.toBe(body.statement.text);
   expect(body.date).toMatch(/^\d{4}-\d\d-\d\d$/);
   expect(body.statement.id).toMatch(/^[a-z]+-\d+$/);
   expect(body.statement.text.length).toBeGreaterThan(5);

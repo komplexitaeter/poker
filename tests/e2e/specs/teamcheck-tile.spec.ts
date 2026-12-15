@@ -108,6 +108,7 @@ test('unlocked via stats.php: tile with dot, statement, answer, thanks; reload: 
   const statement = tile(page).locator('.tct-statement');
   await expect(statement).toHaveText(today.statement.text);
   await expect(statement).toHaveAttribute('lang', today.statement.lang);
+  expect(today.statement.lang).toBe('en'); // English statements from the website (teamcheck.json)
   await expect(tile(page).locator('.tct-answer')).toHaveText(['Fully true', 'Rather true', 'Hardly true', 'Not true at all']);
   await expect(tile(page).locator('.tct-none')).toHaveText('Makes no sense for us');
   await expect(tile(page).locator('.tct-skip')).toHaveText('Not today');
@@ -148,6 +149,8 @@ test('German browser: German texts; "Heute nicht" hides the tile for today, also
   await expect(dot(page)).toBeVisible();
   await tab(page).click();
   await expect(tile(page).locator('.tc-q')).toHaveText('Wie sehr passt dieser Satz zu eurem Team?');
+  await expect(tile(page).locator('.tct-statement')).toHaveAttribute('lang', 'de');
+  await expect(tile(page).locator('.tct-statement')).not.toBeEmpty();
   await expect(tile(page).locator('.tct-answer')).toHaveText(['trifft voll zu', 'trifft eher zu', 'trifft kaum zu', 'trifft gar nicht zu']);
   await expect(tile(page).locator('.tct-none')).toHaveText('ergibt für uns keinen Sinn');
   await tile(page).getByRole('button', { name: 'Heute nicht' }).click();
