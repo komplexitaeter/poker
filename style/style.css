@@ -7826,8 +7826,9 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
  * (pink, underlined, an arrow in front, "(de)" quiet behind). */
 .tct-status { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
 .tct-state { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
-.tct-collecting, .tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
-.tct-collecting::before, .tct-calm::before {
+.tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
+.tct-collecting { font-size: var(--fs-s); line-height: 1.4; }
+.tct-calm::before {
     content: "";
     position: absolute;
     left: 0;
@@ -7838,7 +7839,9 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
     border-radius: 50%;
 }
 .tct-collecting { color: var(--muted); }
-.tct-collecting::before { border: 2px dashed var(--line-strong); }
+/* the way to the first assessment (B-180, minimal; styling: Delia) */
+.tct-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.tct-progress-fill { display: block; height: 100%; width: var(--tct-progress, 0%); background: var(--brand-pink); }
 .tct-calm::before {
     border: 1.5px solid #1d2027;
     background:

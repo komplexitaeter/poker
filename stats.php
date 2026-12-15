@@ -2129,7 +2129,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         <h2>Team-Check (B-180)</h2>
         <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, every day from <?= h(TEAMCHECK_COUNT_FROM) ?> on (no window). Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
             : h(count($content['topics']) . ' topics, ' . count($content['statements']) . ' statements (version ' . $content['version'] . ')') ?>.
-            Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons, ' . TEAMCHECK_MIN_ANSWERS . ' answers, ' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' per topic, calm from ' . TEAMCHECK_MIN_TOPICS . ' evaluable topics, half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, topics from ' . TEAMCHECK_SHOW_MIN . ', "!" from ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
+            Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons and ' . TEAMCHECK_MIN_TOPICS . ' evaluable topics (' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' answers with a value each), half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, topics from ' . TEAMCHECK_SHOW_MIN . ', "!" from ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
 <?php if ($data['tc_msg'] !== null) { ?>
         <p class="note" id="tc_msg"><strong><?= h($data['tc_msg']) ?></strong></p>
 <?php } ?>
@@ -2150,10 +2150,11 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
             <dt>Days</dt><dd><?= h($tc['first_day'] === null ? '-' : $tc['first_day'] . ' – ' . $tc['last_day']) ?></dd>
 <?php $ev = $tc['evaluation']; ?>
             <dt>State</dt><dd data-tc="state"><?= h($ev === null ? '-' : match ($ev['state']) {
-                'collecting' => 'collecting (' . $ev['persons_missing'] . ' persons, ' . $ev['answers_missing'] . ' answers, '
-                    . $ev['topics_missing'] . ' evaluable topics missing)',
+                'collecting' => 'collecting (' . $ev['persons_missing'] . ' persons, ' . $ev['topics_missing']
+                    . ' evaluable topics missing)',
                 'alert', 'notice' => $ev['state'] . ': ' . implode(', ', $ev['topics']),
                 default => $ev['state'] }) ?></dd>
+            <dt>Progress to the first assessment</dt><dd data-tc="assessment"><?= h($ev === null ? '-' : $ev['progress'] . ' %') ?></dd>
             <dt>This week</dt><dd data-tc="participation"><?= h($tc['answered_week'] . ' of ' . $tc['active_week'] . ' answered') ?></dd>
         </dl>
 <?php if ($ev !== null && $ev['values'] !== []) { ?>

@@ -41,12 +41,8 @@ const TCT_TEXT = {
         failed: 'That did not work. Please try again.',
         dot: 'A statement for today',
         mark: 'A topic stands out',
-        collecting: (persons, answers) => 'Still ' + [
-            persons > 0 ? persons + (persons === 1 ? ' person' : ' people') : '',
-            answers > 0 ? answers + (answers === 1 ? ' answer' : ' answers') : '',
-        ].filter(Boolean).join(' and ') + ' until the first assessment.',
-        // enough people and answers, but too few topics with enough answers to call it calm (Andreas, 2026-12-15)
-        topicsMissing: 'Your answers are still spread over many topics. A few more and you get a first assessment.',
+        // one text for every way to the first assessment, no numbers; the bar shows how far (Andreas, 2026-12-15)
+        collecting: 'Not enough answers yet for a first assessment.',
         calm: 'Nothing unusual in your answers.',
         alert: 'Something to look at:',
         pageDe: ' (de)',
@@ -65,11 +61,7 @@ const TCT_TEXT = {
         failed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
         dot: 'Ein Satz für heute',
         mark: 'Ein Thema sticht heraus',
-        collecting: (persons, answers) => 'Noch ' + [
-            persons > 0 ? persons + (persons === 1 ? ' Person' : ' Personen') : '',
-            answers > 0 ? answers + (answers === 1 ? ' Antwort' : ' Antworten') : '',
-        ].filter(Boolean).join(' und ') + ' bis zur ersten Einschätzung.',
-        topicsMissing: 'Eure Antworten verteilen sich noch auf viele Themen. Mit ein paar weiteren gibt es die erste Einschätzung.',
+        collecting: 'Noch zu wenige Antworten, um eine erste Einschätzung abgeben zu können.',
         calm: 'Keine Auffälligkeiten in euren Antworten.',
         alert: 'Darauf könntet ihr schauen:',
         pageDe: '',
@@ -262,13 +254,18 @@ function tctStatus(body, status, tx) {
     if (status === null) return;
     const sec = tctEl('div', 'tct-status');
     if (status.state === 'collecting') {
-        const persons = Math.max(0, Number(status.persons_missing) || 0);
-        const answers = Math.max(0, Number(status.answers_missing) || 0);
-        if (persons > 0 || answers > 0) {    // missing people/answers win
-            sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting(persons, answers)));
-        } else if (Number(status.topics_missing) > 0) {
-            sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.topicsMissing));
-        }
+        sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting));
+        // the way to the first assessment as a bar (no number shown); the value comes from the server, 0..99
+        const value = Math.max(0, Math.min(100, Math.round(Number(status.progress) || 0)));
+        const bar = tctEl('div', 'tct-progress');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        bar.setAttribute('aria-valuenow', String(value));
+        bar.setAttribute('aria-label', tx.tab);
+        bar.style.setProperty('--tct-progress', value + '%');
+        bar.appendChild(tctEl('span', 'tct-progress-fill'));
+        sec.appendChild(bar);
     } else if (status.state === 'calm') {
         sec.appendChild(tctEl('p', 'tct-state tct-calm', tx.calm));
     } else if (status.state === 'alert' || status.state === 'notice') { // topics from 1.5 always (Andreas)

@@ -810,13 +810,15 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
     künstlich“); bleibt nur im Admin (`stats.php`, Zeile „This week“). „Du hast heute schon geantwortet.“ bleibt.
 - **Satzauswahl je Team:** im Team noch nie beantwortete Sätze zuerst, sonst Zufall; `retired` nie. Wiederholungen
   über die Zeit sind in Ordnung (es kann sich ja etwas ändern). Am selben Tag möglichst verschiedene Sätze im Team.
-- **Auswertung (Startwerte als Konfiguration):** erste Einschätzung ab mindestens 3 verschiedenen Personen und 10
-  Antworten (Andreas); Thema nennbar ab 3 Antworten je Thema; Punkte voll 3 / eher 2 / kaum 1 / gar nicht 0, „ergibt
-  keinen Sinn“ zählt mit, aber nicht in den Wert; Halbwertszeit 4 Wochen; Themen ab 1,5 (höchstens 3, stärkste zuerst)
-  werden immer gezeigt; „!“ nur, wenn eines ≥ 2,0 (Andreas, 2026-12-15; Zustände `notice` bzw. `alert`). „Keine
-  Auffälligkeiten“ (`calm`) erst, wenn mindestens 3 Themen auswertbar sind (je 3 Antworten mit Wert), sonst weiter
-  „collecting“ mit „Eure Antworten verteilen sich noch auf viele Themen. Mit ein paar weiteren gibt es die erste Einschätzung.“ (Andreas, 2026-12-15). Nach ca. 4 Wochen
-  mit echten Daten gemeinsam anschauen.
+- **Auswertung (Startwerte als Konfiguration):** erste Einschätzung ab mindestens 3 verschiedenen Personen und 3
+  auswertbaren Themen (je 3 Antworten mit Wert); die frühere Regel „10 Antworten“ entfällt (3 × 3 brauchen ohnehin 9;
+  Andreas, 2026-12-15). Punkte voll 3 / eher 2 / kaum 1 / gar nicht 0, „ergibt keinen Sinn“ zählt mit, aber nicht in
+  den Wert; Halbwertszeit 4 Wochen. Ab 3 Personen werden auswertbare Themen ab 1,5 (höchstens 3, stärkste zuerst)
+  sofort gezeigt; „!“ nur, wenn eines ≥ 2,0 (Zustände `notice` bzw. `alert`). „Keine Auffälligkeiten“ (`calm`) erst mit
+  3 auswertbaren Themen. Bis dahin ein Text ohne Zahlen, „Noch zu wenige Antworten, um eine erste Einschätzung abgeben
+  zu können.“ / „Not enough answers yet for a first assessment.“, und darunter ein Fortschrittsbalken (`progress`
+  0–99 = das Kleinere aus Personen/3 und den Antworten mit Wert der 3 stärksten Themen, je höchstens 3, durch 9;
+  Andreas, 2026-12-15). Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
 - **Pseudonym, nicht verknüpfbar:** Browser erzeugt ein zufälliges Geheimnis (localStorage), an den Server geht nur
   `hash(geheimnis + team)` – für „1 Satz pro Tag“ und zum Zählen verschiedener Personen; gespeichert wird je Antwort
   Team, Tag, Satz-ID, Wert, Hash – nie die UID. Eigener Endpunkt, der **ohne** `X-Poker-User` aufgerufen wird (nicht

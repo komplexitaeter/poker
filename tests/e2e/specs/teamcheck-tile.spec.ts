@@ -159,7 +159,8 @@ test('German browser: German texts; "Heute nicht" hides the statement for today,
   await expect(tile(page)).toBeVisible();
   await expect(tile(page).locator('.tct-statement')).toHaveCount(0);
   await expect(tile(page).locator('.tct-answer')).toHaveCount(0);
-  await expect(tile(page).locator('.tct-state')).toHaveText('Noch 3 Personen und 10 Antworten bis zur ersten Einschätzung.');
+  await expect(tile(page).locator('.tct-state')).toHaveText('Noch zu wenige Antworten, um eine erste Einschätzung abgeben zu können.');
+  await expect(tile(page).locator('.tct-progress')).toHaveAttribute('aria-valuenow', '0');
   await expect(dot(page)).toBeHidden();
   await page.reload();
   await expect(tile(page)).toBeVisible();

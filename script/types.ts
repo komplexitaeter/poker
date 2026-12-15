@@ -270,9 +270,7 @@ interface TeamCheckToday {
 /** B-180 step 4: never values of statements, persons or topics - only the state and the topics */
 interface TeamCheckStatus {
     state: 'collecting' | 'calm' | 'notice' | 'alert'; // notice: topics from 1.5, alert: one from 2.0 ("!")
-    persons_missing?: number;   // collecting: 0 if met
-    answers_missing?: number;   // collecting: 0 if met
-    topics_missing?: number;    // collecting: evaluable topics still missing for "calm" (0 if met; persons/answers win)
+    progress?: number;          // collecting: 0..99, the way to the first assessment (3 persons, 3 topics x 3 answers)
     topics?: {                  // notice / alert: 1..3, strongest first
         id: string;
         title: string;
