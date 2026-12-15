@@ -5,7 +5,7 @@
 "releases": [
   {"number": "2026.18", "date": "2026-12-15", "items": [
     {"title": "Team-Check: a compass for your team",
-     "text": "Play 3 rounds with at least 3 players on three different days to unlock the Team-Check. It gives you a compass that helps you stay on course as a team.",
+     "text": "Play 3 rounds with 3+ players on 3 different days to unlock the Team-Check: your team answers a quick question now and then, and over time you get a compass that keeps your team on course.",
      "where": "Board settings → Team",
      "image": {"name": "r18-teamcheck", "w": 742, "h": 338, "alt": "The locked Team-Check badge in the board settings: a grey medal, the rule \"3 days with 3 rounds of 3+ players\", one of three days filled in blue and \"Today 3 of 3 rounds\"."}},
     {"title": "Shortcuts match your keyboard",
