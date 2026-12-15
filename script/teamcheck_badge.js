@@ -108,7 +108,9 @@ function teamcheckDays(box, p, unlocked) {
     const needed = Math.max(0, Math.min(7, Number(p.days_needed) || 0));
     const done = unlocked ? needed : Math.max(0, Math.min(needed, Number(p.days_done) || 0));
     const rounds = Math.max(0, Number(p.rounds_today) || 0);
-    const fill = unlocked || !(Number(p.rounds_needed) > 0) ? 0 : Math.min(1, rounds / Number(p.rounds_needed));
+    // today with enough rounds is already one of days_done: no extra card filling up then
+    const fill = unlocked || !(Number(p.rounds_needed) > 0) || rounds >= Number(p.rounds_needed) ? 0
+        : rounds / Number(p.rounds_needed);
     while (box.children.length < needed) box.appendChild(document.createElement('span'));
     while (box.children.length > needed) box.lastChild.remove();
     Array.from(box.children).forEach((day, i) => {

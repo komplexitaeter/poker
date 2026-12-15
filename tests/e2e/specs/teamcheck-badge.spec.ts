@@ -70,6 +70,13 @@ test('locked: grey badge with the progress, greyed switch; "Tips" without "& Tea
   await expect(badge(alice).locator('.tcb-days .tcb-day')).toHaveCount(3);
   await expect(badge(alice).locator('.tcb-day-done')).toHaveCount(0);
   await expect(badge(alice).locator('.tcb-day-today')).toHaveCount(1);
+  // today with 3 of 3 rounds is already a done day: no second card filling up (Andreas on staging)
+  expect(await alice.evaluate(() => {
+    const box = document.createElement('div');
+    // @ts-ignore global of teamcheck_badge.js
+    teamcheckDays(box, { days_needed: 3, days_done: 1, rounds_today: 3, rounds_needed: 3 }, false);
+    return Array.from(box.children).map(c => c.className);
+  })).toEqual(['tcb-day tcb-day-done', 'tcb-day tcb-day-open', 'tcb-day tcb-day-open']);
   // grey: the icon without colour
   expect(await badge(alice).locator('.tcb-icon').evaluate(el => getComputedStyle(el).filter)).toContain('grayscale');
   await expect(sec(alice).locator('.tcb-legend')).toHaveText('Team-Check');
