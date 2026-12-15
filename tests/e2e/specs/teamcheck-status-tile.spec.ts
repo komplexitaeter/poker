@@ -150,6 +150,28 @@ test('"!" only until seen: unfold, fold - no "!", the dot stays; after a reload 
   await expect(mark(page)).toBeHidden();
 });
 
+test('a notice seen unfolded is not stored: the same topics turning into an alert bring the "!" (B-180)', async ({ browser }) => {
+  const { page, t } = await boardWith(browser, 'TCST Notice to alert', [
+    ...many('team', 2, 9), ...many('team', 1, 1),     // 1.9
+    ...many('fokus', 2, 3), ...many('fokus', 1, 2),   // 1.6
+  ]);
+  await expect(mark(page)).toBeHidden();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-topic-link')).toHaveText([topicOf('team').titel.en, topicOf('fokus').titel.en]);
+  await tab(page).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('TEAMCHECK_SEEN') || '{}'))).toEqual({});
+
+  await answers(page.request, t, many('team', 3, 3)); // team 2.2: an alert with the same topics
+  await page.reload();
+  await expect(tile(page)).toBeVisible();
+  await expect(mark(page)).toBeVisible();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-topic-link')).toHaveText([topicOf('team').titel.en, topicOf('fokus').titel.en]);
+  await tab(page).click();
+  await expect(mark(page)).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('TEAMCHECK_SEEN') || '{}'))).toEqual({ [t]: 'team,fokus' });
+});
+
 test('German interface: calm, the pink dot; the thanks with the status, no "Diese Woche" (B-180)', async ({ browser }) => {
   const { page } = await boardWith(browser, 'TCST Calm', [...many('ziele', 0, 5), ...many('team', 1, 5), ...many('fokus', 0, 3)], { locale: 'de-DE' });
   await expect(dot(page)).toBeVisible();

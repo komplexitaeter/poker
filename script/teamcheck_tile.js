@@ -412,8 +412,9 @@ function syncTeamcheckTile(json) {
     const tab = box.querySelector('.tc-tab');
     box.classList.toggle('rh-open', gTctOpen);
     tab.setAttribute('aria-expanded', gTctOpen ? 'true' : 'false');
-    // unfolded with topics shown: this topic set is seen (no "!" folded until another set comes)
-    if (gTctOpen) tctMarkSeen(t, tctTopicSig(gTctState.status || null));
+    // unfolded with an alert shown: this topic set is seen (no "!" folded until another set comes); a notice is
+    // not stored, so the same topics still bring the "!" once they turn into an alert
+    if (gTctOpen && gTctState.status && gTctState.status.state === 'alert') tctMarkSeen(t, tctTopicSig(gTctState.status));
     const label = box.querySelector('.tc-tab-t');
     if (label.textContent !== tx.tab) label.textContent = tx.tab;
     const alert = tctAlert();
