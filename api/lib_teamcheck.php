@@ -29,6 +29,8 @@ define('TEAMCHECK_MIN_ANSWERS', defined('_TEAMCHECK_MIN_ANSWERS') ? (int)_TEAMCH
 define('TEAMCHECK_MIN_TOPIC_ANSWERS', defined('_TEAMCHECK_MIN_TOPIC_ANSWERS') ? (int)_TEAMCHECK_MIN_TOPIC_ANSWERS : 3);
 define('TEAMCHECK_HALF_LIFE_DAYS', defined('_TEAMCHECK_HALF_LIFE_DAYS') ? (float)_TEAMCHECK_HALF_LIFE_DAYS : 28.0);
 define('TEAMCHECK_THRESHOLD', defined('_TEAMCHECK_THRESHOLD') ? (float)_TEAMCHECK_THRESHOLD : 2.0);
+/* once a topic reaches TEAMCHECK_THRESHOLD ("!"), the strongest topics from this mean on are shown (Andreas, 2026-12-15) */
+define('TEAMCHECK_SHOW_MIN', defined('_TEAMCHECK_SHOW_MIN') ? (float)_TEAMCHECK_SHOW_MIN : 1.5);
 define('TEAMCHECK_MAX_TOPICS', defined('_TEAMCHECK_MAX_TOPICS') ? (int)_TEAMCHECK_MAX_TOPICS : 3);
 /* step 3: at most this many answers per board and day (rough limit against misuse, no IP involved) */
 define('TEAMCHECK_MAX_ANSWERS_PER_DAY', defined('_TEAMCHECK_MAX_ANSWERS_PER_DAY') ? (int)_TEAMCHECK_MAX_ANSWERS_PER_DAY : 200);
@@ -516,7 +518,8 @@ function teamcheck_topic_url(string $page): string
  * value), sum (of the values)], $answers / $persons = all answers / different persons of the board (12 months kept).
  * Counting is plain (not weighted): a first assessment from TEAMCHECK_MIN_PERSONS persons and TEAMCHECK_MIN_ANSWERS
  * answers ("makes no sense" included). A topic counts from TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value; its value
- * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS); "!" from TEAMCHECK_THRESHOLD, at most
+ * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS); "!" once a topic reaches TEAMCHECK_THRESHOLD,
+ * then the strongest topics from TEAMCHECK_SHOW_MIN on (the triggering ones included), at most
  * TEAMCHECK_MAX_TOPICS, the strongest first. Statements unknown to teamcheck.json are left out of the topics (retired
  * ones stay: their answers still say something about the topic).
  * Returns [state collecting|calm|alert, persons_missing, answers_missing, topics (alert: ids, strongest first),
@@ -543,11 +546,13 @@ function teamcheck_evaluate(array $content, array $rows, int $answers, int $pers
     $answers_missing = max(0, TEAMCHECK_MIN_ANSWERS - $answers);
     $out = ['persons_missing' => $persons_missing, 'answers_missing' => $answers_missing, 'topics' => [], 'values' => $values];
     if ($persons_missing > 0 || $answers_missing > 0) return ['state' => 'collecting'] + $out;
-    $alert = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null
-                                                         && $v['mean'] >= TEAMCHECK_THRESHOLD);
-    uksort($alert, fn($a, $b): int => [$alert[$b]['mean'], $a] <=> [$alert[$a]['mean'], $b]);
-    $out['topics'] = array_slice(array_map('strval', array_keys($alert)), 0, TEAMCHECK_MAX_TOPICS);
-    return ['state' => $out['topics'] === [] ? 'calm' : 'alert'] + $out;
+    $shown = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null
+                                                         && $v['mean'] >= min(TEAMCHECK_SHOW_MIN, TEAMCHECK_THRESHOLD));
+    uksort($shown, fn($a, $b): int => [$shown[$b]['mean'], $a] <=> [$shown[$a]['mean'], $b]);
+    // the strongest topic decides: "!" only if it reaches the threshold (sorted, so it is the first one)
+    if ($shown === [] || reset($shown)['mean'] < TEAMCHECK_THRESHOLD) return ['state' => 'calm'] + $out;
+    $out['topics'] = array_slice(array_map('strval', array_keys($shown)), 0, TEAMCHECK_MAX_TOPICS);
+    return ['state' => 'alert'] + $out;
 }
 
 /*

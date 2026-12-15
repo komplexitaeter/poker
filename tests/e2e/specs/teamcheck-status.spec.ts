@@ -119,9 +119,34 @@ test('alert: at most 3 topics, the strongest first; a topic needs 3 answers with
   await expect(page.locator('[data-tc="participation"]')).toHaveText('33 of 33 answered');
   await expect(page.locator('tr[data-tc-topic]')).toHaveCount(6);
   await expect(page.locator('tr[data-tc-topic="fokus"] td').nth(2)).toHaveText('2.50');
-  await expect(page.locator('tr[data-tc-topic="fokus"] td').nth(3)).toHaveText('!');
+  await expect(page.locator('tr[data-tc-topic="fokus"] [data-tc-col="triggers"]')).toHaveText('!');
+  await expect(page.locator('tr[data-tc-topic="fokus"] [data-tc-col="shown"]')).toHaveText('shown');
+  // 2.0 triggers, but only the 3 strongest are shown
   await expect(page.locator('tr[data-tc-topic="kunde"] td').nth(2)).toHaveText('2.00');
-  await expect(page.locator('tr[data-tc-topic="kunde"] td').nth(3)).toHaveText('');
+  await expect(page.locator('tr[data-tc-topic="kunde"] [data-tc-col="triggers"]')).toHaveText('!');
+  await expect(page.locator('tr[data-tc-topic="kunde"] [data-tc-col="shown"]')).toHaveText('');
+  await expect(page.locator('tr[data-tc-topic="lernen"] [data-tc-col="triggers"]')).toHaveText('');
+});
+
+test('once a topic reaches 2.0, the strongest topics from 1.5 on are shown; only 1.5 to 1.9 stays calm', async ({ request }) => {
+  const t = await newBoard(request, 'TCS Show');
+  await answers(request, t, [
+    ...many('ziele', 2, 4), ...many('ziele', 3, 1),             // 2.2: triggers
+    ...many('fokus', 2, 3), ...many('fokus', 1, 2),             // 1.6: shown with it
+    ...many('team', 1, 3), ...many('team', 2, 2),               // 1.4: not shown
+  ]);
+  const status = (await today(request, t)).status;
+  expect(status.state).toBe('alert');
+  expect(status.topics.map((x: { id: string }) => x.id)).toEqual(['ziele', 'fokus']);
+
+  const calm = await newBoard(request, 'TCS Show calm');
+  await answers(request, calm, [
+    ...many('ziele', 2, 4), ...many('ziele', 1, 1),             // 1.8
+    ...many('fokus', 2, 3), ...many('fokus', 1, 2),             // 1.6
+    ...many('team', 2, 9), ...many('team', 1, 1),               // 1.9
+  ]);
+  expect((await today(request, calm)).status).toMatchObject({ state: 'calm' });
+  expect((await today(request, calm)).status).not.toHaveProperty('topics');
 });
 
 test('"makes no sense" is not in the value; old answers weigh less (half-life 28 days)', async ({ request }) => {
