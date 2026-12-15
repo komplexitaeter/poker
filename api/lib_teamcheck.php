@@ -216,7 +216,7 @@ function teamcheck_store_progress(mysqli $link, string $t, array $progress): voi
 
 /*
  * dao.php: stores the computed progress of a locked team once (only while the stored value is still $old - none, or
- * one of another count-from day - so it never overwrites the progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
+ * one computed with another rule (marker) - so it never overwrites the progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
  * or locked again in stats.php) is unlocked by its next counting round.
  */
 function teamcheck_store_progress_once(mysqli $link, string $t, array $progress, ?string $old): void

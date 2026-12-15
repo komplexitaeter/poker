@@ -828,7 +828,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   Anmeldung): Team-ID eingeben → freischalten / wieder sperren (Toast und Badge erneut erleben) / Antworten des Teams
   löschen; auf Staging zusätzlich „Testantworten erzeugen“, um Stand und „!“ zu sehen. Optional die Startwerte auf
   Staging per `config.php` absenken.
-- **Schnitt (Vorschlag):** (1) Daten und Freischaltung ohne Oberfläche (Tabellen, 3×3×3 rückwirkend 60 Tage,
+- **Schnitt (Vorschlag):** (1) Daten und Freischaltung ohne Oberfläche (Tabellen, 3×3×3 rückwirkend 60 Tage (später entfallen),
   `teamcheck.json`, Admin-Funktion in `stats.php`); (2) Badge, Schalter und Toast im Menü; (3) Satz des Tages
   (Kachel, Endpunkt ohne UID); (4) Stand, „wer macht mit“, Themen-Links; B-178 entfernen.
 - **Offen:** Platz auf dem Handy; Kachel-Symbol und Texte mit Rita. Name des Badges: „Team-Check“ in beiden Sprachen
@@ -841,7 +841,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   Prüfung in `api/lib_teamcheck.php`; Spalten `pok_teams_tbl.teamcheck_unlocked_at/teamcheck_on/teamcheck_progress`,
   Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
   (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
-  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`. Gemergt (#421),
+  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage, später entfallen) in `db_schema_pok_inc.sql`. Gemergt (#421),
   auf Staging eingespielt 2026-12-15 (Event dort mit Definer `debian-sys-maint`, `pok_admin` fehlt auf Staging).
 - **Schritt 2 umgesetzt** (Fred, Gestaltung Delia, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
   Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
