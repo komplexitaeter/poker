@@ -7806,31 +7806,83 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tc-note { margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.35; }
 
 /* ---------- B-180: the Team-Check in the board settings (teamcheck_badge.js) ----------
- * The badge: an icon (ring, core, tick) and the texts; grey (black and white) while the board is locked, in colour
- * once unlocked. Below it the team switch (fieldset:disabled while locked, see the segment switch). Plain on purpose,
- * Delia polishes. */
+ * The badge as something earned (Andreas): a medal (#i-tcbadge in board.html: Komplexitaeter yellow, blue and pink
+ * with the dark outline of the card drawings) on a plaque. Locked: everything in greys and quiet (the medal greyed by
+ * filter, the plaque plain). Unlocked: the medal in colour, a thin band in the brand colours on top of the plaque and
+ * the flag as a pink chip. The days as mini cards (.tcb-days): done = filled, today = filling up from the bottom with
+ * its rounds (--tcb-fill 0..1), open = dashed; in greys while locked, in the brand colours once unlocked.
+ * Below the plaque the team switch (fieldset:disabled while locked, see the segment switch). No motion.
+ * The toast: the medal in front of the text instead of the ">" prompt, a pink edge (.toast-tcb, teamcheck_badge.js). */
 .tcb-badge {
+    position: relative;
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
     margin: 0 0 var(--space-3);
     padding: var(--space-3);
+    overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-l);
     background: var(--bg-3);
 }
-.tcb-icon { flex: none; width: 40px; height: 40px; }
-.tcb-icon-ring { fill: none; stroke: var(--brand-pink); stroke-width: 3; }
-.tcb-icon-core { fill: var(--brand-pink); }
-.tcb-icon-tick { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.tcb-badge[data-unlocked="false"] .tcb-icon { filter: grayscale(1); opacity: 0.55; }
-.tcb-body { min-width: 0; }
+.tcb-badge[data-unlocked="true"] {
+    border-color: var(--line-strong);
+    box-shadow: 0 2px 6px -2px var(--shadow-color);
+}
+.tcb-badge[data-unlocked="true"]::before { /* the band in the brand colours */
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: linear-gradient(90deg, #4fc3f7 0 33.3%, #f0559f 33.3% 66.6%, #fbea26 66.6%);
+}
+.tcb-icon { flex: none; width: 44px; height: 53px; margin-top: 2px; }
+.tcb-badge[data-unlocked="false"] .tcb-icon { filter: grayscale(1); opacity: 0.5; }
+.tcb-body { flex: 1; min-width: 0; }
 .tcb-body p { margin: 0; line-height: 1.4; }
-.tcb-head { font-weight: 700; }
-.tcb-flag { margin-left: var(--space-1, 4px); color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
-.tcb-badge[data-unlocked="true"] .tcb-flag { color: var(--brand-pink); }
-.tcb-rule, .tcb-state { color: var(--muted); font-size: var(--fs-s); }
+.tcb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); font-weight: 700; }
+.tcb-flag {
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    line-height: 1.4;
+}
+.tcb-badge[data-unlocked="true"] .tcb-flag {
+    border-color: var(--brand-pink);
+    background: color-mix(in srgb, var(--brand-pink) 12%, transparent);
+    color: var(--brand-pink);
+    font-weight: 700;
+}
+.tcb-rule { margin-top: 2px; color: var(--muted); font-size: var(--fs-s); }
+.tcb-state { color: var(--muted); font-size: var(--fs-s); }
+.tcb-badge[data-unlocked="true"] .tcb-state { color: var(--text); }
+
+.tcb-days { display: flex; gap: 6px; margin: var(--space-2) 0 6px; }
+.tcb-day {
+    --tcb-c: var(--muted);
+    box-sizing: border-box;
+    width: 16px;
+    height: 23px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    background: linear-gradient(to top, var(--tcb-c) calc(var(--tcb-fill, 0) * 100%), transparent 0);
+}
+.tcb-day-open { border-style: dashed; }
+.tcb-day-done { background: var(--tcb-c); }
+.tcb-day-today { border-color: var(--muted); }
+.tcb-badge[data-unlocked="true"] .tcb-day { border-color: var(--text); }
+.tcb-badge[data-unlocked="true"] .tcb-day:nth-child(3n+1) { --tcb-c: #4fc3f7; }
+.tcb-badge[data-unlocked="true"] .tcb-day:nth-child(3n+2) { --tcb-c: #f0559f; }
+.tcb-badge[data-unlocked="true"] .tcb-day:nth-child(3n) { --tcb-c: #fbea26; }
+
 .tcb-switch { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.toast:has(.toast-tcb) { border-color: var(--brand-pink); }
+.toast:has(.toast-tcb)::before { content: none; }
+.toast .toast-tcb { width: 1.25em; height: 1.5em; margin-right: 0.5em; vertical-align: -0.4em; }
 
 /* ---------- Presenter (B-114) ----------
  * One button in the header (#presenter_btn, next to the QR code) switches two things at once (presenter.js):

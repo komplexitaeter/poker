@@ -81,6 +81,7 @@ function syncTeamcheckBadge(json) {
     teamcheckSetText(sec.querySelector('.tcb-flag'), unlocked ? tx.open : tx.locked);
     teamcheckSetText(sec.querySelector('.tcb-rule'), tx.rule(p));
     teamcheckSetText(sec.querySelector('.tcb-state'), unlocked ? tx.unlocked : tx.progress(p));
+    teamcheckDays(sec.querySelector('.tcb-days'), p, unlocked);
 
     teamcheckSetText(sec.querySelector('.tcb-legend'), tx.legend);
     teamcheckSetText(sec.querySelector('.tcb-off'), tx.off);
@@ -95,6 +96,39 @@ function syncTeamcheckBadge(json) {
     sec.hidden = false;
 
     teamcheckToast(json, tc, tx);
+}
+
+/* display only (Delia): one mini card per needed day - done, today (filled by its rounds, --tcb-fill) or open */
+function teamcheckDays(box, p, unlocked) {
+    if (box === null) return;
+    const needed = Math.max(0, Math.min(7, Number(p.days_needed) || 0));
+    const done = unlocked ? needed : Math.max(0, Math.min(needed, Number(p.days_done) || 0));
+    const rounds = Math.max(0, Number(p.rounds_today) || 0);
+    const fill = unlocked || !(Number(p.rounds_needed) > 0) ? 0 : Math.min(1, rounds / Number(p.rounds_needed));
+    while (box.children.length < needed) box.appendChild(document.createElement('span'));
+    while (box.children.length > needed) box.lastChild.remove();
+    Array.from(box.children).forEach((day, i) => {
+        const state = i < done ? 'done' : i === done && fill > 0 ? 'today' : 'open';
+        const cls = 'tcb-day tcb-day-' + state;
+        if (day.className !== cls) day.className = cls;
+        day.style.setProperty('--tcb-fill', state === 'today' ? String(fill) : '0');
+    });
+}
+
+/* display only (Delia): the badge in front of the toast text; the next showToast() (textContent) removes it */
+function teamcheckToastIcon() {
+    const toastEl = document.getElementById('toast');
+    if (toastEl === null) return;
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(svgNs, 'svg');
+    icon.setAttribute('class', 'toast-tcb');
+    icon.setAttribute('viewBox', '0 0 40 48');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('focusable', 'false');
+    const use = document.createElementNS(svgNs, 'use');
+    use.setAttribute('href', '#i-tcbadge');
+    icon.appendChild(use);
+    toastEl.prepend(icon);
 }
 
 /* the toast once per browser, board and unlocking (unlocked_at) */
@@ -114,7 +148,10 @@ function teamcheckToast(json, tc, tx) {
         localStorage.setItem(key, tc.unlocked_at);
     } catch (e) { /* this page only */ }
     gTeamcheckToastShown = tc.unlocked_at;
-    if (typeof showToast === 'function') showToast(tx.toast, TEAMCHECK_TOAST_MS);
+    if (typeof showToast === 'function') {
+        showToast(tx.toast, TEAMCHECK_TOAST_MS);
+        teamcheckToastIcon();
+    }
 }
 
 /* the team switch (board settings); refused while locked (409 teamcheck_locked: the board state sets it back) */

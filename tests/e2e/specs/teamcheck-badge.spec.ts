@@ -66,6 +66,10 @@ test('locked: grey badge with the progress, greyed switch; "Tips" without "& Tea
   await expect(badge(alice).locator('.tcb-flag')).toHaveText('Locked');
   await expect(badge(alice).locator('.tcb-rule')).toHaveText('3 days with 3 rounds of 3+ players');
   await expect(badge(alice).locator('.tcb-state')).toHaveText('0 of 3 days done, 1 of 3 rounds today');
+  // the days as mini cards: none done, today a third filled by its one round
+  await expect(badge(alice).locator('.tcb-days .tcb-day')).toHaveCount(3);
+  await expect(badge(alice).locator('.tcb-day-done')).toHaveCount(0);
+  await expect(badge(alice).locator('.tcb-day-today')).toHaveCount(1);
   // grey: the icon without colour
   expect(await badge(alice).locator('.tcb-icon').evaluate(el => getComputedStyle(el).filter)).toContain('grayscale');
   await expect(sec(alice).locator('.tcb-legend')).toHaveText('Team-Check');
@@ -99,6 +103,8 @@ test('unlocked: toast on open boards, badge in colour, the switch works for the 
     await expect(sec(page).locator('.tcb-hint')).toHaveText('For everyone on this board.');
   }
   expect(await badge(alice).locator('.tcb-icon').evaluate(el => getComputedStyle(el).filter)).toBe('none');
+  await expect(badge(alice).locator('.tcb-day-done')).toHaveCount(3);
+  await expect(toast(alice).locator('.toast-tcb')).toHaveCount(1); // the badge in front of the text
   await expect(toast(alice)).not.toHaveClass(/toast-on/, { timeout: 8000 }); // goes by itself
 
   // the switch: off and on again, Bob's board follows
