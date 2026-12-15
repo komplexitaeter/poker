@@ -832,8 +832,12 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Schnitt (Vorschlag):** (1) Daten und Freischaltung ohne Oberfläche (Tabellen, 3×3×3 rückwirkend 60 Tage,
   `teamcheck.json`, Admin-Funktion in `stats.php`); (2) Badge, Schalter und Toast im Menü; (3) Satz des Tages
   (Kachel, Endpunkt ohne UID); (4) Stand, „wer macht mit“, Themen-Links; B-178 entfernen.
-- **Offen:** Name des Badges; Platz auf dem Handy; englische Sätze und Datenschutztext (Website); Kachel-Symbol und
-  Texte mit Rita.
+- **Offen:** Platz auf dem Handy; Kachel-Symbol und Texte mit Rita. Name des Badges: „Team-Check“ in beiden Sprachen
+  (Andreas 2026-12-15, wie Website und Datenschutzerklärung).
+- **Website (2026-12-15):** `teamcheck-v2.json` mit Deutsch und Englisch geliefert (geprüft: gleiche IDs und Sätze, kommt mit Schritt 3);
+  Datenschutztext steht auf /datenschutz/ („Team-Check“, „Löschung“). Nach B-181 der Website Bescheid geben („gekürzte
+  IP-Adresse“). Deutsche Sätze nie nur in der App ändern (Quelle `data.json` der Website, neue Datei kommt von dort);
+  englische Sätze darf Rita ändern, dann Website informieren; App-Texte (Kachel, Toast, Danke) frei.
 - **Schritt 1 umgesetzt** (Ben, 2026-12-15, `feature/B-180-teamcheck-data`): `teamcheck.json` (`kx-teamcheck/2`) mit
   Prüfung in `api/lib_teamcheck.php`; Spalten `pok_teams_tbl.teamcheck_unlocked_at/teamcheck_on/teamcheck_progress`,
   Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
