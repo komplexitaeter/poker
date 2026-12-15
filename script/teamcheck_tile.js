@@ -46,7 +46,7 @@ const TCT_TEXT = {
             answers > 0 ? answers + (answers === 1 ? ' answer' : ' answers') : '',
         ].filter(Boolean).join(' and ') + ' until the first assessment.',
         calm: 'Nothing unusual in your answers.',
-        alert: 'This could be worth a look:',
+        alert: 'Something to look at:',
         pageDe: ' (de)',
     },
     de: {
@@ -68,7 +68,7 @@ const TCT_TEXT = {
             answers > 0 ? answers + (answers === 1 ? ' Antwort' : ' Antworten') : '',
         ].filter(Boolean).join(' und ') + ' bis zur ersten Einschätzung.',
         calm: 'Keine Auffälligkeiten in euren Antworten.',
-        alert: 'Das könnte sich lohnen:',
+        alert: 'Darauf könntet ihr schauen:',
         pageDe: '',
     },
 };
