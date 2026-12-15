@@ -107,7 +107,7 @@ test('unfolded: the bar moves with an answer of another; "Delete answers" in sta
   // the third person: ziele stands out, the bar gives way to the topic
   await expect(tile(bob).locator('.tct-topic-link')).toHaveCount(1);
   await expect(bar(bob)).toHaveCount(0);
-  await expect(mark(bob)).toBeVisible();
+  await expect(mark(bob)).toBeHidden(); // seen right away: Bob has the tile unfolded (no "!" until another topic set)
 
   const admin = await newPlayer(browser);
   await gotoStats(admin, '/stats.php?tab=teamcheck');

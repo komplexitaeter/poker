@@ -99,7 +99,7 @@ test('unlocked via stats.php: tile with dot, statement, answer, thanks; reload: 
   await expect(tile(page)).toHaveAttribute('lang', 'en');
   await expect(dot(page)).toBeVisible();
   await expect(tab(page)).toHaveAttribute('aria-expanded', 'false');
-  await expect(tab(page)).toHaveAttribute('aria-label', 'Open Team-Check');
+  await expect(tab(page)).toHaveAttribute('aria-label', 'Open Team-Check (A statement for today)'); // the folded marks in the label
 
   await tab(page).click();
   await expect(tab(page)).toHaveAttribute('aria-expanded', 'true');
