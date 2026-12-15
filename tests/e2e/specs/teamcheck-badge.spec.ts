@@ -60,7 +60,6 @@ test('locked: grey badge with the progress, greyed switch; "Tips" without "& Tea
   await openTeamTab(alice);
   await expect(alice.locator('#cet_show_tips legend')).toHaveText('Tips');
   await expect(sec(alice)).toBeVisible();
-  await expect(sec(alice)).toHaveAttribute('lang', 'en');
   await expect(badge(alice)).toHaveAttribute('data-unlocked', 'false');
   await expect(badge(alice).locator('.tcb-name')).toHaveText('Team-Check');
   await expect(badge(alice).locator('.tcb-flag')).toHaveText('Locked');
@@ -138,7 +137,7 @@ test('unlocked: toast on open boards, badge in colour, the switch works for the 
   await expect(toast(bob)).toHaveClass(/toast-on/);
 });
 
-test('opened after the unlock: the toast once per browser; German texts for German browsers (B-180)', async ({ browser }) => {
+test('opened after the unlock: the toast once per browser; English also for German browsers (B-180, Andreas)', async ({ browser }) => {
   const alice = await newPlayer(browser);
   const url = await createTeam(alice, 'TC Badge Later');
   const t = new URL(url).searchParams.get('t') as string;
@@ -155,7 +154,7 @@ test('opened after the unlock: the toast once per browser; German texts for Germ
     localStorage.setItem('TEAMCHECK_TOAST', JSON.stringify(seen));
   });
   await joinAsPlayer(cleo, url, 'Cleo');
-  await expect(toast(cleo)).toHaveText('Team-Check jetzt aktiv');
+  await expect(toast(cleo)).toHaveText(TOAST); // English like the menu, also for German browsers
   await expect(toast(cleo)).toHaveClass(/toast-on/);
   const stored = await cleo.evaluate(() => ({
     seen: JSON.parse(localStorage.getItem('TEAMCHECK_TOAST') || 'null'),
@@ -175,13 +174,12 @@ test('opened after the unlock: the toast once per browser; German texts for Germ
   await expect(toast(dora)).toHaveText(TOAST);
   expect(Object.keys(await dora.evaluate(() => JSON.parse(localStorage.getItem('TEAMCHECK_TOAST') || '{}')))).toEqual([t]);
   await openTeamTab(cleo);
-  await expect(sec(cleo)).toHaveAttribute('lang', 'de');
-  await expect(badge(cleo).locator('.tcb-flag')).toHaveText('Freigeschaltet');
+  await expect(badge(cleo).locator('.tcb-flag')).toHaveText('Unlocked');
   await expect(badge(cleo).locator('.tcb-rule')).toBeHidden();
   await expect(badge(cleo).locator('.tcb-state')).toBeHidden();
-  await expect(sec(cleo).locator('.tcb-off')).toHaveText('Aus');
-  await expect(sec(cleo).locator('.tcb-on')).toHaveText('An');
-  await expect(sec(cleo).locator('.tcb-hint')).toHaveText('Für alle an diesem Board.');
+  await expect(sec(cleo).locator('.tcb-off')).toHaveText('Off');
+  await expect(sec(cleo).locator('.tcb-on')).toHaveText('On');
+  await expect(sec(cleo).locator('.tcb-hint')).toHaveText('For everyone on this board.');
 
   await cleo.reload();
   await noToast(cleo);

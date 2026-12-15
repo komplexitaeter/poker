@@ -7662,7 +7662,9 @@ body.api-doc {
 html.pk-presenter #review_hint,
 html.pk-remote #review_hint,
 html.pk-presenter #teamcheck_tile,
-html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches without a board state (review_hint.js) */
+html.pk-remote #teamcheck_tile,
+html.pk-presenter .edge-tiles,
+html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in presenter mode (Andreas); it switches without a board state */
 .rh-tab { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-m); cursor: pointer; }
 .rh-tab:hover .rh-cal { border-color: var(--text); }
 .rh-tab[hidden], .rh-cal-static[hidden], .rh-main[hidden] { display: none; }
