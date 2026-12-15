@@ -2127,7 +2127,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
 ?>
     <section class="teamcheck" id="teamcheck">
         <h2>Team-Check (B-180)</h2>
-        <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, within <?= TEAMCHECK_UNLOCK_WINDOW_DAYS ?> days. Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
+        <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, within <?= TEAMCHECK_UNLOCK_WINDOW_DAYS ?> days, counting from <?= h(TEAMCHECK_COUNT_FROM) ?>. Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
             : h(count($content['topics']) . ' topics, ' . count($content['statements']) . ' statements (version ' . $content['version'] . ')') ?>.
             Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons, ' . TEAMCHECK_MIN_ANSWERS . ' answers, ' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' per topic, half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, topics from ' . TEAMCHECK_SHOW_MIN . ', "!" from ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
 <?php if ($data['tc_msg'] !== null) { ?>

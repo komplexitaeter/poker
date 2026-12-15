@@ -781,9 +781,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Freischaltung 3×3×3 je Board:** an 3 verschiedenen Tagen je mindestens 3 aufgedeckte Runden mit mindestens 3
   Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht), die 3 Tage innerhalb der letzten 60 Tage
   (auch bei der laufenden Regel, Andreas 2026-12-15: „passt so“). Freischaltung beim Speichern der Runde (New round,
-  Next item, Kartenset-Wechsel). Dauerhaft für das Board. Rückwirkend die
-  letzten 60 Tage: wer das schon erreicht hat, bekommt Funktion und Badge direkt. Wer jedes Mal ein neues Board
-  anlegt, schaltet nie frei – gewollt (regt an, den Link wiederzuverwenden).
+  Next item, Kartenset-Wechsel). Dauerhaft für das Board. Alle Boards fangen bei 0 an: Es zählen nur Runden ab dem
+  Stichtag 2026-12-16 (Andreas, 2026-12-15). Wer jedes Mal ein neues Board anlegt, schaltet nie frei – gewollt (regt an, den Link wiederzuverwenden).
 - **Badge im Menü (Board-Einstellungen):** zeigt die Bedingungen und den Stand; grau (S/W), bis freigeschaltet, dann
   bunt. Name noch offen. Darunter Schalter „Team-Check“ fürs ganze Team: vor der Freischaltung ausgegraut und aus,
   danach aktiv und an (eigene Spalte in `pok_teams_tbl`, Schemaänderung). Unabhängig von „Tips“ (B-178s Bezeichnung

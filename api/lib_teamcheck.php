@@ -8,7 +8,8 @@
  * PLAYER cards. A round is a snapshot of start_new_round() (New round, Next item, deck change): type_code NEW_ROUND =
  * every player had a card down, i.e. the round was revealed (CANCEL_ROUND = not revealed, Magic Estimation writes
  * MAGIC_ROUND); its details (pok_roundstat_details_tbl) must hold at least 3 PLAYER rows with a real card (observers
- * and "joined in" do not count). Days within the last TEAMCHECK_UNLOCK_WINDOW_DAYS (60) count. The check runs when a
+ * and "joined in" do not count). Days within the last TEAMCHECK_UNLOCK_WINDOW_DAYS (60) count, and only from
+ * TEAMCHECK_COUNT_FROM on (every board starts at 0, no retroactive unlock). The check runs when a
  * round is stored, so a board unlocks with the "New round" (or "Next item") after its deciding round, not at the
  * reveal. Once reached, teamcheck_unlocked_at is set for good.
  * Without the schema (db_schema_pok_inc.sql block "B-180 teamcheck") everything here does nothing: no unlock,
@@ -19,9 +20,13 @@
 const TEAMCHECK_UNLOCK_DAYS = 3;          // different days ...
 const TEAMCHECK_UNLOCK_ROUNDS = 3;        // ... with at least this many revealed rounds ...
 const TEAMCHECK_UNLOCK_PLAYERS = 3;       // ... with at least this many player cards
-const TEAMCHECK_UNLOCK_WINDOW_DAYS = 60;  // only days within this window count (also the backfill)
+const TEAMCHECK_UNLOCK_WINDOW_DAYS = 60;  // only days within this window count ...
 const TEAMCHECK_ADMIN_MAX_MS = 5000;     // MAX_EXECUTION_TIME of the stats.php queries (milliseconds)
 const TEAMCHECK_TIME_ZONE = 'Europe/Berlin';
+/* ... and only rounds from this day on (Europe/Berlin, 00:00): every board starts at 0, nothing is unlocked
+   retroactively (Andreas, 2026-12-15). config.php may set another day (YYYY-MM-DD), e.g. the E2E setup */
+define('TEAMCHECK_COUNT_FROM', defined('_TEAMCHECK_COUNT_FROM') && is_string(_TEAMCHECK_COUNT_FROM)
+    && preg_match('/^\d{4}-\d\d-\d\d$/D', _TEAMCHECK_COUNT_FROM) ? _TEAMCHECK_COUNT_FROM : '2026-12-16');
 
 /* the evaluation (step 4), start values (BACKLOG B-180, Andreas); config.php may override them, e.g. lower on staging */
 define('TEAMCHECK_MIN_PERSONS', defined('_TEAMCHECK_MIN_PERSONS') ? (int)_TEAMCHECK_MIN_PERSONS : 3);
@@ -128,10 +133,19 @@ const TEAMCHECK_ROUND_SQL = "r.type_code = 'NEW_ROUND' and r.players_count >= " 
              where x.roundstat_id = r.id and x.player_type = 'PLAYER'
                and x.card_key is not null and x.card_key <> ?) >= " . TEAMCHECK_UNLOCK_PLAYERS;
 
+/* the unix time from which rounds count: the later of "TEAMCHECK_UNLOCK_WINDOW_DAYS days ago" and TEAMCHECK_COUNT_FROM */
+function teamcheck_count_from_ts(): int
+{
+    $count_from = (new DateTimeImmutable(TEAMCHECK_COUNT_FROM . ' 00:00:00', new DateTimeZone(TEAMCHECK_TIME_ZONE)))->getTimestamp();
+    return max(time() - TEAMCHECK_UNLOCK_WINDOW_DAYS * 86400, $count_from);
+}
+
 /*
  * The progress of team $t towards 3x3x3 from its stored rounds: ['day' => today (Berlin), 'rounds' => counting
- * rounds today, 'days' => days with enough rounds within the window (today included)]. One index range
- * (team_id_type_code_creation_date) over the team's revealed rounds of the window, the details by roundstat_id.
+ * rounds today, 'days' => days with enough rounds within the window (today included), 'f' => TEAMCHECK_COUNT_FROM
+ * (a stored progress of another count-from day is computed again)]. One index range
+ * (team_id_type_code_creation_date, the lower bound a constant from teamcheck_count_from_ts()) over the team's
+ * revealed rounds of the window, the details by roundstat_id.
  */
 function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false): array
 {
@@ -139,10 +153,11 @@ function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false
     $sql = $link->prepare(($admin ? "select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */" : "select")
                           . " unix_timestamp(r.creation_date) ts from pok_roundstats_tbl r
                             where r.team_id = ? and r.type_code = 'NEW_ROUND'
-                              and r.creation_date >= timestampadd(DAY, -" . TEAMCHECK_UNLOCK_WINDOW_DAYS . ", current_timestamp)
+                              and r.creation_date >= from_unixtime(?)
                               and " . TEAMCHECK_ROUND_SQL);
     $late = LATE_CARD_KEY;
-    $sql->bind_param('ss', $t, $late);
+    $from = teamcheck_count_from_ts();
+    $sql->bind_param('sis', $t, $from, $late);
     $sql->execute();
     $per_day = [];
     foreach ($sql->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
@@ -152,7 +167,15 @@ function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false
     $sql->close();
     $today = teamcheck_day(time());
     $days = count(array_filter($per_day, fn(int $n): bool => $n >= TEAMCHECK_UNLOCK_ROUNDS));
-    return ['day' => $today, 'rounds' => $per_day[$today] ?? 0, 'days' => $days];
+    return ['day' => $today, 'rounds' => $per_day[$today] ?? 0, 'days' => $days, 'f' => TEAMCHECK_COUNT_FROM];
+}
+
+/* the stored progress (JSON of pok_teams_tbl.teamcheck_progress) if it is current, else null (missing, or computed
+   with another TEAMCHECK_COUNT_FROM, e.g. before the count-from day existed): then it is computed again */
+function teamcheck_stored_progress(?string $json): ?array
+{
+    $progress = is_string($json) ? json_decode($json, true) : null;
+    return is_array($progress) && ($progress['f'] ?? null) === TEAMCHECK_COUNT_FROM ? $progress : null;
 }
 
 /* does the snapshot $roundstat_id count for 3x3x3? */
@@ -185,16 +208,17 @@ function teamcheck_store_progress(mysqli $link, string $t, array $progress): voi
 }
 
 /*
- * dao.php: stores the computed progress of a locked team once (only while none is stored, so it never overwrites the
- * progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
+ * dao.php: stores the computed progress of a locked team once (only while the stored value is still $old - none, or
+ * one of another count-from day - so it never overwrites the progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
  * or locked again in stats.php) is unlocked by its next counting round.
  */
-function teamcheck_store_progress_once(mysqli $link, string $t, array $progress): void
+function teamcheck_store_progress_once(mysqli $link, string $t, array $progress, ?string $old): void
 {
     $json = json_encode($progress);
     $sql = $link->prepare("update pok_teams_tbl set teamcheck_progress = ?
-                            where id = ? and teamcheck_unlocked_at is null and teamcheck_progress is null");
-    $sql->bind_param('ss', $json, $t);
+                            where id = ? and teamcheck_unlocked_at is null
+                              and (teamcheck_progress is null or teamcheck_progress = ?)");
+    $sql->bind_param('sss', $json, $t, $old);
     $sql->execute();
     $sql->close();
 }
@@ -215,7 +239,8 @@ function teamcheck_after_round(mysqli $link, string $t, ?int $roundstat_id): voi
         $sql->close();
         if (!is_array($row) || $row['teamcheck_unlocked_at'] !== null) return;
         $counts = $roundstat_id !== null && teamcheck_round_counts($link, $roundstat_id);
-        if (!$counts && $row['teamcheck_progress'] !== null) return; // nothing changed (the day rolls over in the dao)
+        // nothing changed (the day rolls over in the dao) - unless the stored progress is missing or out of date
+        if (!$counts && teamcheck_stored_progress($row['teamcheck_progress']) !== null) return;
         teamcheck_store_progress($link, $t, teamcheck_progress_compute($link, $t));
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
@@ -242,10 +267,10 @@ function teamcheck_dao(mysqli $link, string $t): ?array
         $sql->close();
         if (!is_array($row)) return null;
         $unlocked = $row['unlocked_ts'] !== null;
-        $progress = is_string($row['teamcheck_progress']) ? json_decode($row['teamcheck_progress'], true) : null;
-        if (!$unlocked && !is_array($progress)) {
+        $progress = teamcheck_stored_progress($row['teamcheck_progress']);
+        if (!$unlocked && $progress === null) {
             $progress = teamcheck_progress_compute($link, $t);
-            teamcheck_store_progress_once($link, $t, $progress);
+            teamcheck_store_progress_once($link, $t, $progress, $row['teamcheck_progress']);
         }
         $today = teamcheck_day(time());
         $days = $unlocked ? TEAMCHECK_UNLOCK_DAYS : min(TEAMCHECK_UNLOCK_DAYS, (int)($progress['days'] ?? 0));
