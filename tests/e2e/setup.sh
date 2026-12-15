@@ -98,6 +98,12 @@ const _MYSQL_PORT = 3306;
 // stats.php login (B-63), credentials in tests/e2e/specs/helpers.ts
 const STATS_HTPASSWD = '$E2E_DIR/poker-stats.htpasswd';
 const STATS_COOKIE_SECRET = '$(php -r 'echo bin2hex(random_bytes(32));')';
+
+// B-180: stats.php "Generate test answers" (staging only; teamcheck-data.spec.ts)
+const _TEAMCHECK_TEST_TOOLS = true;
+// B-180: rounds count for 3x3x3 from 100 days ago (Berlin), so tests never depend on the real date: rounds moved back up
+// to 99 days count (also older than 60 days: no window), rounds older than 100 days do not (teamcheck-data.spec.ts)
+const _TEAMCHECK_COUNT_FROM = '$(TZ=Europe/Berlin date -d '100 days ago' +%F)';
 EOF
     # bcrypt entry as written by "htpasswd -B"; the apr1 entry (MD5) must be rejected by stats.php
     {

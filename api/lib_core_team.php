@@ -165,6 +165,7 @@ function core_team_note_set(mysqli $link, array $actor, string $note): array
  * B-151 (MCP PR E) team_settings_patch: the team settings of the board's settings menu, shared by update_team.php,
  * update_results_order.php, update_show_avg.php and MCP board_settings. $fields, only the given ones change:
  * name (string, not empty), anonymous (bool), results_order ('NAME' | 'SEQUENCE'), show_avg (bool), show_tips (bool),
+ * teamcheck_on (bool, B-180: only once unlocked, else 409 teamcheck_locked),
  * show_card_changes (bool), allow_ai (bool, B-151 "Allow AI assistants": only the board's endpoint update_team.php
  * passes it - MCP board_settings has no such parameter, so an AI seat can neither switch it on nor off). The caller
  * checks the values. B-169: game_mode ('poker' | 'magic') and magic_stroke_limit (array_key_exists: int 1..99 or null
@@ -215,6 +216,21 @@ function core_team_settings_patch(mysqli $link, array $actor, array $fields): bo
         }
         if (isset($fields['show_tips'])) {
             $update("update pok_teams_tbl t set t.show_tips = ? where t.id = ?", 'is', $fields['show_tips'] ? 1 : 0, $t);
+        }
+        if (isset($fields['teamcheck_on'])) {
+            // B-180: the team switch "Team-Check" only once the board is unlocked (3x3x3); without the schema: locked
+            try {
+                $sql = $link->prepare("select teamcheck_unlocked_at from pok_teams_tbl where id = ?");
+                $sql->bind_param('s', $t);
+                $sql->execute();
+                $unlocked = ($sql->get_result()->fetch_row()[0] ?? null) !== null;
+                $sql->close();
+            } catch (mysqli_sql_exception $e) {
+                if (!is_missing_schema_error($e)) throw $e;
+                $unlocked = false;
+            }
+            if (!$unlocked) throw new ApiError(409, 'teamcheck_locked', 'teamcheck_on', 'Team-Check is not unlocked yet');
+            $update("update pok_teams_tbl t set t.teamcheck_on = ? where t.id = ?", 'is', $fields['teamcheck_on'] ? 1 : 0, $t);
         }
         if (isset($fields['allow_ai'])) {
             $update("update pok_teams_tbl t set t.allow_ai = ? where t.id = ?", 'is', $fields['allow_ai'] ? 1 : 0, $t);

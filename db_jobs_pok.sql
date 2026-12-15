@@ -85,4 +85,18 @@ WHERE last_callback_time > timestampadd(DAY, -1, CURRENT_TIMESTAMP)
     )  ) as x  where x.team_age < 1 or x.active_players > 2;
 END;;
 
+-- B-180: Team-Check answers are kept 12 months (pok_teamcheck_answers_tbl, db_schema_pok_inc.sql block
+-- "B-180 teamcheck"); daily at 03:17, deletes in chunks of 5,000 so no run holds many locks. Create it after the table.
+DROP EVENT IF EXISTS `pok_teamcheck_answers_cleanup_evt`;;
+CREATE DEFINER=`pok_admin`@`localhost` EVENT `pok_teamcheck_answers_cleanup_evt`
+ON SCHEDULE EVERY 1 DAY STARTS '2026-12-16 03:17:00'
+ON COMPLETION NOT PRESERVE ENABLE
+DO BEGIN
+  REPEAT
+    DELETE FROM pok_teamcheck_answers_tbl
+     WHERE answer_date < date_sub(curdate(), INTERVAL 12 MONTH)
+     LIMIT 5000;
+  UNTIL row_count() = 0 END REPEAT;
+END;;
+
 DELIMITER ;

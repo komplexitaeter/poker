@@ -25,3 +25,21 @@ const _MYSQL_PORT = 3306;
 // B-150: optional public base URL for absolute links in /api/v1 answers and the curl examples of the doc page /api/v1/
 // (never taken from the Host header); without it the links are relative ('/?t=...').
 // const _PUBLIC_BASE_URL = 'https://poker.komplexitaeter.de';
+
+// B-180 Team-Check: stats.php "Generate test answers" (random answers of made-up persons) - staging only, never live
+// const _TEAMCHECK_TEST_TOOLS = true;
+// B-180: rounds count for the Team-Check unlock (3x3x3) from this day on, every day since then (no window; Europe/Berlin,
+// YYYY-MM-DD; default 2026-12-16: every board starts at 0, nothing is unlocked retroactively)
+// const _TEAMCHECK_COUNT_FROM = '2026-12-16';
+// B-180: start values of the evaluation (api/lib_teamcheck.php), e.g. lower on staging to test it
+// const _TEAMCHECK_MIN_PERSONS = 3;
+// const _TEAMCHECK_MIN_TOPIC_ANSWERS = 3;
+// const _TEAMCHECK_HALF_LIFE_DAYS = 28;
+// const _TEAMCHECK_THRESHOLD = 2.0;
+// B-180: topics from this mean on are always shown (at most _MAX_TOPICS, strongest first); "!" from _THRESHOLD
+// const _TEAMCHECK_SHOW_MIN = 1.5;
+// const _TEAMCHECK_MAX_TOPICS = 3;
+// B-180: the first assessment needs _MIN_PERSONS persons and this many topics with enough answers with a value
+// const _TEAMCHECK_MIN_TOPICS = 3;
+// B-180: at most this many Team-Check answers per board and day (rough limit against misuse)
+// const _TEAMCHECK_MAX_ANSWERS_PER_DAY = 200;

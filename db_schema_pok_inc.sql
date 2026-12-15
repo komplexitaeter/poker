@@ -1714,3 +1714,111 @@ drop temporary table if exists b144c_state;
 drop temporary table if exists b144c_expected_old;
 drop temporary table if exists b144c_expected;
 /* end B-144 example cleanup */
+
+/* B-180 teamcheck: Team-Check as a companion, step 1 - data and unlock (api/lib_teamcheck.php), no board UI yet.
+   (1) pok_teams_tbl.teamcheck_unlocked_at: when the board reached 3x3x3 (3 days, Europe/Berlin, each with at least 3
+       revealed poker rounds with at least 3 player cards); null = locked. Permanent (only the admin in stats.php
+       locks it again). teamcheck_on: team switch "Team-Check", only effective once unlocked (default on).
+       teamcheck_progress: the progress while locked as JSON {"day":"YYYY-MM-DD","rounds":n,"days":n,"f":count-from}, by
+       start_new_round(), read by dao.php (so the pull never counts rounds); null = not computed yet.
+   (2) pok_teamcheck_answers_tbl: one answer per team, day (Europe/Berlin) and person. person_hash = hash of a random
+       browser secret and the team (never the UID, no IP, no player id); value 3/2/1/0 (fits fully ... not at all),
+       null = "makes no sense for us"; statement_id from teamcheck.json (unknown ids are ignored). Only the date, no
+       time of day and no creation timestamp: an answer cannot be matched to access-log lines by its time. The primary key
+       (team_id, answer_date, person_hash) is the "one answer per person and day" rule and serves the index on
+       (team_id, answer_date). Kept 12 months (event pok_teamcheck_answers_cleanup_evt, db_jobs_pok.sql). Teams are
+       never deleted by the app (no code path); stats.php deletes a team's answers on request. No foreign keys (the
+       schema has none).
+   Additive (instant column add, new table), idempotent (run it again any time), before or after deploying the code:
+   without the columns the code skips the unlock and dao.php delivers teamcheck: null.
+   Run only this block: sed -n '/^\/\* B-180 teamcheck:/,/^\/\* end B-180 teamcheck/p' db_schema_pok_inc.sql */
+select column_name, column_type, is_nullable, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name like 'teamcheck%';
+select table_name from information_schema.tables
+ where table_schema = database() and table_name = 'pok_teamcheck_answers_tbl';
+
+set session lock_wait_timeout = 5;
+set @b180_sql = if((select count(1) from information_schema.columns
+                     where table_schema = database() and table_name = 'pok_teams_tbl'
+                       and column_name = 'teamcheck_unlocked_at') = 0,
+  'alter table pok_teams_tbl
+     add column teamcheck_unlocked_at timestamp null default null comment ''B-180: 3x3x3 reached, null = locked'',
+     add column teamcheck_on tinyint not null default 1 comment ''B-180: team switch Team-Check (once unlocked)'',
+     add column teamcheck_progress varchar(100) character set ascii collate ascii_bin null default null
+       comment ''B-180: progress while locked, JSON {day, rounds, days, f}'',
+     algorithm = instant',
+  'select ''already done'' as b180_teams');
+prepare b180_stmt from @b180_sql;
+execute b180_stmt;
+deallocate prepare b180_stmt;
+
+create table if not exists pok_teamcheck_answers_tbl (
+  team_id varchar(80) not null comment 'utf8mb4_0900_ai_ci like pok_teams_tbl.id since B-12',
+  answer_date date not null comment 'day of the answer, Europe/Berlin',
+  person_hash char(64) character set ascii collate ascii_bin not null
+    comment 'hash of a random browser secret and the team, never the UID',
+  statement_id varchar(40) character set ascii collate ascii_bin not null comment 'aussagen[].id of teamcheck.json',
+  value tinyint null comment '3 fits fully, 2 rather, 1 hardly, 0 not at all; null = makes no sense for us',
+  primary key (team_id, answer_date, person_hash),
+  key answer_date (answer_date)
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_0900_ai_ci
+  comment 'B-180: Team-Check answers, pseudonymous (no UID, no IP), kept 12 months';
+
+select column_name, column_type, is_nullable, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name like 'teamcheck%';
+/* end B-180 teamcheck */
+
+/* B-180 no backfill (Andreas, 2026-12-15): nothing is unlocked retroactively - every board starts at 0 and only rounds
+   from TEAMCHECK_COUNT_FROM (2026-12-16, api/lib_teamcheck.php) count. The former block "B-180 teamcheck backfill" is
+   gone (on staging it ran and unlocked 0 boards: nothing to undo). A progress stored before (teamcheck_progress without
+   "f") is computed again by the code; no SQL needed. */
+
+/* B-180 progress length: pok_teams_tbl.teamcheck_progress grows by "f" (the count-from day, {"day":"YYYY-MM-DD","rounds":n,
+   "days":n,"f":"YYYY-MM-DD"}, up to 59 characters): varchar(60) leaves no room, a longer value would fail the update of
+   New round in strict mode (HTTP 500). Now varchar(100), same character set, collation and comment as the block
+   "B-180 teamcheck" (which creates it with 100 now). ONLY where "B-180 teamcheck" ran with varchar(60) (staging); on a
+   fresh run of that block it does nothing. Idempotent (only while shorter than 100), in place without lock (ascii: the
+   length byte stays one byte).
+   Run only this block: sed -n '/^\/\* B-180 progress length/,/^\/\* end B-180 progress length/p' db_schema_pok_inc.sql */
+select column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_progress';
+set session lock_wait_timeout = 5;
+set @b180_len_sql = if((select ifnull(max(character_maximum_length), 100) from information_schema.columns
+                         where table_schema = database() and table_name = 'pok_teams_tbl'
+                           and column_name = 'teamcheck_progress') < 100,
+  'alter table pok_teams_tbl
+     modify teamcheck_progress varchar(100) character set ascii collate ascii_bin null default null
+       comment ''B-180: progress while locked, JSON {day, rounds, days, f}'',
+     algorithm = inplace, lock = none',
+  'select ''already done'' as b180_progress_length');
+prepare b180_len_stmt from @b180_len_sql;
+execute b180_len_stmt;
+deallocate prepare b180_len_stmt;
+select column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_progress';
+/* end B-180 progress length */
+
+/* B-180 rev: live status of the Team-Check tile (Andreas, 2026-12-15). pok_teams_tbl.teamcheck_rev counts the changes
+   of the board's answers (every stored answer, the admin "Delete answers" and "Generate test answers" in stats.php); dao.php
+   delivers it as teamcheck.rev (only while unlocked and on) and open boards load the tile again when it moves. A plain
+   counter per board: no person, no statement, no value. Read in the one team row of dao.php (no extra query).
+   Additive (instant column add), idempotent, before or after deploying the code: without the column the code delivers
+   rev null and the tile loads as before (first show, unfolding, own answer, new day).
+   Run only this block: sed -n '/^\/\* B-180 rev:/,/^\/\* end B-180 rev/p' db_schema_pok_inc.sql */
+select column_name, column_type, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_rev';
+set session lock_wait_timeout = 5;
+set @b180_rev_sql = if((select count(1) from information_schema.columns
+                         where table_schema = database() and table_name = 'pok_teams_tbl'
+                           and column_name = 'teamcheck_rev') = 0,
+  'alter table pok_teams_tbl
+     add column teamcheck_rev int unsigned not null default 0
+       comment ''B-180: changes of the Team-Check answers of the board (live status of the tile)'',
+     algorithm = instant',
+  'select ''already done'' as b180_rev');
+prepare b180_rev_stmt from @b180_rev_sql;
+execute b180_rev_stmt;
+deallocate prepare b180_rev_stmt;
+select column_name, column_type, column_default from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_rev';
+/* end B-180 rev */

@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R21 (2026-12-15) – Team-Check als Begleiter** (Release Notes 2026.18; #421–#436): B-180 (Freischaltung 3×3×3 ab
+  `_TEAMCHECK_COUNT_FROM`, Satz des Tages, Einschätzung mit Themenlinks, Status live, Badge in Board settings → Team,
+  ersetzt B-178), Tastenbuchstaben nach echter Tastatur (#424, asked). Dazu B-181 auf Live (nginx, gekürzte IPs).
 - **R20 (2026-12-13) – Team-Check** (#415–#419; ohne Release Notes und ohne neue Nummer, Andreas): B-178 (Reiter am
   linken Rand nur für Beobachter mit deutschem Browser und Tips an, zwei Zitate des Team-Navigators; nach dem × der
   Review-Box erst mit der nächsten neuen Runde). Schalter in den Einstellungen heißt „Tips & Team-Check“.
@@ -771,6 +774,118 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 (Zurücknehmen bleibt ausdrücklich `withdraw`). Tool-Beschreibung bzw. Schema entsprechend (action optional, Default
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
+### B-180 Team-Check als ständiger Begleiter (Satz des Tages, Freischaltung 3×3×3)
+Status: live (Rollout R21, 2026-12-15, Release Notes 2026.18; #421–#436). Vorher: Test auf Staging, Rollout mit B-181 (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
+(Stand 2026-12-15) und Datei `teamcheck.json` (`schema: kx-teamcheck/1`, 10 Themen, 81 Sätze); Briefing gilt als
+Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
+- **Grundsätze (aus dem Briefing):** verdient (Freischaltung), ständiger Begleiter (immer an derselben Stelle, ein Satz
+  am Tag), kleine Hilfe statt Übergriff: kein Modal, kein Ton, keine Animation auf dem Tisch, nichts im
+  Presenter-Modus/-Fenster, keine Ampel, kein Zwang.
+- **Freischaltung 3×3×3 je Board:** an 3 verschiedenen Tagen je mindestens 3 aufgedeckte Runden mit mindestens 3
+  Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht). 60-Tage-Fenster entfällt, es zählen alle
+  Tage ab Stichtag (Andreas, 2026-12-15); ein geschaffter Tag fällt nie wieder heraus. Freischaltung beim Speichern der Runde (New round,
+  Next item, Kartenset-Wechsel). Dauerhaft für das Board. Alle Boards fangen bei 0 an: Es zählen nur Runden ab dem
+  Stichtag 2026-12-16 (Andreas, 2026-12-15). Wer jedes Mal ein neues Board anlegt, schaltet nie frei – gewollt (regt an, den Link wiederzuverwenden).
+- **Badge im Menü (Board-Einstellungen):** zeigt die Bedingungen und den Stand; grau (S/W), bis freigeschaltet, dann
+  bunt. Name noch offen. Darunter Schalter „Team-Check“ fürs ganze Team: vor der Freischaltung ausgegraut und aus,
+  danach aktiv und an (eigene Spalte in `pok_teams_tbl`, Schemaänderung). Unabhängig von „Tips“ (B-178s Bezeichnung
+  „Tips & Team-Check“ wird wieder „Tips“).
+- **Moment der Freischaltung:** kleiner Toast „Team-Check now active“ (englisch für alle, Andreas 2026-12-15), verschwindet von allein. Sehen alle, die das
+  Board offen haben, wenn die entscheidende Runde gespeichert wird; wer später kommt (auch rückwirkend
+  Freigeschaltete), einmal beim nächsten Öffnen (gemerkt im Browser). Kein Pop-up, kein Konfetti.
+- **Ort:** Kachel am linken Rand wie B-177/B-178 (Reiter, eingeklappt nur Symbol). Mit der JAN-15-Kachel (B-177)
+  gleichzeitig: Team-Check oben, JAN 15 darunter. Handy/Touch: gern, wenn sich ein guter Weg findet, sonst keine Prio.
+- **Wer:** alle (Spieler und Beobachter) sehen alles und dürfen antworten, sobald freigeschaltet und Schalter an.
+  Alle Browsersprachen (siehe Sprache).
+- **Eingeklappt:** neutraler kleiner Punkt (nicht rot), wenn man heute noch nicht geantwortet hat; „!“, wenn die
+  Einschätzung auf ein Thema hinweist; sonst nur das Symbol.
+- **Aufgeklappt, in dieser Reihenfolge:**
+  - *Satz für heute* (nur wenn heute noch nicht beantwortet): „Wie sehr passt dieser Satz zu eurem Team?“, der Satz,
+    vier Antworten (trifft voll / eher / kaum / gar nicht zu) und zurückgenommen „ergibt für uns keinen Sinn“; Link
+    „Heute nicht“ (heute kein Satz mehr). Danach „Danke! Für heute genügt das.“ (Andreas, 2026-12-15) Höchstens ein Satz pro
+    Person und Tag (auch über Neuladen und mehrere Fenster).
+  - *Stand:* „Noch X Personen und Y Antworten bis zur ersten Einschätzung“ (nur die fehlende Bedingung nennen) /
+    „Keine Auffälligkeiten in euren Antworten.“ (Andreas, 2026-12-15) / „!“ mit 1–3 Themen, stärkstes zuerst, Link auf die
+    Themenseite (neuer Tab, `?ref=agile-poker-teamcheck`, bei englischer Oberfläche „(de)“ dahinter; `rel=noopener`,
+    `referrerpolicy=origin`: Referrer nur die App, nie das Board – Andreas 2026-12-15 für die Datenschutzerklärung). Nie
+    Einzelergebnisse einzelner Sätze oder Personen.
+  - ~~*Wer macht mit:* „Diese Woche haben 3 von 5 geantwortet“~~ – entfällt (Andreas, 2026-12-15: „Woche wirkt
+    künstlich“); bleibt nur im Admin (`stats.php`, Zeile „This week“). „Du hast heute schon geantwortet.“ bleibt.
+- **Satzauswahl je Team:** im Team noch nie beantwortete Sätze zuerst, sonst Zufall; `retired` nie. Wiederholungen
+  über die Zeit sind in Ordnung (es kann sich ja etwas ändern). Am selben Tag möglichst verschiedene Sätze im Team.
+- **Auswertung (Startwerte als Konfiguration):** erste Einschätzung ab mindestens 3 verschiedenen Personen und 3
+  auswertbaren Themen (je 3 Antworten mit Wert); die frühere Regel „10 Antworten“ entfällt (3 × 3 brauchen ohnehin 9;
+  Andreas, 2026-12-15). Punkte voll 3 / eher 2 / kaum 1 / gar nicht 0, „ergibt keinen Sinn“ zählt mit, aber nicht in
+  den Wert; Halbwertszeit 4 Wochen. Ab 3 Personen werden auswertbare Themen ab 1,5 (höchstens 3, stärkste zuerst)
+  sofort gezeigt; „!“ nur, wenn eines ≥ 2,0 (Zustände `notice` bzw. `alert`). „Keine Auffälligkeiten“ (`calm`) erst mit
+  3 auswertbaren Themen. Bis dahin ein Text ohne Zahlen, „Noch zu wenige Antworten, um eine erste Einschätzung abgeben
+  zu können.“ / „Not enough answers yet for a first assessment.“, und darunter ein Fortschrittsbalken (`progress`
+  0–99 = das Kleinere aus Personen/3 und den Antworten mit Wert der 3 stärksten Themen, je höchstens 3, durch 9;
+  Andreas, 2026-12-15). Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
+- **Pseudonym, nicht verknüpfbar:** Browser erzeugt ein zufälliges Geheimnis (localStorage), an den Server geht nur
+  `hash(geheimnis + team)` – für „1 Satz pro Tag“ und zum Zählen verschiedener Personen; gespeichert wird je Antwort
+  Team, Tag, Satz-ID, Wert, Hash – nie die UID. Eigener Endpunkt, der **ohne** `X-Poker-User` aufgerufen wird (nicht
+  über `apiFetch()`), nichts davon in Logs. Löschfrist 12 Monate (MySQL-Event, `db_jobs_pok.sql`); ein Löschen von
+  Boards gibt es in der App nicht, im Einzelfall löscht der Admin in `stats.php` die Antworten. Datenschutztext liefert die Website, sobald der Ablauf steht (vor dem Livegang).
+- **Inhalte:** `teamcheck.json` liegt im Repo (Snapshot, kein Laden zur Laufzeit), Updates kommen von der Website per
+  PR. Format `kx-teamcheck/2` (2026-12-15): `probleme[].titel.de/.en`, `seite`, `seite_lang`, `aussagen[].id/de/en`,
+  optional `retired`; `version`/`schema` steigen bei Strukturänderungen. Gespeichert wird nur die Satz-ID; unbekannte IDs ignorieren; IDs werden nie gelöscht oder neu vergeben.
+- **Sprache:** nach Browsersprache; ist `en` leer, `de`. Die Website liefert die englischen Sätze (vor dem Livegang).
+  Oberflächentexte englisch wie die App; Medaille, Schalter und Toast englisch für alle, nur die Kachel deutsch für deutsche Browser (Andreas, 2026-12-15).
+- **Testen (Andreas: sonst kaum testbar):** Admin-Funktion in `stats.php` (dort gehören Admin-Funktionen hin, mit
+  Anmeldung): Team-ID eingeben → freischalten / wieder sperren (Toast und Badge erneut erleben) / Antworten des Teams
+  löschen; auf Staging zusätzlich „Testantworten erzeugen“, um Stand und „!“ zu sehen. Optional die Startwerte auf
+  Staging per `config.php` absenken.
+- **Schnitt (Vorschlag):** (1) Daten und Freischaltung ohne Oberfläche (Tabellen, 3×3×3 rückwirkend 60 Tage (später entfallen),
+  `teamcheck.json`, Admin-Funktion in `stats.php`); (2) Badge, Schalter und Toast im Menü; (3) Satz des Tages
+  (Kachel, Endpunkt ohne UID); (4) Stand, „wer macht mit“, Themen-Links; B-178 entfernen.
+- **Offen:** Platz auf dem Handy; Kachel-Symbol und Texte mit Rita. Name des Badges: „Team-Check“ in beiden Sprachen
+  (Andreas 2026-12-15, wie Website und Datenschutzerklärung).
+- **Website (2026-12-15):** `teamcheck-v2.json` mit Deutsch und Englisch geliefert (geprüft: gleiche IDs und Sätze, kommt mit Schritt 3);
+  Datenschutztext steht auf /datenschutz/ („Team-Check“, „Löschung“). Nach B-181 der Website Bescheid geben („gekürzte
+  IP-Adresse“). Deutsche Sätze nie nur in der App ändern (Quelle `data.json` der Website, neue Datei kommt von dort);
+  englische Sätze darf Rita ändern, dann Website informieren; App-Texte (Kachel, Toast, Danke) frei.
+- **Schritt 1 umgesetzt** (Ben, 2026-12-15, `feature/B-180-teamcheck-data`): `teamcheck.json` (`kx-teamcheck/2`) mit
+  Prüfung in `api/lib_teamcheck.php`; Spalten `pok_teams_tbl.teamcheck_unlocked_at/teamcheck_on/teamcheck_progress`,
+  Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
+  (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
+  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage, später entfallen) in `db_schema_pok_inc.sql`. Gemergt (#421),
+  auf Staging eingespielt 2026-12-15 (Event dort mit Definer `debian-sys-maint`, `pok_admin` fehlt auf Staging).
+- **Schritt 2 umgesetzt** (Fred, Gestaltung Delia, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
+  Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
+  (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
+  Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte erst englisch/deutsch, seit 2026-12-15 englisch für alle (Andreas).
+- **Schritt 3 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-answer`): `api/teamcheck_today.php` (Satz für heute,
+  stabil je Person und Tag, nie beantwortete zuerst) und `api/teamcheck_answer.php` (eine Antwort je Board, Tag und Person,
+  höchstens `_TEAMCHECK_MAX_ANSWERS_PER_DAY` = 200 je Board und Tag); ohne `X-Poker-User`, Hash im POST-Body. Kachel: Fred.
+- **Schritt 3 Frontend** (Fred, 2026-12-15, `feature/B-180-teamcheck-answer`): `script/teamcheck_tile.js`, Kachel
+  „Satz des Tages“ am linken Rand (neue Spalte `.edge-tiles`: Team-Check oben, JAN 15 darunter), für Spieler und
+  Beobachter, nur große Bildschirme mit Maus (Handy offen); Geheimnis `TEAMCHECK_SECRET`, SHA-256 im Browser, `fetch`
+  ohne `X-Poker-User`/Cookies; „Heute nicht“ blendet die Kachel für den Server-Tag aus; B-178 tritt zurück, solange
+  Team-Check an ist. Gestaltung vorläufig (Delia), Texte vorläufig (Rita).
+- **Schritt 4 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-status`): `teamcheck_today.php` liefert `status` (collecting mit
+  fehlenden Personen/Antworten, calm, alert mit 1–3 Themen und Link) und `participation` (Personen mit Antwort / am Board aktiv, 7 Tage);
+  Personen und Antworten einfach gezählt, gewichtet nur der Wert. Werte je Thema nur im `stats.php`-Admin. Anzeige: Fred.
+- **Schritt 4 Frontend** (Fred, 2026-12-15, `feature/B-180-teamcheck-status`): Kachel aufgeklappt mit Stand (collecting /
+  calm / „!“ mit 1–3 Themen-Links, neuer Tab, `rel=noopener`, `referrerpolicy=origin`, „(de)“ bei englischer Oberfläche);
+  „Wer macht mit“ wieder entfernt, auch aus der Board-Antwort von `teamcheck_today.php` (nur noch im Admin); „Heute nicht“ blendet nur noch den Satz aus; eingeklappt Punkt pink, bei alert „!“; aufgeklappt 244px breit.
+  B-178 entfernt (`script/team_check.js`, CSS, Spec).
+- **Live-Stand** (Ben, 2026-12-15, Andreas: „das Team soll gemeinsam sehen, dass es etwas anzuschauen gibt“,
+  `fix/B-180-live-status`): Spalte `pok_teams_tbl.teamcheck_rev` zählt jede Änderung der Antworten eines Boards (Antwort,
+  Admin „Delete answers“/„Generate test answers“); dao liefert sie als `teamcheck.rev` (nur freigeschaltet und an, kein Wer/Was,
+  gelesen in derselben Team-Zeile, keine Zusatzabfrage). Weicht sie ab, lädt die Kachel `teamcheck_today.php` neu, auch
+  eingeklappt (höchstens eine Anfrage gleichzeitig): Balken und „!“ ändern sich auf allen offenen Boards. Schema-Block
+  „B-180 rev“ in `db_schema_pok_inc.sql`; ohne Spalte bleibt alles wie vorher.
+
+### B-181 IP-Adressen in den Server-Logs anonymisieren
+Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).
+- nginx-Access-Logs beider Server nur noch mit gekürzter IP (z. B. IPv4 letztes Oktett, IPv6 auf /48), per `map` und
+  eigenem `log_format`; gilt für alle Seiten auf dem Server oder nur für poker (klären).
+- **Haken:** fail2ban (`nginx-limit-req`, `nginx-probe`, Staging) liest die nginx-Logs und braucht volle IPs. Lösung
+  z. B.: eigenes kurzlebiges Log nur für fail2ban (volle IP, wenige Tage, logrotate) neben dem gekürzten Access-Log;
+  oder die Jails auf das Error-Log umstellen.
+- Auch PHP- und poker-msg-Logs prüfen (keine IPs schreiben). Claude bereitet die Befehle vor, ausgeführt vom Betreiber.
+
 ### B-179 Karte nach dem Aufdecken nicht mehr zurücknehmen – auch nicht über API/MCP
 Status: neu, keine Prio (Andreas, 2026-12-13). Anlass: B-178 (Team-Check nach neuer Runde).
 - **Ist:** Im Board nimmt ein zweiter Klick auf die eigene Karte sie nach dem Aufdecken nicht mehr zurück
@@ -786,7 +901,7 @@ Status: neu, keine Prio (Andreas, 2026-12-13). Anlass: B-178 (Team-Check nach ne
   entfernt wird (bleibt aufgedeckt)? Folgt aus der Regel B-115 für „See changed cards“ etwas?
 
 ### B-178 Box „Team-Check“ am linken Rand (Teaser für den Team-Navigator)
-Status: live (R20). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
+Status: entfernt mit B-180 (Fred, 2026-12-15; vorher live, R20). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
 zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
 - **Platz/Optik:** derselbe Reiter am linken Rand wie die Review-Box (B-177), gleiche Größe und Akzent, hell/dunkel wie
   die App. Immer nur eine Box: die Review-Box hat Vorrang; der Team-Check erscheint erst, wenn sie weggeklickt ist
