@@ -65,7 +65,7 @@ test('locked: grey badge with the progress, greyed switch; "Tips" without "& Tea
   await expect(badge(alice).locator('.tcb-name')).toHaveText('Team-Check');
   await expect(badge(alice).locator('.tcb-flag')).toHaveText('Locked');
   await expect(badge(alice).locator('.tcb-rule')).toHaveText('3 days with 3 rounds of 3+ players');
-  await expect(badge(alice).locator('.tcb-state')).toHaveText('0 of 3 days done, 1 of 3 rounds today');
+  await expect(badge(alice).locator('.tcb-state')).toHaveText('Today 1 of 3 rounds');
   // the days as mini cards: none done, today a third filled by its one round
   await expect(badge(alice).locator('.tcb-days .tcb-day')).toHaveCount(3);
   await expect(badge(alice).locator('.tcb-day-done')).toHaveCount(0);

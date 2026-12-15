@@ -22,8 +22,7 @@ const TEAMCHECK_BADGE_TEXT = {
     en: {
         name: 'Team-Check',
         rule: p => p.days_needed + ' days with ' + p.rounds_needed + ' rounds of ' + p.players_needed + '+ players',
-        progress: p => p.days_done + ' of ' + p.days_needed + ' days done, ' + p.rounds_today + ' of ' + p.rounds_needed
-            + ' rounds today',
+        progress: p => 'Today ' + p.rounds_today + ' of ' + p.rounds_needed + ' rounds', // the days: the mini cards (Andreas)
         locked: 'Locked',
         open: 'Unlocked',
         legend: 'Team-Check',
@@ -36,8 +35,7 @@ const TEAMCHECK_BADGE_TEXT = {
     de: {
         name: 'Team-Check',
         rule: p => p.days_needed + ' Tage mit je ' + p.rounds_needed + ' Runden mit ' + p.players_needed + '+ Spielern',
-        progress: p => p.days_done + ' von ' + p.days_needed + ' Tagen geschafft, heute ' + p.rounds_today + ' von '
-            + p.rounds_needed + ' Runden',
+        progress: p => 'Heute ' + p.rounds_today + ' von ' + p.rounds_needed + ' Runden',
         locked: 'Gesperrt',
         open: 'Freigeschaltet',
         legend: 'Team-Check',
