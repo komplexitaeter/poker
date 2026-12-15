@@ -30,13 +30,15 @@ define('TEAMCHECK_COUNT_FROM', defined('_TEAMCHECK_COUNT_FROM') && is_string(_TE
 
 /* the evaluation (step 4), start values (BACKLOG B-180, Andreas); config.php may override them, e.g. lower on staging */
 define('TEAMCHECK_MIN_PERSONS', defined('_TEAMCHECK_MIN_PERSONS') ? (int)_TEAMCHECK_MIN_PERSONS : 3);
-define('TEAMCHECK_MIN_ANSWERS', defined('_TEAMCHECK_MIN_ANSWERS') ? (int)_TEAMCHECK_MIN_ANSWERS : 10);
 define('TEAMCHECK_MIN_TOPIC_ANSWERS', defined('_TEAMCHECK_MIN_TOPIC_ANSWERS') ? (int)_TEAMCHECK_MIN_TOPIC_ANSWERS : 3);
 define('TEAMCHECK_HALF_LIFE_DAYS', defined('_TEAMCHECK_HALF_LIFE_DAYS') ? (float)_TEAMCHECK_HALF_LIFE_DAYS : 28.0);
 define('TEAMCHECK_THRESHOLD', defined('_TEAMCHECK_THRESHOLD') ? (float)_TEAMCHECK_THRESHOLD : 2.0);
 /* topics from this mean on are always shown (notice); "!" (alert) only once one reaches TEAMCHECK_THRESHOLD (Andreas, 2026-12-15) */
 define('TEAMCHECK_SHOW_MIN', defined('_TEAMCHECK_SHOW_MIN') ? (float)_TEAMCHECK_SHOW_MIN : 1.5);
 define('TEAMCHECK_MAX_TOPICS', defined('_TEAMCHECK_MAX_TOPICS') ? (int)_TEAMCHECK_MAX_TOPICS : 3);
+/* the first assessment ("calm") needs TEAMCHECK_MIN_PERSONS persons and this many evaluable topics
+   (TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value each); before, "collecting" (Andreas, 2026-12-15) */
+define('TEAMCHECK_MIN_TOPICS', defined('_TEAMCHECK_MIN_TOPICS') ? (int)_TEAMCHECK_MIN_TOPICS : 3);
 /* step 3: at most this many answers per board and day (rough limit against misuse, no IP involved) */
 define('TEAMCHECK_MAX_ANSWERS_PER_DAY', defined('_TEAMCHECK_MAX_ANSWERS_PER_DAY') ? (int)_TEAMCHECK_MAX_ANSWERS_PER_DAY : 200);
 /* stats.php "Generate test answers" only with _TEAMCHECK_TEST_TOOLS = true in config.php (staging, never live) */
@@ -322,7 +324,7 @@ function teamcheck_admin_state(mysqli $link, string $t): ?array
     // step 4: the evaluation as the tile gets it, plus the value of every topic (ONLY here, for the admin)
     $content = teamcheck_content();
     $numbers = teamcheck_numbers($link, $t, teamcheck_day(time()), true);
-    $evaluation = $content === null ? null : teamcheck_evaluate($content, $numbers['rows'], $numbers['answers'], $numbers['persons']);
+    $evaluation = $content === null ? null : teamcheck_evaluate($content, $numbers['rows'], $numbers['persons']);
     return ['unlocked_at' => $row['teamcheck_unlocked_at'], 'on' => (int)$row['teamcheck_on'] === 1,
             'progress' => teamcheck_progress_compute($link, $t, true), 'answers' => (int)$answers['answers'],
             'persons' => (int)$answers['persons'], 'first_day' => $answers['first_day'], 'last_day' => $answers['last_day'],
@@ -547,17 +549,20 @@ function teamcheck_topic_url(string $page): string
 
 /*
  * The evaluation of board $t (pure): $rows = per statement and answer date [statement_id, age (days), n (answers with a
- * value), sum (of the values)], $answers / $persons = all answers / different persons of the board (12 months kept).
- * Counting is plain (not weighted): a first assessment from TEAMCHECK_MIN_PERSONS persons and TEAMCHECK_MIN_ANSWERS
- * answers ("makes no sense" included). A topic counts from TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value; its value
- * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS). Topics from TEAMCHECK_SHOW_MIN on are always
- * shown, at most TEAMCHECK_MAX_TOPICS, the strongest first: alert ("!") if the strongest reaches TEAMCHECK_THRESHOLD,
- * else notice; calm without such a topic (Andreas, 2026-12-15). Statements unknown to teamcheck.json are left out of the topics (retired
- * ones stay: their answers still say something about the topic).
- * Returns [state collecting|calm|notice|alert, persons_missing, answers_missing, topics (notice/alert: ids, strongest first),
- * values (id => [n, mean] of every topic with answers - ONLY for the admin)].
+ * value), sum (of the values)], $persons = different persons of the board (12 months kept, plain count).
+ * A topic is evaluable from TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value ("makes no sense" does not count); its value
+ * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS). Nothing before TEAMCHECK_MIN_PERSONS
+ * persons (privacy). Then evaluable topics from TEAMCHECK_SHOW_MIN on are shown at once, at most TEAMCHECK_MAX_TOPICS,
+ * the strongest first: alert ("!") if the strongest reaches TEAMCHECK_THRESHOLD, else notice. Without such a topic:
+ * calm from TEAMCHECK_MIN_TOPICS evaluable topics, else collecting (Andreas, 2026-12-15). Statements unknown to
+ * teamcheck.json are left out of the topics (retired ones stay: their answers still say something about the topic).
+ * progress (0..100, collecting at most 99) = the smaller of persons (up to TEAMCHECK_MIN_PERSONS) / TEAMCHECK_MIN_PERSONS
+ * and the answers with a value of the TEAMCHECK_MIN_TOPICS topics with the most of them, each up to
+ * TEAMCHECK_MIN_TOPIC_ANSWERS, over TEAMCHECK_MIN_TOPICS * TEAMCHECK_MIN_TOPIC_ANSWERS (e.g. 2, 1, 1 and 3 persons: 44).
+ * Returns [state collecting|calm|notice|alert, progress, persons_missing, topics_missing (admin), topics (notice/alert:
+ * ids, strongest first), values (id => [n, mean] of every topic with answers - ONLY for the admin)].
  */
-function teamcheck_evaluate(array $content, array $rows, int $answers, int $persons): array
+function teamcheck_evaluate(array $content, array $rows, int $persons): array
 {
     $topics = [];
     foreach ($rows as $r) {
@@ -575,13 +580,21 @@ function teamcheck_evaluate(array $content, array $rows, int $answers, int $pers
         $values[$id] = ['n' => $topic['n'], 'mean' => $topic['w'] > 0 ? $topic['ws'] / $topic['w'] : null];
     }
     $persons_missing = max(0, TEAMCHECK_MIN_PERSONS - $persons);
-    $answers_missing = max(0, TEAMCHECK_MIN_ANSWERS - $answers);
-    $out = ['persons_missing' => $persons_missing, 'answers_missing' => $answers_missing, 'topics' => [], 'values' => $values];
-    if ($persons_missing > 0 || $answers_missing > 0) return ['state' => 'collecting'] + $out;
-    $shown = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null
-                                                         && $v['mean'] >= min(TEAMCHECK_SHOW_MIN, TEAMCHECK_THRESHOLD));
+    $evaluable = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null);
+    $topics_missing = max(0, TEAMCHECK_MIN_TOPICS - count($evaluable));
+    $counts = array_map(fn(array $v): int => min((int)$v['n'], TEAMCHECK_MIN_TOPIC_ANSWERS), $values);
+    rsort($counts);
+    $topics_part = array_sum(array_slice($counts, 0, TEAMCHECK_MIN_TOPICS)) / max(1, TEAMCHECK_MIN_TOPICS * TEAMCHECK_MIN_TOPIC_ANSWERS);
+    $persons_part = min($persons, TEAMCHECK_MIN_PERSONS) / max(1, TEAMCHECK_MIN_PERSONS);
+    $progress = (int)round(100 * min($topics_part, $persons_part));
+    $out = ['progress' => $progress, 'persons_missing' => $persons_missing, 'topics_missing' => $topics_missing,
+            'topics' => [], 'values' => $values];
+    $collecting = ['state' => 'collecting', 'progress' => min($progress, 99)] + $out;
+    if ($persons_missing > 0) return $collecting;
+    $shown = array_filter($evaluable, fn(array $v): bool => $v['mean'] >= min(TEAMCHECK_SHOW_MIN, TEAMCHECK_THRESHOLD));
     uksort($shown, fn($a, $b): int => [$shown[$b]['mean'], $a] <=> [$shown[$a]['mean'], $b]);
-    if ($shown === []) return ['state' => 'calm'] + $out;
+    // nothing stands out: "calm" only if enough topics could be judged, else we just know too little yet
+    if ($shown === []) return $topics_missing > 0 ? $collecting : ['state' => 'calm'] + $out;
     $out['topics'] = array_slice(array_map('strval', array_keys($shown)), 0, TEAMCHECK_MAX_TOPICS);
     // the strongest topic decides: "!" only if it reaches the threshold (sorted, so it is the first one)
     return ['state' => reset($shown)['mean'] >= TEAMCHECK_THRESHOLD ? 'alert' : 'notice'] + $out;
@@ -626,7 +639,7 @@ function teamcheck_numbers(mysqli $link, string $t, string $day, bool $admin = f
 }
 
 /*
- * status of api/teamcheck_today.php: {state: collecting, persons_missing, answers_missing} | {state: calm} |
+ * status of api/teamcheck_today.php: {state: collecting, progress (0..99)} | {state: calm} |
  * {state: notice|alert, topics: [{id, title, title_lang, url, url_lang}] (1..3, strongest first)}. Never values of
  * statements, persons or topics. "Who takes part" (answered_week / active_week) is not sent to the board (Andreas,
  * 2026-12-15: "Woche wirkt künstlich"); only the admin in stats.php shows it.
@@ -634,11 +647,10 @@ function teamcheck_numbers(mysqli $link, string $t, string $day, bool $admin = f
 function teamcheck_status(mysqli $link, string $t, array $content, string $day, string $lang): array
 {
     $numbers = teamcheck_numbers($link, $t, $day);
-    $e = teamcheck_evaluate($content, $numbers['rows'], $numbers['answers'], $numbers['persons']);
+    $e = teamcheck_evaluate($content, $numbers['rows'], $numbers['persons']);
     $status = ['state' => $e['state']];
     if ($e['state'] === 'collecting') {
-        $status['persons_missing'] = $e['persons_missing'];
-        $status['answers_missing'] = $e['answers_missing'];
+        $status['progress'] = $e['progress'];                      // 0..99, the way to the first assessment
     }
     if ($e['state'] === 'alert' || $e['state'] === 'notice') {
         $status['topics'] = array_map(function (string $id) use ($content, $lang): array {
