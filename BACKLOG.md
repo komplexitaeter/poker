@@ -807,14 +807,14 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
     Themenseite (neuer Tab, `?ref=agile-poker-teamcheck`, bei englischer Oberfläche „(de)“ dahinter; `rel=noopener`,
     `referrerpolicy=origin`: Referrer nur die App, nie das Board – Andreas 2026-12-15 für die Datenschutzerklärung). Nie
     Einzelergebnisse einzelner Sätze oder Personen.
-  - *Wer macht mit:* „Diese Woche haben 3 von 5 geantwortet“ (5 = in den letzten 7 Tagen aktive Personen am Board),
-    dazu „Du hast heute schon geantwortet.“
+  - ~~*Wer macht mit:* „Diese Woche haben 3 von 5 geantwortet“~~ – entfällt (Andreas, 2026-12-15: „Woche wirkt
+    künstlich“); bleibt nur im Admin (`stats.php`, Zeile „This week“). „Du hast heute schon geantwortet.“ bleibt.
 - **Satzauswahl je Team:** im Team noch nie beantwortete Sätze zuerst, sonst Zufall; `retired` nie. Wiederholungen
   über die Zeit sind in Ordnung (es kann sich ja etwas ändern). Am selben Tag möglichst verschiedene Sätze im Team.
 - **Auswertung (Startwerte als Konfiguration):** erste Einschätzung ab mindestens 3 verschiedenen Personen und 10
   Antworten (Andreas); Thema nennbar ab 3 Antworten je Thema; Punkte voll 3 / eher 2 / kaum 1 / gar nicht 0, „ergibt
-  keinen Sinn“ zählt mit, aber nicht in den Wert; Halbwertszeit 4 Wochen; „!“ ab gewichtetem Mittel ≥ 2,0; dann die bis zu
-  3 stärksten Themen ab 1,5 (Andreas, 2026-12-15). Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
+  keinen Sinn“ zählt mit, aber nicht in den Wert; Halbwertszeit 4 Wochen; Themen ab 1,5 (höchstens 3, stärkste zuerst)
+  werden immer gezeigt; „!“ nur, wenn eines ≥ 2,0 (Andreas, 2026-12-15; Zustände `notice` bzw. `alert`). Nach ca. 4 Wochen mit echten Daten gemeinsam anschauen.
 - **Pseudonym, nicht verknüpfbar:** Browser erzeugt ein zufälliges Geheimnis (localStorage), an den Server geht nur
   `hash(geheimnis + team)` – für „1 Satz pro Tag“ und zum Zählen verschiedener Personen; gespeichert wird je Antwort
   Team, Tag, Satz-ID, Wert, Hash – nie die UID. Eigener Endpunkt, der **ohne** `X-Poker-User` aufgerufen wird (nicht
@@ -860,8 +860,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   fehlenden Personen/Antworten, calm, alert mit 1–3 Themen und Link) und `participation` (Personen mit Antwort / am Board aktiv, 7 Tage);
   Personen und Antworten einfach gezählt, gewichtet nur der Wert. Werte je Thema nur im `stats.php`-Admin. Anzeige: Fred.
 - **Schritt 4 Frontend** (Fred, 2026-12-15, `feature/B-180-teamcheck-status`): Kachel aufgeklappt mit Stand (collecting /
-  calm / „!“ mit 1–3 Themen-Links, neuer Tab, `rel=noopener`, `referrerpolicy=origin`, „(de)“ bei englischer Oberfläche) und
-  „Wer macht mit“; „Heute nicht“ blendet nur noch den Satz aus; eingeklappt Punkt pink, bei alert „!“; aufgeklappt 244px breit.
+  calm / „!“ mit 1–3 Themen-Links, neuer Tab, `rel=noopener`, `referrerpolicy=origin`, „(de)“ bei englischer Oberfläche);
+  „Wer macht mit“ wieder entfernt, auch aus der Board-Antwort von `teamcheck_today.php` (nur noch im Admin); „Heute nicht“ blendet nur noch den Satz aus; eingeklappt Punkt pink, bei alert „!“; aufgeklappt 244px breit.
   B-178 entfernt (`script/team_check.js`, CSS, Spec).
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren

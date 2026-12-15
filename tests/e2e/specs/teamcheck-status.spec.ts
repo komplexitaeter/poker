@@ -1,4 +1,4 @@
-import { test, expect, APIRequestContext } from '@playwright/test';
+import { test, expect, APIRequestContext, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -65,7 +65,7 @@ const many = (topic: string, value: number | null, n: number, daysAgo = 0): Answ
 test('collecting: the missing persons and answers, plain counts ("makes no sense" included)', async ({ request }) => {
   const t = await newBoard(request, 'TCS Collect');
   expect((await today(request, t)).status).toEqual({
-    state: 'collecting', persons_missing: 3, answers_missing: 10, participation: { answered_week: 0, active_week: 0 } });
+    state: 'collecting', persons_missing: 3, answers_missing: 10 });
 
   const [a, b, c] = [person(t), person(t), person(t)];
   await answers(request, t, [0, 1, 2, 3].flatMap((d) => [
@@ -83,7 +83,7 @@ test('calm: enough answers, no topic stands out; never values in the answer', as
   const t = await newBoard(request, 'TCS Calm');
   await answers(request, t, [...many('ziele', 1, 4), ...many('fokus', 1, 3), ...many('team', 0, 3), ...many('kunde', 3, 2)]);
   const body = await today(request, t);
-  expect(body.status).toEqual({ state: 'calm', participation: { answered_week: 12, active_week: 12 } });
+  expect(body.status).toEqual({ state: 'calm' });
   expect(JSON.stringify(body.status)).not.toMatch(/mean|value|score|points/);
 });
 
@@ -128,7 +128,7 @@ test('alert: at most 3 topics, the strongest first; a topic needs 3 answers with
   await expect(page.locator('tr[data-tc-topic="lernen"] [data-tc-col="triggers"]')).toHaveText('');
 });
 
-test('once a topic reaches 2.0, the strongest topics from 1.5 on are shown; only 1.5 to 1.9 stays calm', async ({ request }) => {
+test('topics from 1.5 are always shown: alert ("!") once one reaches 2.0, notice for 1.5 to 1.9, calm below 1.5', async ({ request }) => {
   const t = await newBoard(request, 'TCS Show');
   await answers(request, t, [
     ...many('ziele', 2, 4), ...many('ziele', 3, 1),             // 2.2: triggers
@@ -139,14 +139,25 @@ test('once a topic reaches 2.0, the strongest topics from 1.5 on are shown; only
   expect(status.state).toBe('alert');
   expect(status.topics.map((x: { id: string }) => x.id)).toEqual(['ziele', 'fokus']);
 
-  const calm = await newBoard(request, 'TCS Show calm');
-  await answers(request, calm, [
+  // 1.6 to 1.9 only: notice with the topics, the strongest first (Andreas, 2026-12-15)
+  const notice = await newBoard(request, 'TCS Show notice');
+  await answers(request, notice, [
     ...many('ziele', 2, 4), ...many('ziele', 1, 1),             // 1.8
     ...many('fokus', 2, 3), ...many('fokus', 1, 2),             // 1.6
     ...many('team', 2, 9), ...many('team', 1, 1),               // 1.9
   ]);
-  expect((await today(request, calm)).status).toMatchObject({ state: 'calm' });
-  expect((await today(request, calm)).status).not.toHaveProperty('topics');
+  const n = (await today(request, notice)).status;
+  expect(n.state).toBe('notice');
+  expect(n.topics.map((x: { id: string }) => x.id)).toEqual(['team', 'ziele', 'fokus']);
+  expect(JSON.stringify(n)).not.toMatch(/mean|value|score|points/);
+
+  // below 1.5 only: calm, no topics
+  const calm = await newBoard(request, 'TCS Show calm');
+  await answers(request, calm, [
+    ...many('ziele', 1, 3), ...many('ziele', 2, 2),             // 1.4
+    ...many('fokus', 1, 5),                                     // 1.0
+  ]);
+  expect((await today(request, calm)).status).toEqual({ state: 'calm' });
 });
 
 test('"makes no sense" is not in the value; old answers weigh less (half-life 28 days)', async ({ request }) => {
@@ -161,7 +172,17 @@ test('"makes no sense" is not in the value; old answers weigh less (half-life 28
   expect(status.topics.map((x: { id: string }) => x.id)).toEqual(['ziele', 'team']);
 });
 
-test('participation: different persons this week, people at the board in the last 7 days (at least the answering ones)', async ({ request }) => {
+/** stats.php, tab Team-Check: the line "This week" of the board ("who takes part", only for the admin) */
+async function adminParticipation(page: Page, t: string): Promise<string> {
+  await gotoStats(page, '/stats.php?tab=teamcheck');
+  const section = page.locator('section.teamcheck');
+  await section.locator('input[name=team]').fill(t);
+  await section.getByRole('button', { name: 'Choose' }).click();
+  await expect(page.locator('#tc_msg')).toHaveText('Board chosen.');
+  return (await page.locator('[data-tc="participation"]').textContent()) ?? '';
+}
+
+test('participation only in the admin: different persons this week, people at the board in the last 7 days (at least the answering ones); never in the board answer', async ({ request, page }) => {
   const t = await newBoard(request, 'TCS People');
   for (const [name, type] of [['Ann', 'player'], ['Bob', 'player'], ['Obs', 'observer'], ['Old', 'player']]) {
     const uid = (await (await request.post('/api/uid.php')).json()).id as string;
@@ -173,9 +194,13 @@ test('participation: different persons this week, people at the board in the las
     { topic: 'ziele', value: 1, daysAgo: 0, hash: a }, { topic: 'ziele', value: 1, daysAgo: 3, hash: a },
     { topic: 'fokus', value: 2, daysAgo: 6 }, { topic: 'team', value: 2, daysAgo: 7 }, { topic: 'team', value: 2, daysAgo: 20 },
   ]);
-  expect((await today(request, t)).status.participation).toEqual({ answered_week: 2, active_week: 3 });
+  const body = await today(request, t);
+  expect(body.status).not.toHaveProperty('participation'); // Andreas, 2026-12-15: not on the board
+  expect(JSON.stringify(body)).not.toMatch(/participation|answered_week|active_week/);
+  expect(await adminParticipation(page, t)).toBe('2 of 3 answered');
 
   // more answering persons than people seen at the board (hashes and players cannot be matched): active follows
   await answers(request, t, many('kunde', 2, 4, 1));
-  expect((await today(request, t)).status.participation).toEqual({ answered_week: 6, active_week: 6 });
+  expect(await adminParticipation(page, t)).toBe('6 of 6 answered');
+  expect((await today(request, t)).status).not.toHaveProperty('participation');
 });

@@ -104,31 +104,56 @@ test('alert: "!" folded (wins over the dot); topic links strongest first, new ta
   }
   // the pages are German: "(de)" behind the links on an English interface
   await expect(tile(page).locator('.tct-topic')).toHaveText([topicOf('ziele').titel.en + ' (de)', topicOf('fokus').titel.en + ' (de)']);
-  await expect(tile(page).locator('.tct-part')).toHaveText(/^This week 10 of \d+ answered\.$/);
+  await expect(tile(page).locator('.tct-part')).toHaveCount(0); // no "who takes part" on the board (Andreas)
+  await expect(tile(page)).not.toContainText('This week');
 
-  // "Not today": the statement goes, status and participation stay; the "!" stays folded
+  // "Not today": the statement goes, the status stays; the "!" stays folded
   await tile(page).getByRole('button', { name: 'Not today' }).click();
   await expect(tile(page).locator('.tct-statement')).toHaveCount(0);
   await expect(links).toHaveCount(2);
-  await expect(tile(page).locator('.tct-part')).toBeVisible();
   await expect(mark(page)).toBeVisible();
   // the old Team-Check teaser (B-178) is gone
   await expect(page.locator('#team_check')).toHaveCount(0);
 });
 
-test('German interface: calm, the pink dot; the own answer updates the participation (B-180)', async ({ browser }) => {
+test('German interface: calm, the pink dot; the thanks with the status, no "Diese Woche" (B-180)', async ({ browser }) => {
   const { page } = await boardWith(browser, 'TCST Calm', [...many('ziele', 0, 5), ...many('team', 1, 5)], { locale: 'de-DE' });
   await expect(dot(page)).toBeVisible();
   await expect(mark(page)).toBeHidden();
   expect(await dot(page).evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await pink(page)); // pink, not grey
   await tab(page).click();
   await expect(tile(page).locator('.tct-state')).toHaveText('Keine Auffälligkeiten in euren Antworten.');
-  await expect(tile(page).locator('.tct-part')).toHaveText(/^Diese Woche haben 10 von \d+ geantwortet\.$/);
   await tile(page).getByRole('button', { name: 'trifft gar nicht zu' }).click();
   await expect(tile(page).locator('.tct-msg')).toHaveText('Danke! Morgen gibt es den nächsten Satz.');
-  await expect(tile(page).locator('.tct-part')).toHaveText(/^Diese Woche haben 11 von \d+ geantwortet\.$/);
+  await expect(tile(page)).not.toContainText('Diese Woche');
   await expect(tile(page).locator('.tct-state')).toHaveText('Keine Auffälligkeiten in euren Antworten.');
   await expect(dot(page)).toBeHidden();
+});
+
+test('notice (1.6 to 1.9): the topics without "!", the pink dot while today is open; 2.2 and 1.6: "!" with both (B-180)', async ({ browser }) => {
+  const { page } = await boardWith(browser, 'TCST Notice', [
+    ...many('team', 2, 9), ...many('team', 1, 1),     // 1.9
+    ...many('fokus', 2, 3), ...many('fokus', 1, 2),   // 1.6
+  ]);
+  await expect(dot(page)).toBeVisible();
+  await expect(mark(page)).toBeHidden();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-alert')).toHaveText('This could be worth a look:');
+  await expect(tile(page).locator('.tct-topic-link')).toHaveText([topicOf('team').titel.en, topicOf('fokus').titel.en]);
+  await expect(tile(page)).not.toContainText('Nothing unusual');
+  // answered: no dot, still no "!"
+  await tile(page).getByRole('button', { name: 'Hardly true' }).click();
+  await expect(tile(page).locator('.tct-msg')).toHaveText('Thanks! There will be a new statement tomorrow.');
+  await expect(dot(page)).toBeHidden();
+  await expect(mark(page)).toBeHidden();
+
+  const second = await boardWith(browser, 'TCST Alert mixed', [
+    ...many('ziele', 2, 4), ...many('ziele', 3, 1),   // 2.2
+    ...many('fokus', 2, 3), ...many('fokus', 1, 2),   // 1.6
+  ]);
+  await expect(mark(second.page)).toBeVisible();
+  await tab(second.page).click();
+  await expect(tile(second.page).locator('.tct-topic-link')).toHaveText([topicOf('ziele').titel.en, topicOf('fokus').titel.en]);
 });
 
 test('German topic links on a German interface: no "(de)" (B-180)', async ({ browser }) => {

@@ -5,8 +5,9 @@
  * review's JAN 15 below). Folded: the badge symbol, plus a small pink dot while there is a statement for today not
  * answered yet, or a "!" when the answers point at a topic (the "!" wins). Unfolded, in this order: the statement of
  * the day (the question, the statement, four answers, "Makes no sense for us" and "Not today"; after an answer the
- * thanks, on a later visit "You already answered today."), the status (collecting / calm / "!" with 1-3 topic links)
- * and who takes part this week.
+ * thanks, on a later visit "You already answered today."), the status (collecting / calm / notice or alert with 1-3
+ * topic links; the "!" folded only for alert)
+ * (who takes part only in the admin of stats.php).
  * Who: everyone at the board (players and observers), all browser languages (texts English, German for German
  * browsers; the statement in the language the server sends, with its lang), once the board is unlocked and the team
  * switch is on (dao "teamcheck"). Never in presenter mode / the presenter window, not on phones / touch layouts
@@ -14,7 +15,7 @@
  * Pseudonymous: a random secret per browser (localStorage TEAMCHECK_SECRET), the server only gets SHA-256(secret +
  * board id), in the POST body. Plain fetch, NOT apiFetch(): no X-Poker-User, no cookies. Without crypto.subtle no tile.
  * The statement is asked only when the tile first shows, when it is unfolded, on a new day and after the own answer,
- * never with every board state. "Not today" hides the statement (status and participation stay) for the day the
+ * never with every board state. "Not today" hides the statement (the status stays) for the day the
  * server named (localStorage, only that day's boards, at most 20). Topic links only to TCT_LINK_PREFIX, new tab,
  * rel=noopener and referrerpolicy=origin (the referrer is the app, never the board: privacy statement, Andreas). Plain text only (textContent / setAttribute). Reads nothing of other files at the top level.
  */
@@ -47,7 +48,6 @@ const TCT_TEXT = {
         calm: 'Nothing unusual in your answers.',
         alert: 'This could be worth a look:',
         pageDe: ' (de)',
-        participation: (answered, active) => 'This week ' + answered + ' of ' + active + ' answered.',
     },
     de: {
         tab: 'Team-Check',
@@ -70,8 +70,6 @@ const TCT_TEXT = {
         calm: 'Keine Auffälligkeiten in euren Antworten.',
         alert: 'Das könnte sich lohnen:',
         pageDe: '',
-        participation: (answered, active) => 'Diese Woche ' + (answered === 1 ? 'hat ' : 'haben ') + answered + ' von '
-            + active + ' geantwortet.',
     },
 };
 
@@ -256,7 +254,7 @@ function tctTopics(status, tx) {
     return list.children.length > 0 ? list : null;
 }
 
-/* the status and who takes part */
+/* the status ("who takes part" dropped: Andreas, 2026-12-15, "Woche wirkt künstlich"; only in the admin) */
 function tctStatus(body, status, tx) {
     if (status === null) return;
     const sec = tctEl('div', 'tct-status');
@@ -266,7 +264,7 @@ function tctStatus(body, status, tx) {
         if (persons > 0 || answers > 0) sec.appendChild(tctEl('p', 'tct-state tct-collecting', tx.collecting(persons, answers)));
     } else if (status.state === 'calm') {
         sec.appendChild(tctEl('p', 'tct-state tct-calm', tx.calm));
-    } else if (status.state === 'alert') {
+    } else if (status.state === 'alert' || status.state === 'notice') { // topics from 1.5 always (Andreas)
         const list = tctTopics(status, tx);
         if (list !== null) {
             const box = tctEl('div', 'tct-alert-box'); // display only (Delia): the invitation as a box of its own
@@ -274,12 +272,6 @@ function tctStatus(body, status, tx) {
             box.appendChild(list);
             sec.appendChild(box);
         }
-    }
-    const part = status.participation;
-    if (part !== null && typeof part === 'object') {
-        const answered = Math.max(0, Number(part.answered_week) || 0);
-        const active = Math.max(answered, Number(part.active_week) || 0);
-        if (active > 0) sec.appendChild(tctEl('p', 'tct-part', tx.participation(answered, active)));
     }
     if (sec.children.length > 0) body.appendChild(sec);
 }
@@ -417,7 +409,7 @@ function tctAnswer(value) {
     });
 }
 
-/* "Not today": no statement for the day the server named, on this board; status and participation stay */
+/* "Not today": no statement for the day the server named, on this board; the status stays */
 function tctSkip() {
     const date = gTctState !== null && typeof gTctState.date === 'string' ? gTctState.date : tctToday();
     const s = tctSkipped();

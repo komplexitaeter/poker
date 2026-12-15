@@ -29,7 +29,7 @@ define('TEAMCHECK_MIN_ANSWERS', defined('_TEAMCHECK_MIN_ANSWERS') ? (int)_TEAMCH
 define('TEAMCHECK_MIN_TOPIC_ANSWERS', defined('_TEAMCHECK_MIN_TOPIC_ANSWERS') ? (int)_TEAMCHECK_MIN_TOPIC_ANSWERS : 3);
 define('TEAMCHECK_HALF_LIFE_DAYS', defined('_TEAMCHECK_HALF_LIFE_DAYS') ? (float)_TEAMCHECK_HALF_LIFE_DAYS : 28.0);
 define('TEAMCHECK_THRESHOLD', defined('_TEAMCHECK_THRESHOLD') ? (float)_TEAMCHECK_THRESHOLD : 2.0);
-/* once a topic reaches TEAMCHECK_THRESHOLD ("!"), the strongest topics from this mean on are shown (Andreas, 2026-12-15) */
+/* topics from this mean on are always shown (notice); "!" (alert) only once one reaches TEAMCHECK_THRESHOLD (Andreas, 2026-12-15) */
 define('TEAMCHECK_SHOW_MIN', defined('_TEAMCHECK_SHOW_MIN') ? (float)_TEAMCHECK_SHOW_MIN : 1.5);
 define('TEAMCHECK_MAX_TOPICS', defined('_TEAMCHECK_MAX_TOPICS') ? (int)_TEAMCHECK_MAX_TOPICS : 3);
 /* step 3: at most this many answers per board and day (rough limit against misuse, no IP involved) */
@@ -518,11 +518,11 @@ function teamcheck_topic_url(string $page): string
  * value), sum (of the values)], $answers / $persons = all answers / different persons of the board (12 months kept).
  * Counting is plain (not weighted): a first assessment from TEAMCHECK_MIN_PERSONS persons and TEAMCHECK_MIN_ANSWERS
  * answers ("makes no sense" included). A topic counts from TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value; its value
- * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS); "!" once a topic reaches TEAMCHECK_THRESHOLD,
- * then the strongest topics from TEAMCHECK_SHOW_MIN on (the triggering ones included), at most
- * TEAMCHECK_MAX_TOPICS, the strongest first. Statements unknown to teamcheck.json are left out of the topics (retired
+ * is the mean of the values weighted by 0.5^(age / TEAMCHECK_HALF_LIFE_DAYS). Topics from TEAMCHECK_SHOW_MIN on are always
+ * shown, at most TEAMCHECK_MAX_TOPICS, the strongest first: alert ("!") if the strongest reaches TEAMCHECK_THRESHOLD,
+ * else notice; calm without such a topic (Andreas, 2026-12-15). Statements unknown to teamcheck.json are left out of the topics (retired
  * ones stay: their answers still say something about the topic).
- * Returns [state collecting|calm|alert, persons_missing, answers_missing, topics (alert: ids, strongest first),
+ * Returns [state collecting|calm|notice|alert, persons_missing, answers_missing, topics (notice/alert: ids, strongest first),
  * values (id => [n, mean] of every topic with answers - ONLY for the admin)].
  */
 function teamcheck_evaluate(array $content, array $rows, int $answers, int $persons): array
@@ -549,16 +549,17 @@ function teamcheck_evaluate(array $content, array $rows, int $answers, int $pers
     $shown = array_filter($values, fn(array $v): bool => $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null
                                                          && $v['mean'] >= min(TEAMCHECK_SHOW_MIN, TEAMCHECK_THRESHOLD));
     uksort($shown, fn($a, $b): int => [$shown[$b]['mean'], $a] <=> [$shown[$a]['mean'], $b]);
-    // the strongest topic decides: "!" only if it reaches the threshold (sorted, so it is the first one)
-    if ($shown === [] || reset($shown)['mean'] < TEAMCHECK_THRESHOLD) return ['state' => 'calm'] + $out;
+    if ($shown === []) return ['state' => 'calm'] + $out;
     $out['topics'] = array_slice(array_map('strval', array_keys($shown)), 0, TEAMCHECK_MAX_TOPICS);
-    return ['state' => 'alert'] + $out;
+    // the strongest topic decides: "!" only if it reaches the threshold (sorted, so it is the first one)
+    return ['state' => reset($shown)['mean'] >= TEAMCHECK_THRESHOLD ? 'alert' : 'notice'] + $out;
 }
 
 /*
  * The raw numbers of board $t on $day (Berlin): ['rows' => per statement and date, 'answers', 'persons', 'answered_week'
  * (different persons with an answer in the last TEAMCHECK_ACTIVE_DAYS days), 'active_week' (people at the board in the
- * last TEAMCHECK_ACTIVE_DAYS days: players and observers of pok_players_tbl with a callback since then)].
+ * last TEAMCHECK_ACTIVE_DAYS days: players and observers of pok_players_tbl with a callback since then; only with $admin,
+ * else 0)].
  * Three reads by index: the answers of the board (primary key range on team_id, at most 12 months, a few thousand rows
  * even for a daily team), the players of the board (key team_id). $admin: with MAX_EXECUTION_TIME (stats.php).
  */
@@ -579,21 +580,24 @@ function teamcheck_numbers(mysqli $link, string $t, string $day, bool $admin = f
     $sql->execute();
     $counts = $sql->get_result()->fetch_assoc();
     $sql->close();
-    $sql = $link->prepare("select " . $hint . "count(1) n from pok_players_tbl
-                            where team_id = ? and last_callback_time >= timestampadd(DAY, -" . TEAMCHECK_ACTIVE_DAYS . ", current_timestamp)");
-    $sql->bind_param('s', $t);
-    $sql->execute();
-    $active = (int)$sql->get_result()->fetch_assoc()['n'];
-    $sql->close();
+    $active = 0; // people at the board: only the admin shows "who takes part" (not sent to the board, Andreas 2026-12-15)
+    if ($admin) {
+        $sql = $link->prepare("select " . $hint . "count(1) n from pok_players_tbl
+                                where team_id = ? and last_callback_time >= timestampadd(DAY, -" . TEAMCHECK_ACTIVE_DAYS . ", current_timestamp)");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $active = (int)$sql->get_result()->fetch_assoc()['n'];
+        $sql->close();
+    }
     return ['rows' => $rows, 'answers' => (int)$counts['answers'], 'persons' => (int)$counts['persons'],
             'answered_week' => (int)$counts['answered_week'], 'active_week' => $active];
 }
 
 /*
- * status of api/teamcheck_today.php: {state: collecting, persons_missing, answers_missing, participation} |
- * {state: calm, participation} | {state: alert, topics: [{id, title, title_lang, url, url_lang}] (1..3, strongest
- * first), participation}; participation {answered_week, active_week} (active_week at least answered_week: hashes and
- * players cannot be matched). Never values of statements, persons or topics.
+ * status of api/teamcheck_today.php: {state: collecting, persons_missing, answers_missing} | {state: calm} |
+ * {state: notice|alert, topics: [{id, title, title_lang, url, url_lang}] (1..3, strongest first)}. Never values of
+ * statements, persons or topics. "Who takes part" (answered_week / active_week) is not sent to the board (Andreas,
+ * 2026-12-15: "Woche wirkt künstlich"); only the admin in stats.php shows it.
  */
 function teamcheck_status(mysqli $link, string $t, array $content, string $day, string $lang): array
 {
@@ -604,7 +608,7 @@ function teamcheck_status(mysqli $link, string $t, array $content, string $day, 
         $status['persons_missing'] = $e['persons_missing'];
         $status['answers_missing'] = $e['answers_missing'];
     }
-    if ($e['state'] === 'alert') {
+    if ($e['state'] === 'alert' || $e['state'] === 'notice') {
         $status['topics'] = array_map(function (string $id) use ($content, $lang): array {
             $topic = $content['topics'][$id];
             $title_lang = $lang === 'en' && $topic['title_en'] !== null ? 'en' : 'de';
@@ -612,7 +616,5 @@ function teamcheck_status(mysqli $link, string $t, array $content, string $day, 
                     'title_lang' => $title_lang, 'url' => teamcheck_topic_url($topic['page']), 'url_lang' => $topic['page_lang']];
         }, $e['topics']);
     }
-    $status['participation'] = ['answered_week' => $numbers['answered_week'],
-                                'active_week' => max($numbers['active_week'], $numbers['answered_week'])];
     return $status;
 }

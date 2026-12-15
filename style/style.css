@@ -7821,9 +7821,9 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 /* step 4: the status, a section of its own below the statement or the thanks (hairline above). collecting: neutral,
  * behind a dashed grey ring; calm: friendly, behind a small blue check (Komplexitaeter blue, like the medal ribbon -
  * no green, no traffic light); alert: an inviting box (faint pink, pink edge) with the bold lead and the topic links
- * (pink, underlined, an arrow in front, "(de)" quiet behind). Who takes part: small and muted at the end. */
+ * (pink, underlined, an arrow in front, "(de)" quiet behind). */
 .tct-status { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
-.tct-state, .tct-part { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
+.tct-state { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
 .tct-collecting, .tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
 .tct-collecting::before, .tct-calm::before {
     content: "";
@@ -7854,7 +7854,6 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
     box-shadow: inset 3px 0 0 var(--brand-pink);
 }
 .tct-alert { font-size: var(--fs-s); font-weight: 700; }
-.tct-part { color: var(--muted); }
 .tct-topics { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .tct-topic { position: relative; padding-left: 16px; font-size: var(--fs-s); line-height: 1.35; }
 .tct-topic::before { content: "\2192"; position: absolute; left: 0; color: var(--brand-pink); font-weight: 700; }

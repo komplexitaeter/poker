@@ -269,18 +269,14 @@ interface TeamCheckToday {
 
 /** B-180 step 4: never values of statements, persons or topics - only the state and the topics */
 interface TeamCheckStatus {
-    state: 'collecting' | 'calm' | 'alert';
+    state: 'collecting' | 'calm' | 'notice' | 'alert'; // notice: topics from 1.5, alert: one from 2.0 ("!")
     persons_missing?: number;   // collecting: 0 if met
     answers_missing?: number;   // collecting: 0 if met
-    topics?: {                  // alert: 1..3, strongest first
+    topics?: {                  // notice / alert: 1..3, strongest first
         id: string;
         title: string;
         title_lang: 'de' | 'en';
         url: string;            // topic page with ref=agile-poker-teamcheck
         url_lang: string;       // language of the page (e.g. de)
     }[];
-    participation: {
-        answered_week: number;  // different persons with an answer in the last 7 days
-        active_week: number;    // people at the board in the last 7 days (at least answered_week)
-    };
 }
