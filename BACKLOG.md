@@ -38,6 +38,9 @@ Jederzeit: B-126 / B-23-Rest (nginx-Sperren, Upload-Grenzen – Befehle für And
 
 Vor R1 gingen die Sprints 1–7 (2026-10-16 bis 2026-10-23) einzeln live, siehe „Erledigt & verworfen“.
 
+- **R21 (2026-12-15) – Team-Check als Begleiter** (Release Notes 2026.18; #421–#436): B-180 (Freischaltung 3×3×3 ab
+  `_TEAMCHECK_COUNT_FROM`, Satz des Tages, Einschätzung mit Themenlinks, Status live, Badge in Board settings → Team,
+  ersetzt B-178), Tastenbuchstaben nach echter Tastatur (#424, asked). Dazu B-181 auf Live (nginx, gekürzte IPs).
 - **R20 (2026-12-13) – Team-Check** (#415–#419; ohne Release Notes und ohne neue Nummer, Andreas): B-178 (Reiter am
   linken Rand nur für Beobachter mit deutschem Browser und Tips an, zwei Zitate des Team-Navigators; nach dem × der
   Review-Box erst mit der nächsten neuen Runde). Schalter in den Einstellungen heißt „Tips & Team-Check“.
@@ -772,7 +775,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-180 Team-Check als ständiger Begleiter (Satz des Tages, Freischaltung 3×3×3)
-Status: auf `release` (Schritte 1–4, #421–#426), Test auf Staging, dann Rollout mit B-181 (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
+Status: live (Rollout R21, 2026-12-15, Release Notes 2026.18; #421–#436). Vorher: Test auf Staging, Rollout mit B-181 (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
 (Stand 2026-12-15) und Datei `teamcheck.json` (`schema: kx-teamcheck/1`, 10 Themen, 81 Sätze); Briefing gilt als
 Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Grundsätze (aus dem Briefing):** verdient (Freischaltung), ständiger Begleiter (immer an derselben Stelle, ein Satz
