@@ -136,10 +136,34 @@ test('opened after the unlock: the toast once per browser; German texts for Germ
   await admin(browser, t, 'Unlock now');
   await expect(toast(alice)).toHaveText(TOAST);
 
+  // Sina: one key with at most 20 boards; Cleo's browser remembers 20 others already, the oldest goes
   const cleo = await newPlayer(browser, { locale: 'de-DE' });
+  await cleo.goto('/');
+  await cleo.evaluate(() => {
+    const seen: Record<string, string> = {};
+    for (let i = 0; i < 20; i++) seen['old-board-' + i] = '2026-12-01T10:00:00Z';
+    localStorage.setItem('TEAMCHECK_TOAST', JSON.stringify(seen));
+  });
   await joinAsPlayer(cleo, url, 'Cleo');
   await expect(toast(cleo)).toHaveText('Team-Check jetzt aktiv');
   await expect(toast(cleo)).toHaveClass(/toast-on/);
+  const stored = await cleo.evaluate(() => ({
+    seen: JSON.parse(localStorage.getItem('TEAMCHECK_TOAST') || 'null'),
+    perBoard: Object.keys(localStorage).filter(k => k.startsWith('TEAMCHECK_TOAST_')).length,
+  }));
+  expect(stored.perBoard).toBe(0);
+  expect(Object.keys(stored.seen)).toHaveLength(20);
+  expect(stored.seen['old-board-0']).toBeUndefined(); // the oldest went
+  expect(stored.seen['old-board-19']).toBe('2026-12-01T10:00:00Z');
+  expect(stored.seen[t]).toMatch(/^\d{4}-\d\d-\d\dT/);
+
+  // broken JSON counts as empty: the toast shows and the key is written anew
+  const dora = await newPlayer(browser);
+  await dora.goto('/');
+  await dora.evaluate(() => localStorage.setItem('TEAMCHECK_TOAST', '{broken'));
+  await joinAsPlayer(dora, url, 'Dora');
+  await expect(toast(dora)).toHaveText(TOAST);
+  expect(Object.keys(await dora.evaluate(() => JSON.parse(localStorage.getItem('TEAMCHECK_TOAST') || '{}')))).toEqual([t]);
   await openTeamTab(cleo);
   await expect(sec(cleo)).toHaveAttribute('lang', 'de');
   await expect(badge(cleo).locator('.tcb-flag')).toHaveText('Freigeschaltet');

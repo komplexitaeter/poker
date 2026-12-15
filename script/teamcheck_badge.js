@@ -12,7 +12,10 @@
  * only (textContent). Called by updateDom() in script.js; reads nothing of other files at the top level.
  */
 
-const TEAMCHECK_TOAST_KEY = 'TEAMCHECK_TOAST_'; // + board id: the unlocked_at whose toast this browser showed
+// Sina (privacy): one key with at most TEAMCHECK_TOAST_MAX boards {board id: unlocked_at whose toast was shown}, the
+// oldest goes - never a growing list of every board this browser opened
+const TEAMCHECK_TOAST_KEY = 'TEAMCHECK_TOAST';
+const TEAMCHECK_TOAST_MAX = 20;
 const TEAMCHECK_TOAST_MS = 5000;
 
 const TEAMCHECK_BADGE_TEXT = {
@@ -76,7 +79,8 @@ function syncTeamcheckBadge(json) {
     const unlocked = tc.unlocked === true;
     if (sec.lang !== lang) sec.lang = lang;
     const badge = sec.querySelector('.tcb-badge');
-    badge.dataset.unlocked = unlocked ? 'true' : 'false';
+    const flag = unlocked ? 'true' : 'false';
+    if (badge.dataset.unlocked !== flag) badge.dataset.unlocked = flag;
     teamcheckSetText(sec.querySelector('.tcb-name'), tx.name);
     teamcheckSetText(sec.querySelector('.tcb-flag'), unlocked ? tx.open : tx.locked);
     teamcheckSetText(sec.querySelector('.tcb-rule'), tx.rule(p));
@@ -111,7 +115,8 @@ function teamcheckDays(box, p, unlocked) {
         const state = i < done ? 'done' : i === done && fill > 0 ? 'today' : 'open';
         const cls = 'tcb-day tcb-day-' + state;
         if (day.className !== cls) day.className = cls;
-        day.style.setProperty('--tcb-fill', state === 'today' ? String(fill) : '0');
+        const dayFill = state === 'today' ? String(fill) : '0';
+        if (day.style.getPropertyValue('--tcb-fill') !== dayFill) day.style.setProperty('--tcb-fill', dayFill);
     });
 }
 
@@ -131,6 +136,19 @@ function teamcheckToastIcon() {
     toastEl.prepend(icon);
 }
 
+/* the remembered toasts {board id: unlocked_at}; missing, broken or blocked: empty */
+function teamcheckToastSeen() {
+    try {
+        const data = JSON.parse(localStorage.getItem(TEAMCHECK_TOAST_KEY) || '{}');
+        if (data === null || typeof data !== 'object' || Array.isArray(data)) return {};
+        const seen = {};
+        Object.keys(data).forEach(board => { if (typeof data[board] === 'string') seen[board] = data[board]; });
+        return seen;
+    } catch (e) {
+        return {};
+    }
+}
+
 /* the toast once per browser, board and unlocking (unlocked_at) */
 function teamcheckToast(json, tc, tx) {
     if (tc.unlocked !== true || typeof tc.unlocked_at !== 'string' || tc.unlocked_at === '') return;
@@ -139,15 +157,17 @@ function teamcheckToast(json, tc, tx) {
     if (html.contains('pk-presenter') || html.contains('pk-remote')) return; // shown later, outside presenter mode
     if (typeof isRemote === 'function' && isRemote()) return;
     if (gTeamcheckToastShown === tc.unlocked_at) return;
-    const key = TEAMCHECK_TOAST_KEY + (typeof t === 'string' ? t : '');
-    try {
-        if (localStorage.getItem(key) === tc.unlocked_at) {
-            gTeamcheckToastShown = tc.unlocked_at;
-            return;
-        }
-        localStorage.setItem(key, tc.unlocked_at);
-    } catch (e) { /* this page only */ }
-    gTeamcheckToastShown = tc.unlocked_at;
+    if (typeof t !== 'string' || t === '') return; // no board id: nothing remembered, no toast
+    gTeamcheckToastShown = tc.unlocked_at; // at most once per page (also without localStorage)
+    const seen = teamcheckToastSeen();
+    const shown = seen[t] === tc.unlocked_at;
+    // the newest at the end (insertion order), the oldest beyond the limit go
+    delete seen[t];
+    seen[t] = tc.unlocked_at;
+    const boards = Object.keys(seen);
+    boards.slice(0, Math.max(0, boards.length - TEAMCHECK_TOAST_MAX)).forEach(board => { delete seen[board]; });
+    try { localStorage.setItem(TEAMCHECK_TOAST_KEY, JSON.stringify(seen)); } catch (e) { /* this page only */ }
+    if (shown) return;
     if (typeof showToast === 'function') {
         showToast(tx.toast, TEAMCHECK_TOAST_MS);
         teamcheckToastIcon();
