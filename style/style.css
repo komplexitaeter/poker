@@ -7662,9 +7662,7 @@ body.api-doc {
 html.pk-presenter #review_hint,
 html.pk-remote #review_hint,
 html.pk-presenter #teamcheck_tile,
-html.pk-remote #teamcheck_tile,
-html.pk-presenter #team_check,
-html.pk-remote #team_check { display: none; } /* presenter mode switches without a board state (review_hint.js) */
+html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches without a board state (review_hint.js) */
 .rh-tab { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-m); cursor: pointer; }
 .rh-tab:hover .rh-cal { border-color: var(--text); }
 .rh-tab[hidden], .rh-cal-static[hidden], .rh-main[hidden] { display: none; }
@@ -7694,15 +7692,10 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .rh-close:hover { color: var(--text); background: var(--bg-4); }
 .rh-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ---------- B-178: the Team-Check (team_check.js) ----------
- * The box of the review hint (.review-hint above: place, magenta edge, colours, shadow, 208px when open). Folded: a
- * small edge tab, a speech bubble in a magenta-tinted chip (the counterpart of the review's date chip) and
- * "Team-Check". Open, the tab stays on top as the header; below it the question, two quotes as cards (links, new tab):
- * German quote marks in magenta, on hover/focus a magenta border and a faint magenta tint, so they read as clickable;
- * "oder" between hairlines; a quiet text button; the note in small print.
- * Folded, only the chip shows; hovering the tab (or keyboard focus on it) slides the text "Team-Check" out to the right
- * (Andreas, 2026-12-13: the one motion here, short; none with prefers-reduced-motion). The text stays in the DOM, the
- * button keeps its aria-label. Only #team_check, the review hint's tab is not affected. */
+/* ---------- Team-Check tab and box (teamcheck_tile.js; first built for B-178, removed with B-180) ----------
+ * The box of the review hint (.review-hint above: place, magenta edge, colours, shadow). Folded: a small edge tab, the
+ * symbol in a chip; hovering the tab (or keyboard focus on it) slides the text "Team-Check" out to the right (Andreas,
+ * 2026-12-13: the one motion here, short; none with prefers-reduced-motion). Open, the tab stays on top as the header. */
 @media (min-width: 800px) and (hover: hover) and (pointer: fine) {
     .review-hint.tc:not(.rh-open) { padding: 8px 8px 8px 11px; }
     .review-hint.tc.rh-open { gap: var(--space-2); }
@@ -7743,13 +7736,9 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
     opacity: 0;
     transition: max-width 0.18s ease-out, margin-left 0.18s ease-out, opacity 0.18s ease-out;
 }
-#team_check:not(.rh-open) .tc-tab:hover .tc-tab-t,
-#team_check:not(.rh-open) .tc-tab:focus-visible .tc-tab-t,
-#team_check.rh-open .tc-tab-t,
 #teamcheck_tile:not(.rh-open) .tc-tab:hover .tc-tab-t,
 #teamcheck_tile:not(.rh-open) .tc-tab:focus-visible .tc-tab-t,
 #teamcheck_tile.rh-open .tc-tab-t { max-width: 10em; margin-left: var(--space-2); padding-right: 2px; opacity: 1; }
-#team_check.rh-open .tc-tab-t,
 #teamcheck_tile.rh-open .tc-tab-t { transition: none; }
 @media (prefers-reduced-motion: reduce) {
     .tc-tab-t { transition: none; }
@@ -7758,64 +7747,16 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tc-main { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .tc-main[hidden] { display: none; }
 .tc-q { margin: 2px 0 0; font-size: var(--fs-s); font-weight: 700; line-height: 1.3; }
-.tc-quote {
-    display: block;
-    padding: 11px 12px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-m);
-    background: var(--bg-2);
-    box-shadow: 0 2px 6px -2px var(--shadow-color);
-    color: var(--text);
-    font-style: italic;
-    line-height: 1.45;
-    text-decoration: none;
-    quotes: "\201E" "\201C";
-    cursor: pointer;
-}
-.tc-quote::before, .tc-quote::after { color: var(--brand-pink); font-size: 1.25em; font-style: normal; font-weight: 700; line-height: 0; }
-.tc-quote::before { content: open-quote; margin-right: 1px; }
-.tc-quote::after { content: close-quote; margin-left: 1px; }
-.tc-quote:hover,
-.tc-quote:focus-visible {
-    border-color: var(--brand-pink);
-    background: color-mix(in srgb, var(--brand-pink) 9%, var(--bg-2));
-}
-.tc-quote:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tc-or {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--muted);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-}
-.tc-or::before, .tc-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-.tc-none {
-    align-self: flex-start;
-    margin-top: 2px;
-    padding: 2px 0;
-    border: 0;
-    border-radius: var(--radius-s);
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 3px;
-    cursor: pointer;
-}
-.tc-none:hover { color: var(--text); text-decoration-color: currentColor; }
-.tc-none:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tc-note { margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.35; }
 
 /* ---------- B-180 tile: the Team-Check "statement of the day" (teamcheck_tile.js) ----------
  * The column .edge-tiles holds the boxes at the left edge (vertically centred, the Team-Check tile on top, the review
  * hint below, gap between them); the boxes keep the look of .review-hint / .tc above (magenta edge, 208px open).
  * Folded: the medal of the badge (#i-tcbadge, B-180 badge) in the chip; while today's statement is open a small dot
- * in grey (never red, no motion). Open: the question; the statement as a quote card (German or English quote marks in
+ * in pink (the edge colour, never red, no motion), a "!" instead when a topic stands out (step 4). Open: the question; the statement as a quote card (German or English quote marks in
  * magenta, italic, a real box with a shadow, like the quotes of B-178); the four answers as buttons with a small scale
  * of mini cards in front (3..0 filled: one colour, no traffic light; magenta on hover/focus); "makes no sense" and
- * "Not today" quiet text buttons below. The thanks: one line behind a small yellow check like the medal. */
+ * "Not today" quiet text buttons below. The thanks: one line behind a small yellow check like the medal. Step 4: below,
+ * after a hairline, the status (topic links of an alert in link colour) and who takes part (muted); 244px open. */
 .edge-tiles { display: none; }
 @media (min-width: 800px) and (hover: hover) and (pointer: fine) {
     .edge-tiles {
@@ -7842,18 +7783,92 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tct .tc-tab { padding: 0; }
 .tct .tc-tab .i { width: 40px; height: 42px; padding: 4px 8px; background: var(--bg-2); } /* as wide as the JAN 15 chip */
 .tct .tc-tab:hover .i { border-color: var(--brand-pink); }
-.tct-dot {
+.tct-dot { /* today's statement is open: a pink dot on the corner of the chip (the colour of the edge, never red) */
     position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 10px;
-    height: 10px;
+    top: -5px;
+    right: -5px;
+    width: 12px;
+    height: 12px;
     box-sizing: border-box;
     border: 2px solid var(--bg-3);
     border-radius: 50%;
-    background: var(--muted);
+    background: var(--brand-pink);
 }
 .tct-dot[hidden] { display: none; }
+.tct-mark { /* step 4: a topic stands out - a small "!" in the same pink instead of the dot */
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border: 2px solid var(--bg-3);
+    border-radius: 50%;
+    background: var(--brand-pink);
+    color: var(--bg);
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+.tct-mark[hidden] { display: none; }
+@media (min-width: 800px) and (hover: hover) and (pointer: fine) {
+    /* open: wide enough for "trifft gar nicht zu" on one line (Andreas); folded flush with JAN 15 as before */
+    .review-hint.tct.rh-open { width: 244px; }
+}
+/* step 4: the status, a section of its own below the statement or the thanks (hairline above). collecting: neutral,
+ * behind a dashed grey ring; calm: friendly, behind a small blue check (Komplexitaeter blue, like the medal ribbon -
+ * no green, no traffic light); alert: an inviting box (faint pink, pink edge) with the bold lead and the topic links
+ * (pink, underlined, an arrow in front, "(de)" quiet behind). */
+.tct-status { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.tct-state { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
+.tct-collecting, .tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
+.tct-collecting::before, .tct-calm::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border-radius: 50%;
+}
+.tct-collecting { color: var(--muted); }
+.tct-collecting::before { border: 2px dashed var(--line-strong); }
+.tct-calm::before {
+    border: 1.5px solid #1d2027;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.2l2.4 2.4 4.8-5.1' fill='none' stroke='%231d2027' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat,
+        #4fc3f7;
+}
+.tct-alert-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--brand-pink) 35%, var(--line));
+    border-radius: var(--radius-m);
+    background: color-mix(in srgb, var(--brand-pink) 7%, var(--bg-2));
+    box-shadow: inset 3px 0 0 var(--brand-pink);
+}
+.tct-alert { font-size: var(--fs-s); font-weight: 700; }
+.tct-topics { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.tct-topic { position: relative; padding-left: 16px; font-size: var(--fs-s); line-height: 1.35; }
+.tct-topic::before { content: "\2192"; position: absolute; left: 0; color: var(--brand-pink); font-weight: 700; }
+.tct-topic-link {
+    color: var(--link-color);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--brand-pink) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-radius: var(--radius-s);
+}
+.tct-topic-link:hover, .tct-topic-link:focus-visible { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.tct-topic-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tct-topic-lang { color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .tct-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .tct-body .tc-q { margin-top: 2px; }
 .tct-statement {
@@ -7928,6 +7943,7 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tct-none:hover:not(:disabled), .tct-skip:hover { color: var(--text); text-decoration-color: currentColor; }
 .tct-none:disabled { opacity: 0.6; cursor: default; }
 .tct-skip { margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); border-radius: 0; align-self: stretch; text-align: left; }
+.tct-skip:has(+ .tct-status) { padding-top: 0; border-top: 0; } /* one hairline only: the status brings its own */
 .tct-answer:focus-visible, .tct-none:focus-visible, .tct-skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tct-msg { margin: 0; font-size: var(--fs-s); line-height: 1.4; }
 .tct-msg:not(.tct-failed) { position: relative; padding: 1px 0 0 28px; } /* the thanks: behind the check */

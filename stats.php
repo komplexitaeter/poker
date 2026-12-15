@@ -2129,7 +2129,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         <h2>Team-Check (B-180)</h2>
         <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, within <?= TEAMCHECK_UNLOCK_WINDOW_DAYS ?> days, counting from <?= h(TEAMCHECK_COUNT_FROM) ?>. Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
             : h(count($content['topics']) . ' topics, ' . count($content['statements']) . ' statements (version ' . $content['version'] . ')') ?>.
-            Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons, ' . TEAMCHECK_MIN_ANSWERS . ' answers, ' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' per topic, half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, threshold ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
+            Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons, ' . TEAMCHECK_MIN_ANSWERS . ' answers, ' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' per topic, half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, topics from ' . TEAMCHECK_SHOW_MIN . ', "!" from ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
 <?php if ($data['tc_msg'] !== null) { ?>
         <p class="note" id="tc_msg"><strong><?= h($data['tc_msg']) ?></strong></p>
 <?php } ?>
@@ -2148,7 +2148,25 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
             <dt>Answers</dt><dd data-tc="answers"><?= h($tc['answers']) ?></dd>
             <dt>Persons</dt><dd data-tc="persons"><?= h($tc['persons']) ?></dd>
             <dt>Days</dt><dd><?= h($tc['first_day'] === null ? '-' : $tc['first_day'] . ' – ' . $tc['last_day']) ?></dd>
+<?php $ev = $tc['evaluation']; ?>
+            <dt>State</dt><dd data-tc="state"><?= h($ev === null ? '-' : match ($ev['state']) {
+                'collecting' => 'collecting (' . $ev['persons_missing'] . ' persons, ' . $ev['answers_missing'] . ' answers missing)',
+                'alert', 'notice' => $ev['state'] . ': ' . implode(', ', $ev['topics']),
+                default => $ev['state'] }) ?></dd>
+            <dt>This week</dt><dd data-tc="participation"><?= h($tc['answered_week'] . ' of ' . $tc['active_week'] . ' answered') ?></dd>
         </dl>
+<?php if ($ev !== null && $ev['values'] !== []) { ?>
+        <table class="tc-topics">
+            <caption>Topics (admin only: the board never shows values)</caption>
+            <thead><tr><th>Topic</th><th>Answers with a value</th><th>Weighted mean</th><th>Triggers "!" (≥ <?= h(TEAMCHECK_THRESHOLD) ?>)</th><th>Shown (≥ <?= h(TEAMCHECK_SHOW_MIN) ?>, top <?= h(TEAMCHECK_MAX_TOPICS) ?>)</th></tr></thead>
+            <tbody>
+<?php foreach ($ev['values'] as $topic_id => $v) {
+        $topic_id = (string)$topic_id; ?>
+                <tr data-tc-topic="<?= h($topic_id) ?>"><td><?= h($content['topics'][$topic_id]['title_de'] ?? $topic_id) ?></td><td><?= h($v['n']) ?></td><td><?= h($v['mean'] === null ? '-' : number_format($v['mean'], 2, '.', '')) ?></td><td data-tc-col="triggers"><?= $v['n'] >= TEAMCHECK_MIN_TOPIC_ANSWERS && $v['mean'] !== null && $v['mean'] >= TEAMCHECK_THRESHOLD ? '!' : '' ?></td><td data-tc-col="shown"><?= in_array($topic_id, $ev['topics'], true) ? 'shown' : '' ?></td></tr>
+<?php } ?>
+            </tbody>
+        </table>
+<?php } ?>
         <form class="tc" method="post" action="stats.php?tab=teamcheck">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
             <button type="submit" name="action" value="tc_unlock">Unlock now</button>
