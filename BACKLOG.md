@@ -772,7 +772,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-180 Team-Check als ständiger Begleiter (Satz des Tages, Freischaltung 3×3×3)
-Status: Refinement (Andreas, 2026-12-15). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
+Status: im Sprint (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
 (Stand 2026-12-15) und Datei `teamcheck.json` (`schema: kx-teamcheck/1`, 10 Themen, 81 Sätze); Briefing gilt als
 Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Grundsätze (aus dem Briefing):** verdient (Freischaltung), ständiger Begleiter (immer an derselben Stelle, ein Satz
@@ -818,7 +818,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   über `apiFetch()`), nichts davon in Logs. Löschfrist 12 Monate (MySQL-Event, `db_jobs_pok.sql`); Board löschen
   löscht die Antworten. Datenschutztext liefert die Website, sobald der Ablauf steht (vor dem Livegang).
 - **Inhalte:** `teamcheck.json` liegt im Repo (Snapshot, kein Laden zur Laufzeit), Updates kommen von der Website per
-  PR. Gespeichert wird nur die Satz-ID; unbekannte IDs ignorieren; IDs werden nie gelöscht oder neu vergeben.
+  PR. Format `kx-teamcheck/2` (2026-12-15): `probleme[].titel.de/.en`, `seite`, `seite_lang`, `aussagen[].id/de/en`,
+  optional `retired`; `version`/`schema` steigen bei Strukturänderungen. Gespeichert wird nur die Satz-ID; unbekannte IDs ignorieren; IDs werden nie gelöscht oder neu vergeben.
 - **Sprache:** nach Browsersprache; ist `en` leer, `de`. Die Website liefert die englischen Sätze (vor dem Livegang).
   Oberflächentexte englisch wie die App, deutsch für deutsche Browser (wie B-177/B-178).
 - **Testen (Andreas: sonst kaum testbar):** Admin-Funktion in `stats.php` (dort gehören Admin-Funktionen hin, mit
