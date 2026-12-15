@@ -787,7 +787,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   bunt. Name noch offen. Darunter Schalter „Team-Check“ fürs ganze Team: vor der Freischaltung ausgegraut und aus,
   danach aktiv und an (eigene Spalte in `pok_teams_tbl`, Schemaänderung). Unabhängig von „Tips“ (B-178s Bezeichnung
   „Tips & Team-Check“ wird wieder „Tips“).
-- **Moment der Freischaltung:** kleiner Toast „Team-Check jetzt aktiv“, verschwindet von allein. Sehen alle, die das
+- **Moment der Freischaltung:** kleiner Toast „Team-Check now active“ (englisch für alle, Andreas 2026-12-15), verschwindet von allein. Sehen alle, die das
   Board offen haben, wenn die entscheidende Runde gespeichert wird; wer später kommt (auch rückwirkend
   Freigeschaltete), einmal beim nächsten Öffnen (gemerkt im Browser). Kein Pop-up, kein Konfetti.
 - **Ort:** Kachel am linken Rand wie B-177/B-178 (Reiter, eingeklappt nur Symbol). Mit der JAN-15-Kachel (B-177)
@@ -823,7 +823,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   PR. Format `kx-teamcheck/2` (2026-12-15): `probleme[].titel.de/.en`, `seite`, `seite_lang`, `aussagen[].id/de/en`,
   optional `retired`; `version`/`schema` steigen bei Strukturänderungen. Gespeichert wird nur die Satz-ID; unbekannte IDs ignorieren; IDs werden nie gelöscht oder neu vergeben.
 - **Sprache:** nach Browsersprache; ist `en` leer, `de`. Die Website liefert die englischen Sätze (vor dem Livegang).
-  Oberflächentexte englisch wie die App, deutsch für deutsche Browser (wie B-177/B-178).
+  Oberflächentexte englisch wie die App; Medaille, Schalter und Toast englisch für alle, nur die Kachel deutsch für deutsche Browser (Andreas, 2026-12-15).
 - **Testen (Andreas: sonst kaum testbar):** Admin-Funktion in `stats.php` (dort gehören Admin-Funktionen hin, mit
   Anmeldung): Team-ID eingeben → freischalten / wieder sperren (Toast und Badge erneut erleben) / Antworten des Teams
   löschen; auf Staging zusätzlich „Testantworten erzeugen“, um Stand und „!“ zu sehen. Optional die Startwerte auf
@@ -846,7 +846,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Schritt 2 umgesetzt** (Fred, Gestaltung Delia, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
   Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
   (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
-  Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte englisch/deutsch, vorläufig (Rita).
+  Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte erst englisch/deutsch, seit 2026-12-15 englisch für alle (Andreas).
 - **Schritt 3 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-answer`): `api/teamcheck_today.php` (Satz für heute,
   stabil je Person und Tag, nie beantwortete zuerst) und `api/teamcheck_answer.php` (eine Antwort je Board, Tag und Person,
   höchstens `_TEAMCHECK_MAX_ANSWERS_PER_DAY` = 200 je Board und Tag); ohne `X-Poker-User`, Hash im POST-Body. Kachel: Fred.
