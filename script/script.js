@@ -2067,6 +2067,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
     updateSide(myJson);
     if (typeof syncReviewHint === 'function') syncReviewHint(myJson); // B-177 (review_hint.js)
     if (typeof syncTeamCheck === 'function') syncTeamCheck(myJson); // B-178 (team_check.js), after the review hint
+    if (typeof syncTeamcheckTile === 'function') syncTeamcheckTile(myJson); // B-180 (teamcheck_tile.js)
 
 
     controlsDsp(myJson.player_type);
