@@ -7805,6 +7805,33 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tc-none:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tc-note { margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.35; }
 
+/* ---------- B-180: the Team-Check in the board settings (teamcheck_badge.js) ----------
+ * The badge: an icon (ring, core, tick) and the texts; grey (black and white) while the board is locked, in colour
+ * once unlocked. Below it the team switch (fieldset:disabled while locked, see the segment switch). Plain on purpose,
+ * Delia polishes. */
+.tcb-badge {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--bg-3);
+}
+.tcb-icon { flex: none; width: 40px; height: 40px; }
+.tcb-icon-ring { fill: none; stroke: var(--brand-pink); stroke-width: 3; }
+.tcb-icon-core { fill: var(--brand-pink); }
+.tcb-icon-tick { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tcb-badge[data-unlocked="false"] .tcb-icon { filter: grayscale(1); opacity: 0.55; }
+.tcb-body { min-width: 0; }
+.tcb-body p { margin: 0; line-height: 1.4; }
+.tcb-head { font-weight: 700; }
+.tcb-flag { margin-left: var(--space-1, 4px); color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
+.tcb-badge[data-unlocked="true"] .tcb-flag { color: var(--brand-pink); }
+.tcb-rule, .tcb-state { color: var(--muted); font-size: var(--fs-s); }
+.tcb-switch { min-width: 0; margin: 0; padding: 0; border: 0; }
+
 /* ---------- Presenter (B-114) ----------
  * One button in the header (#presenter_btn, next to the QR code) switches two things at once (presenter.js):
  *   html.pk-presenter  the shared board: of the header only the logo, no deck; the table and the column take the

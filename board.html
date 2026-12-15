@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.55" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.56" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -77,7 +77,8 @@
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
     <script defer src="script/review_hint.js?v=7" type="text/javascript"></script>
     <script defer src="script/team_check.js?v=9" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.74" type="text/javascript"></script>
+    <script defer src="script/teamcheck_badge.js?v=1" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.75" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -581,15 +582,40 @@
                             <button type="button" id="cet_change_name" class="btn-box" onclick="updateTeamName()">Save</button>
                         </div>
                     </div>
-                    <!-- B-96: the tips in the column (#round_tip) for the whole team (show_tips, changeShowTips()); also switches the Team-Check (B-178) -->
+                    <!-- B-96: the tips in the column (#round_tip) for the whole team (show_tips, changeShowTips()); also switches the B-178 box until B-180 replaces it -->
                     <fieldset class="f" id="cet_show_tips">
-                        <legend class="lab">Tips &amp; Team-Check</legend>
+                        <legend class="lab">Tips</legend>
                         <div class="seg">
                             <label><input type="radio" name="cet_show_tips" value="0" onchange="changeShowTips(this.value)"/><span>Off</span></label>
                             <label><input type="radio" name="cet_show_tips" value="1" onchange="changeShowTips(this.value)"/><span>On</span></label>
                         </div>
-                        <p class="hint">Short hints for everyone on what to do next, and the Team-Check.</p>
+                        <p class="hint">Short hints for everyone on what to do next (large screens).</p>
                     </fieldset>
+                    <!-- B-180: the Team-Check of the board: a badge with the unlock rule and the progress (grey until unlocked,
+                         then in colour) and the team switch (greyed and off while locked). Filled by teamcheck_badge.js
+                         (textContent, English or German), style.css "B-180"; hidden without dao "teamcheck" -->
+                    <div class="f tcb" id="cet_teamcheck" hidden>
+                        <div class="tcb-badge" data-unlocked="false">
+                            <svg class="tcb-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                                <circle cx="20" cy="20" r="18" class="tcb-icon-ring"/>
+                                <circle cx="20" cy="20" r="13" class="tcb-icon-core"/>
+                                <path d="M13.5 20.5l4.5 4.5 8.5-9" class="tcb-icon-tick"/>
+                            </svg>
+                            <div class="tcb-body">
+                                <p class="tcb-head"><span class="tcb-name"></span> <span class="tcb-flag"></span></p>
+                                <p class="tcb-rule"></p>
+                                <p class="tcb-state"></p>
+                            </div>
+                        </div>
+                        <fieldset class="tcb-switch" id="cet_teamcheck_on" disabled>
+                            <legend class="lab tcb-legend"></legend>
+                            <div class="seg">
+                                <label><input type="radio" name="cet_teamcheck_on" value="0" onchange="changeTeamcheckOn(this.value)"/><span class="tcb-off"></span></label>
+                                <label><input type="radio" name="cet_teamcheck_on" value="1" onchange="changeTeamcheckOn(this.value)"/><span class="tcb-on"></span></label>
+                            </div>
+                            <p class="hint tcb-hint"></p>
+                        </fieldset>
+                    </div>
                     <!-- B-151: "Allow AI assistants" for the whole team (allow_ai, changeAllowAi() in script_feedback.js; Andreas,
                          data protection). Off: /mcp refuses every call of the team, #ai_btn and #join_mcp_hint are hidden -->
                     <fieldset class="f" id="cet_allow_ai">

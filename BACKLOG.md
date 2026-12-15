@@ -837,6 +837,10 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
   (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
   „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`.
+- **Schritt 2 umgesetzt** (Fred, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
+  Board-Einstellungen (Tab „Team“) Badge mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
+  (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
+  Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte englisch/deutsch, vorläufig (Rita).
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).
