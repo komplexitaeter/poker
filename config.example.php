@@ -25,3 +25,13 @@ const _MYSQL_PORT = 3306;
 // B-150: optional public base URL for absolute links in /api/v1 answers and the curl examples of the doc page /api/v1/
 // (never taken from the Host header); without it the links are relative ('/?t=...').
 // const _PUBLIC_BASE_URL = 'https://poker.komplexitaeter.de';
+
+// B-180 Team-Check: stats.php "Generate test answers" (random answers of made-up persons) - staging only, never live
+// const _TEAMCHECK_TEST_TOOLS = true;
+// B-180: start values of the evaluation (api/lib_teamcheck.php), e.g. lower on staging to test it
+// const _TEAMCHECK_MIN_PERSONS = 3;
+// const _TEAMCHECK_MIN_ANSWERS = 10;
+// const _TEAMCHECK_MIN_TOPIC_ANSWERS = 3;
+// const _TEAMCHECK_HALF_LIFE_DAYS = 28;
+// const _TEAMCHECK_THRESHOLD = 2.0;
+// const _TEAMCHECK_MAX_TOPICS = 3;

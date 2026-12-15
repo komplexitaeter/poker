@@ -7,7 +7,7 @@
  * form token (CSRF protection), followed by a redirect back (POST/redirect/GET).
  *
  * Tabs (B-64, ?tab=): live (default, reloads every 30 s), usage, trends (B-13: long ranges, replaces Grafana),
- * ideas (moderation), tech.
+ * ideas (moderation), teamcheck (B-180: state and test actions for one board), tech.
  * Only the queries of the shown tab run. Every query has a time range on an indexed column and a
  * MAX_EXECUTION_TIME hint. Never output a team id: it is the access key of a board.
  *
@@ -19,7 +19,7 @@
 require './config.php';
 require './api/lib.php';
 
-const STATS_TABS = array('live' => 'Live', 'usage' => 'Usage', 'trends' => 'Trends', 'ai' => 'AI & API', 'ideas' => 'Ideas & Bugs', 'tech' => 'Tech');
+const STATS_TABS = array('live' => 'Live', 'usage' => 'Usage', 'trends' => 'Trends', 'ai' => 'AI & API', 'ideas' => 'Ideas & Bugs', 'teamcheck' => 'Team-Check', 'tech' => 'Tech');
 const ACTIVE_ROUND_MINUTES = 60; // a table counts as active if it started a new round within this many minutes;
                                  // its clients count if their board loaded data within the same time
 const LIVE_RELOAD_SEC = 30;
@@ -295,6 +295,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $post_action !== 'login') {
 
     $action = $post_action;
     $link = db_init();
+    $redirect = 'stats.php?tab=ideas&fb=' . $fb_filter;
 
     if ($action === 'feedback_done') {
         // tick off (done=1) or reopen (done=0) one feedback; the first done date is kept
@@ -339,13 +340,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $post_action !== 'login') {
         $sql->execute();
         $anchor = 'roadmap';
 
+    } else if (str_starts_with($action, 'tc_')) {
+        /* B-180 Team-Check admin: the board is chosen once (tc_select) and kept in the session, never in a URL (the
+           team id is the key of a board); every action works on that board. Generating test answers only with
+           _TEAMCHECK_TEST_TOOLS in config.php (staging). */
+        session_start();
+        if ($action === 'tc_select') {
+            $team = post_text('team', 80);
+            if (!validate_team($team, $link)) {
+                $_SESSION['tc_team'] = null;
+                $_SESSION['tc_msg'] = 'No board with this id.';
+            } else {
+                $_SESSION['tc_team'] = $team;
+                $_SESSION['tc_msg'] = 'Board chosen.';
+            }
+        } else {
+            $team = $_SESSION['tc_team'] ?? null;
+            if (!is_string($team) || !validate_team($team, $link)) reject(400, 'Choose a board first.');
+            if ($action === 'tc_unlock') {
+                teamcheck_admin_set_unlocked($link, $team, true);
+                $_SESSION['tc_msg'] = 'Unlocked.';
+            } else if ($action === 'tc_lock') {
+                teamcheck_admin_set_unlocked($link, $team, false);
+                $_SESSION['tc_msg'] = 'Locked again (until the next counting round of the board).';
+            } else if ($action === 'tc_delete') {
+                $_SESSION['tc_msg'] = teamcheck_delete_answers($link, $team) . ' answers deleted.';
+            } else if ($action === 'tc_generate' && TEAMCHECK_TEST_TOOLS) {
+                $range = fn(string $name, int $max, int $default): int => (int)filter_var($_POST[$name] ?? $default,
+                    FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => $max, 'default' => $default)));
+                $count = teamcheck_generate_answers($link, $team, $range('answers', 500, 20), $range('persons', 50, 4),
+                                                    $range('days', 120, 14));
+                $_SESSION['tc_msg'] = $count . ' test answers generated.';
+            } else {
+                reject(400, 'Unknown action.');
+            }
+            notify_team($team); // open boards load the new state (badge, switch)
+        }
+        session_write_close();
+        $redirect = 'stats.php?tab=teamcheck';
+        $anchor = 'teamcheck';
+
     } else {
         reject(400, 'Unknown action.');
     }
 
     $link->close();
-    // moderation happens in the "Ideas & Bugs" tab only, so the redirect always leads back there
-    header('Location: stats.php?tab=ideas&fb=' . $fb_filter . '#' . $anchor, true, 303);
+    header('Location: ' . $redirect . '#' . $anchor, true, 303);
     exit;
 }
 
@@ -1200,6 +1240,19 @@ if ($auth_user !== null) try {   // not logged in: login form only, no query
                      ,case when x.status = 'DONE' then x.done_up_cnt - x.done_down_cnt else x.want_up_cnt - x.want_down_cnt end desc
                      ,x.sort_order, x.id desc");
 
+    } else if ($tab === 'teamcheck') {
+        // B-180: the chosen board (session) and the content file; no listing of boards (team ids are keys)
+        $tc_team = $_SESSION['tc_team'] ?? null;
+        $data['tc_state'] = is_string($tc_team) ? teamcheck_admin_state($link, $tc_team) : null;
+        $data['tc_team'] = is_string($tc_team) && $data['tc_state'] !== null ? $tc_team : null;
+        $data['tc_msg'] = $_SESSION['tc_msg'] ?? null;
+        if ($data['tc_msg'] !== null) {   // the message of the last action once
+            session_start();
+            unset($_SESSION['tc_msg']);
+            session_write_close();
+        }
+        $data['tc_content'] = teamcheck_content();
+
     } else if ($tab === 'tech') {
         $data['tables'] = rows($link, "select /*+ MAX_EXECUTION_TIME(5000) */
                    table_name as name, table_rows as row_estimate, data_length as data_bytes, index_length as index_bytes
@@ -1507,6 +1560,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4em 1.5em; margin: 0; padding: 0.9rem 1.1rem;
                    background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-l); }
         dl.facts dt { color: var(--muted); }
+        form.tc { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0.75rem 0; }
         dl.facts dd { margin: 0; overflow-wrap: anywhere; }
 
         @media (max-width: 900px) {
@@ -2062,6 +2116,56 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
 } ?>
         <h3>New entry</h3>
 <?= roadmap_form(null, $csrf, $fb_filter) . "\n" ?>
+    </section>
+
+<?php } else if ($tab === 'teamcheck') {
+    $tc = $data['tc_state'];
+    $content = $data['tc_content'];
+    // the board shown only by its readable prefix (up to the last "-"), nothing of the random part
+    $tc_label = $data['tc_team'] === null ? null
+        : substr($data['tc_team'], 0, (int)strrpos($data['tc_team'], '-') + 1) . '…';
+?>
+    <section class="teamcheck" id="teamcheck">
+        <h2>Team-Check (B-180)</h2>
+        <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, within <?= TEAMCHECK_UNLOCK_WINDOW_DAYS ?> days. Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
+            : h(count($content['topics']) . ' topics, ' . count($content['statements']) . ' statements (version ' . $content['version'] . ')') ?>.
+            Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons, ' . TEAMCHECK_MIN_ANSWERS . ' answers, ' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' per topic, half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, threshold ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
+<?php if ($data['tc_msg'] !== null) { ?>
+        <p class="note" id="tc_msg"><strong><?= h($data['tc_msg']) ?></strong></p>
+<?php } ?>
+        <form class="tc" method="post" action="stats.php?tab=teamcheck">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="action" value="tc_select">
+            <label>Board id <input type="text" name="team" maxlength="80" autocomplete="off" required></label>
+            <button type="submit">Choose</button>
+        </form>
+<?php if ($tc !== null) { ?>
+        <dl class="facts" id="tc_state">
+            <dt>Board</dt><dd><?= h($tc_label) ?></dd>
+            <dt>Unlocked at</dt><dd data-tc="unlocked"><?= h($tc['unlocked_at'] ?? 'locked') ?></dd>
+            <dt>Switch</dt><dd data-tc="on"><?= $tc['on'] ? 'on' : 'off' ?></dd>
+            <dt>Progress</dt><dd data-tc="progress"><?= h($tc['progress']['days'] . ' of ' . TEAMCHECK_UNLOCK_DAYS . ' days, ' . $tc['progress']['rounds'] . ' rounds today') ?></dd>
+            <dt>Answers</dt><dd data-tc="answers"><?= h($tc['answers']) ?></dd>
+            <dt>Persons</dt><dd data-tc="persons"><?= h($tc['persons']) ?></dd>
+            <dt>Days</dt><dd><?= h($tc['first_day'] === null ? '-' : $tc['first_day'] . ' – ' . $tc['last_day']) ?></dd>
+        </dl>
+        <form class="tc" method="post" action="stats.php?tab=teamcheck">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <button type="submit" name="action" value="tc_unlock">Unlock now</button>
+            <button type="submit" name="action" value="tc_lock">Lock again</button>
+            <button type="submit" name="action" value="tc_delete">Delete answers</button>
+        </form>
+        <p class="note">"Lock again" holds until the board's next counting round: the board unlocks (badge and toast) when someone presses New round or Next item after a revealed round of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards and the rule is still met.</p>
+<?php if (TEAMCHECK_TEST_TOOLS) { ?>
+        <form class="tc" method="post" action="stats.php?tab=teamcheck">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <label>Answers <input type="number" name="answers" min="1" max="500" value="20"></label>
+            <label>Persons <input type="number" name="persons" min="1" max="50" value="4"></label>
+            <label>Days <input type="number" name="days" min="1" max="120" value="14"></label>
+            <button type="submit" name="action" value="tc_generate">Generate test answers</button>
+        </form>
+<?php } ?>
+<?php } ?>
     </section>
 
 <?php } else if ($tab === 'tech') {

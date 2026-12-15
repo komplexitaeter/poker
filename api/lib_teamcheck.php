@@ -1,0 +1,340 @@
+<?php
+/*
+ * B-180 Team-Check as a companion (BACKLOG.md B-180), step 1: content, unlock 3x3x3, the dao object and the admin
+ * functions of stats.php. No board UI and no answer endpoint yet (steps 2-4).
+ *
+ * Unlock 3x3x3 per board: on 3 different days (Europe/Berlin) at least 3 revealed poker rounds each, with at least 3
+ * PLAYER cards. A round is a snapshot of start_new_round() (New round, Next item, deck change): type_code NEW_ROUND =
+ * every player had a card down, i.e. the round was revealed (CANCEL_ROUND = not revealed, Magic Estimation writes
+ * MAGIC_ROUND); its details (pok_roundstat_details_tbl) must hold at least 3 PLAYER rows with a real card (observers
+ * and "joined in" do not count). Days within the last TEAMCHECK_UNLOCK_WINDOW_DAYS (60) count. The check runs when a
+ * round is stored, so a board unlocks with the "New round" (or "Next item") after its deciding round, not at the
+ * reveal. Once reached, teamcheck_unlocked_at is set for good.
+ * Without the schema (db_schema_pok_inc.sql block "B-180 teamcheck") everything here does nothing: no unlock,
+ * dao.php delivers teamcheck: null.
+ */
+
+/* unlock rule */
+const TEAMCHECK_UNLOCK_DAYS = 3;          // different days ...
+const TEAMCHECK_UNLOCK_ROUNDS = 3;        // ... with at least this many revealed rounds ...
+const TEAMCHECK_UNLOCK_PLAYERS = 3;       // ... with at least this many player cards
+const TEAMCHECK_UNLOCK_WINDOW_DAYS = 60;  // only days within this window count (also the backfill)
+const TEAMCHECK_ADMIN_MAX_MS = 5000;     // MAX_EXECUTION_TIME of the stats.php queries (milliseconds)
+const TEAMCHECK_TIME_ZONE = 'Europe/Berlin';
+
+/* the evaluation (step 4), start values (BACKLOG B-180, Andreas); config.php may override them, e.g. lower on staging */
+define('TEAMCHECK_MIN_PERSONS', defined('_TEAMCHECK_MIN_PERSONS') ? (int)_TEAMCHECK_MIN_PERSONS : 3);
+define('TEAMCHECK_MIN_ANSWERS', defined('_TEAMCHECK_MIN_ANSWERS') ? (int)_TEAMCHECK_MIN_ANSWERS : 10);
+define('TEAMCHECK_MIN_TOPIC_ANSWERS', defined('_TEAMCHECK_MIN_TOPIC_ANSWERS') ? (int)_TEAMCHECK_MIN_TOPIC_ANSWERS : 3);
+define('TEAMCHECK_HALF_LIFE_DAYS', defined('_TEAMCHECK_HALF_LIFE_DAYS') ? (float)_TEAMCHECK_HALF_LIFE_DAYS : 28.0);
+define('TEAMCHECK_THRESHOLD', defined('_TEAMCHECK_THRESHOLD') ? (float)_TEAMCHECK_THRESHOLD : 2.0);
+define('TEAMCHECK_MAX_TOPICS', defined('_TEAMCHECK_MAX_TOPICS') ? (int)_TEAMCHECK_MAX_TOPICS : 3);
+/* stats.php "Generate test answers" only with _TEAMCHECK_TEST_TOOLS = true in config.php (staging, never live) */
+define('TEAMCHECK_TEST_TOOLS', defined('_TEAMCHECK_TEST_TOOLS') && _TEAMCHECK_TEST_TOOLS === true);
+
+/* content file (repo root), format kx-teamcheck/2 */
+const TEAMCHECK_CONTENT_FILE = 'teamcheck.json';
+const TEAMCHECK_SCHEMA = 'kx-teamcheck/2';
+const TEAMCHECK_ID_PATTERN = '/^[a-z]+(-[0-9]+)?$/D';
+const TEAMCHECK_PAGE_PREFIX = 'https://www.komplexitaeter.de/';
+const TEAMCHECK_ID_MAX = 40;              // pok_teamcheck_answers_tbl.statement_id
+
+/* answer values: 3 fits fully, 2 rather, 1 hardly, 0 not at all; null = makes no sense for us */
+const TEAMCHECK_VALUES = [3, 2, 1, 0];
+
+/* ---------- content ---------- */
+
+/*
+ * The content of teamcheck.json, checked: ['version' => int, 'topics' => [id => [id, title_de, title_en, page,
+ * page_lang, statements => [ids]]], 'statements' => [id => [id, topic, de, en, retired]]]. title_en/en may be null
+ * (the board shows de then). Throws UnexpectedValueException with the first problem found; teamcheck_content() logs it
+ * and returns null, so a broken file never breaks a board. Unknown ids in stored answers are ignored by the callers.
+ */
+function teamcheck_parse(string $json): array
+{
+    $data = json_decode($json, true);
+    $fail = function (string $what): never { throw new UnexpectedValueException('teamcheck.json: ' . $what); };
+    if (!is_array($data)) $fail('no JSON object');
+    if (($data['schema'] ?? null) !== TEAMCHECK_SCHEMA) $fail('schema must be ' . TEAMCHECK_SCHEMA);
+    if (!is_int($data['version'] ?? null)) $fail('version must be an integer');
+    if (!is_array($data['probleme'] ?? null) || !array_is_list($data['probleme']) || $data['probleme'] === []) {
+        $fail('probleme must be a non-empty list');
+    }
+    $is_text = fn($v): bool => is_string($v) && trim($v) !== '';
+    $topics = [];
+    $statements = [];
+    foreach ($data['probleme'] as $i => $p) {
+        $id = $p['id'] ?? null;
+        if (!is_string($id) || strlen($id) > TEAMCHECK_ID_MAX || !preg_match(TEAMCHECK_ID_PATTERN, $id)) $fail("probleme[$i].id");
+        if (isset($topics[$id])) $fail("probleme[$i].id twice: $id");
+        $title = $p['titel'] ?? null;
+        if (!is_array($title) || !$is_text($title['de'] ?? null)) $fail("$id: titel.de");
+        if (array_key_exists('en', $title) && $title['en'] !== null && !$is_text($title['en'])) $fail("$id: titel.en");
+        $page = $p['seite'] ?? null;
+        if (!is_string($page) || !str_starts_with($page, TEAMCHECK_PAGE_PREFIX)) $fail("$id: seite must start with " . TEAMCHECK_PAGE_PREFIX);
+        if (!is_string($p['seite_lang'] ?? null) || !preg_match('/^[a-z]{2}$/D', $p['seite_lang'])) $fail("$id: seite_lang");
+        if (!is_array($p['aussagen'] ?? null) || !array_is_list($p['aussagen']) || $p['aussagen'] === []) $fail("$id: aussagen");
+        $ids = [];
+        foreach ($p['aussagen'] as $j => $a) {
+            $sid = $a['id'] ?? null;
+            if (!is_string($sid) || strlen($sid) > TEAMCHECK_ID_MAX || !preg_match(TEAMCHECK_ID_PATTERN, $sid)) $fail("$id: aussagen[$j].id");
+            if (isset($statements[$sid])) $fail("statement id twice: $sid");
+            if (!$is_text($a['de'] ?? null)) $fail("$sid: de");
+            if (($a['en'] ?? null) !== null && !$is_text($a['en'])) $fail("$sid: en");
+            if (array_key_exists('retired', $a) && !is_bool($a['retired'])) $fail("$sid: retired must be true or false");
+            $statements[$sid] = ['id' => $sid, 'topic' => $id, 'de' => $a['de'], 'en' => $a['en'] ?? null,
+                                 'retired' => ($a['retired'] ?? false) === true];
+            $ids[] = $sid;
+        }
+        $topics[$id] = ['id' => $id, 'title_de' => $title['de'], 'title_en' => $title['en'] ?? null, 'page' => $page,
+                        'page_lang' => $p['seite_lang'], 'statements' => $ids];
+    }
+    return ['version' => $data['version'], 'topics' => $topics, 'statements' => $statements];
+}
+
+/* teamcheck_parse() of the file in the repo root, once per request; null (and a line in the PHP log) if it is broken */
+function teamcheck_content(): ?array
+{
+    static $content = false;
+    if ($content === false) {
+        $content = null;
+        $raw = @file_get_contents(dirname(__DIR__) . '/' . TEAMCHECK_CONTENT_FILE);
+        try {
+            if (!is_string($raw)) throw new UnexpectedValueException('teamcheck.json: not readable');
+            $content = teamcheck_parse($raw);
+        } catch (UnexpectedValueException $e) {
+            error_log('poker: ' . $e->getMessage());
+        }
+    }
+    return $content;
+}
+
+/* ---------- unlock ---------- */
+
+/* the date (Y-m-d) of a unix time in Europe/Berlin */
+function teamcheck_day(int $time): string
+{
+    return (new DateTimeImmutable('@' . $time))->setTimezone(new DateTimeZone(TEAMCHECK_TIME_ZONE))->format('Y-m-d');
+}
+
+/* the condition of a counting round on pok_roundstats_tbl r (constant SQL; one parameter: LATE_CARD_KEY) */
+const TEAMCHECK_ROUND_SQL = "r.type_code = 'NEW_ROUND' and r.players_count >= " . TEAMCHECK_UNLOCK_PLAYERS . "
+       and (select count(1) from pok_roundstat_details_tbl x
+             where x.roundstat_id = r.id and x.player_type = 'PLAYER'
+               and x.card_key is not null and x.card_key <> ?) >= " . TEAMCHECK_UNLOCK_PLAYERS;
+
+/*
+ * The progress of team $t towards 3x3x3 from its stored rounds: ['day' => today (Berlin), 'rounds' => counting
+ * rounds today, 'days' => days with enough rounds within the window (today included)]. One index range
+ * (team_id_type_code_creation_date) over the team's revealed rounds of the window, the details by roundstat_id.
+ */
+function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false): array
+{
+    // stats.php: with a time limit like every statistics query there (the board path stays without one)
+    $sql = $link->prepare(($admin ? "select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */" : "select")
+                          . " unix_timestamp(r.creation_date) ts from pok_roundstats_tbl r
+                            where r.team_id = ? and r.type_code = 'NEW_ROUND'
+                              and r.creation_date >= timestampadd(DAY, -" . TEAMCHECK_UNLOCK_WINDOW_DAYS . ", current_timestamp)
+                              and " . TEAMCHECK_ROUND_SQL);
+    $late = LATE_CARD_KEY;
+    $sql->bind_param('ss', $t, $late);
+    $sql->execute();
+    $per_day = [];
+    foreach ($sql->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+        $day = teamcheck_day((int)$row['ts']);
+        $per_day[$day] = ($per_day[$day] ?? 0) + 1;
+    }
+    $sql->close();
+    $today = teamcheck_day(time());
+    $days = count(array_filter($per_day, fn(int $n): bool => $n >= TEAMCHECK_UNLOCK_ROUNDS));
+    return ['day' => $today, 'rounds' => $per_day[$today] ?? 0, 'days' => $days];
+}
+
+/* does the snapshot $roundstat_id count for 3x3x3? */
+function teamcheck_round_counts(mysqli $link, int $roundstat_id): bool
+{
+    $sql = $link->prepare("select count(1) n from pok_roundstats_tbl r where r.id = ? and " . TEAMCHECK_ROUND_SQL);
+    $late = LATE_CARD_KEY;
+    $sql->bind_param('is', $roundstat_id, $late);
+    $sql->execute();
+    $counts = (int)$sql->get_result()->fetch_assoc()['n'] > 0;
+    $sql->close();
+    return $counts;
+}
+
+/*
+ * start_new_round(): stores the progress of a locked team and unlocks it once 3x3x3 is reached (one statement, only
+ * while still locked). Only this path unlocks (Andreas: when someone stores a round).
+ */
+function teamcheck_store_progress(mysqli $link, string $t, array $progress): void
+{
+    $json = json_encode($progress);
+    $unlock = $progress['days'] >= TEAMCHECK_UNLOCK_DAYS ? 1 : 0;
+    $sql = $link->prepare("update pok_teams_tbl
+                              set teamcheck_progress = ?
+                                 ,teamcheck_unlocked_at = if(? = 1, current_timestamp, null)
+                            where id = ? and teamcheck_unlocked_at is null");
+    $sql->bind_param('sis', $json, $unlock, $t);
+    $sql->execute();
+    $sql->close();
+}
+
+/*
+ * dao.php: stores the computed progress of a locked team once (only while none is stored, so it never overwrites the
+ * progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
+ * or locked again in stats.php) is unlocked by its next counting round.
+ */
+function teamcheck_store_progress_once(mysqli $link, string $t, array $progress): void
+{
+    $json = json_encode($progress);
+    $sql = $link->prepare("update pok_teams_tbl set teamcheck_progress = ?
+                            where id = ? and teamcheck_unlocked_at is null and teamcheck_progress is null");
+    $sql->bind_param('ss', $json, $t);
+    $sql->execute();
+    $sql->close();
+}
+
+/*
+ * start_new_round() after its snapshot $roundstat_id (null = none, e.g. no player): while the team is locked, the
+ * progress is computed again if the round counts (or was never computed) and the team is unlocked once 3x3x3 is
+ * reached. Runs in the caller's transaction with the team row locked. A missing schema is skipped (logged once per
+ * call); anything else is rethrown like the other steps of the new round.
+ */
+function teamcheck_after_round(mysqli $link, string $t, ?int $roundstat_id): void
+{
+    try {
+        $sql = $link->prepare("select teamcheck_unlocked_at, teamcheck_progress from pok_teams_tbl where id = ?");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $row = $sql->get_result()->fetch_assoc();
+        $sql->close();
+        if (!is_array($row) || $row['teamcheck_unlocked_at'] !== null) return;
+        $counts = $roundstat_id !== null && teamcheck_round_counts($link, $roundstat_id);
+        if (!$counts && $row['teamcheck_progress'] !== null) return; // nothing changed (the day rolls over in the dao)
+        teamcheck_store_progress($link, $t, teamcheck_progress_compute($link, $t));
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+    }
+}
+
+/* ---------- dao.php ---------- */
+
+/*
+ * The object teamcheck of dao.php (getDao()): {unlocked, unlocked_at (ISO 8601 UTC or null), on (the team switch,
+ * only true once unlocked), progress {days_done 0..3, days_needed, rounds_today, rounds_needed, players_needed}}.
+ * One read of the team row; the progress was stored by the last counting round (rounds_today 0 if that was on another
+ * day). Only a locked team without stored progress (e.g. after the deploy) computes it once and stores it; dao.php
+ * never unlocks (only start_new_round() does). null without the schema.
+ */
+function teamcheck_dao(mysqli $link, string $t): ?array
+{
+    try {
+        $sql = $link->prepare("select unix_timestamp(teamcheck_unlocked_at) unlocked_ts, teamcheck_on, teamcheck_progress
+                                 from pok_teams_tbl where id = ?");
+        $sql->bind_param('s', $t);
+        $sql->execute();
+        $row = $sql->get_result()->fetch_assoc();
+        $sql->close();
+        if (!is_array($row)) return null;
+        $unlocked = $row['unlocked_ts'] !== null;
+        $progress = is_string($row['teamcheck_progress']) ? json_decode($row['teamcheck_progress'], true) : null;
+        if (!$unlocked && !is_array($progress)) {
+            $progress = teamcheck_progress_compute($link, $t);
+            teamcheck_store_progress_once($link, $t, $progress);
+        }
+        $today = teamcheck_day(time());
+        $days = $unlocked ? TEAMCHECK_UNLOCK_DAYS : min(TEAMCHECK_UNLOCK_DAYS, (int)($progress['days'] ?? 0));
+        $rounds = !$unlocked && ($progress['day'] ?? null) === $today ? (int)($progress['rounds'] ?? 0) : 0;
+        return [
+            'unlocked' => $unlocked,
+            'unlocked_at' => $unlocked ? gmdate('Y-m-d\TH:i:s\Z', (int)$row['unlocked_ts']) : null,
+            'on' => $unlocked && (int)$row['teamcheck_on'] === 1,
+            'progress' => [
+                'days_done' => $days,
+                'days_needed' => TEAMCHECK_UNLOCK_DAYS,
+                'rounds_today' => $rounds,
+                'rounds_needed' => TEAMCHECK_UNLOCK_ROUNDS,
+                'players_needed' => TEAMCHECK_UNLOCK_PLAYERS,
+            ],
+        ];
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+        return null;
+    }
+}
+
+/* ---------- stats.php (admin) ---------- */
+
+/* the state of a team for the admin: null for an unknown team (or without the schema) */
+function teamcheck_admin_state(mysqli $link, string $t): ?array
+{
+    $sql = $link->prepare("select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */
+                                  teamcheck_unlocked_at, teamcheck_on, teamcheck_progress from pok_teams_tbl where id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $row = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    if (!is_array($row)) return null;
+    $sql = $link->prepare("select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */ count(1) answers, count(distinct person_hash) persons, min(answer_date) first_day,
+                                  max(answer_date) last_day
+                             from pok_teamcheck_answers_tbl where team_id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $answers = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    return ['unlocked_at' => $row['teamcheck_unlocked_at'], 'on' => (int)$row['teamcheck_on'] === 1,
+            'progress' => teamcheck_progress_compute($link, $t, true), 'answers' => (int)$answers['answers'],
+            'persons' => (int)$answers['persons'], 'first_day' => $answers['first_day'], 'last_day' => $answers['last_day']];
+}
+
+/* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again with the
+   next counting round of the board - dao.php never unlocks) */
+function teamcheck_admin_set_unlocked(mysqli $link, string $t, bool $unlock): void
+{
+    $sql = $unlock
+        ? $link->prepare("update pok_teams_tbl set teamcheck_unlocked_at = ifnull(teamcheck_unlocked_at, current_timestamp)
+                           where id = ?")
+        : $link->prepare("update pok_teams_tbl set teamcheck_unlocked_at = null, teamcheck_progress = null where id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $sql->close();
+}
+
+/* deletes all answers of a team; returns their number */
+function teamcheck_delete_answers(mysqli $link, string $t): int
+{
+    $sql = $link->prepare("delete from pok_teamcheck_answers_tbl where team_id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $deleted = $sql->affected_rows;
+    $sql->close();
+    return $deleted;
+}
+
+/*
+ * Test answers (only with TEAMCHECK_TEST_TOOLS): $answers random answers of $persons made-up persons (random hashes)
+ * on the last $days days (Berlin), statements of teamcheck.json that are not retired, values 3..0 or (rarely) null.
+ * One answer per person and day (the primary key): pairs already taken are skipped. Returns the number written.
+ */
+function teamcheck_generate_answers(mysqli $link, string $t, int $answers, int $persons, int $days): int
+{
+    $content = teamcheck_content();
+    if ($content === null) return 0;
+    $ids = array_keys(array_filter($content['statements'], fn(array $s): bool => !$s['retired']));
+    $hashes = [];
+    for ($i = 0; $i < $persons; $i++) $hashes[] = bin2hex(random_bytes(32));
+    $sql = $link->prepare("insert ignore into pok_teamcheck_answers_tbl (team_id, answer_date, person_hash, statement_id, value)
+                           values (?, ?, ?, ?, ?)");
+    $written = 0;
+    for ($i = 0; $i < $answers * 3 && $written < $answers; $i++) {
+        $day = teamcheck_day(time() - random_int(0, max(0, $days - 1)) * 86400);
+        $hash = $hashes[random_int(0, $persons - 1)];
+        $id = $ids[random_int(0, count($ids) - 1)];
+        $value = random_int(0, 9) === 0 ? null : TEAMCHECK_VALUES[random_int(0, 3)];
+        $sql->bind_param('ssssi', $t, $day, $hash, $id, $value);
+        $sql->execute();
+        $written += $sql->affected_rows;
+    }
+    $sql->close();
+    return $written;
+}

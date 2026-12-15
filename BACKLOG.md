@@ -832,6 +832,11 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   (Kachel, Endpunkt ohne UID); (4) Stand, „wer macht mit“, Themen-Links; B-178 entfernen.
 - **Offen:** Name des Badges; Platz auf dem Handy; englische Sätze und Datenschutztext (Website); Kachel-Symbol und
   Texte mit Rita.
+- **Schritt 1 umgesetzt** (Ben, 2026-12-15, `feature/B-180-teamcheck-data`): `teamcheck.json` (`kx-teamcheck/2`) mit
+  Prüfung in `api/lib_teamcheck.php`; Spalten `pok_teams_tbl.teamcheck_unlocked_at/teamcheck_on/teamcheck_progress`,
+  Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
+  (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
+  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`.
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).

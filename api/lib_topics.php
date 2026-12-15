@@ -242,6 +242,7 @@ function topic_core_call(callable $core): array
             'invalid_card' => 'card',
             'wrong_game_mode' => 'wrong_game_mode',     // B-169: next item while the team plays magic estimation
             'magic_unavailable' => 'magic_unavailable', // B-169: the magic schema is missing (half applied DDL)
+            'teamcheck_locked' => 'teamcheck_locked',   // B-180: Team-Check switch before the unlock
             default => match ($e->param) { 'key' => 'ext_id', null => 'invalid', default => (string)$e->param },
         };
         topic_fail(null, $e->status, $error);
