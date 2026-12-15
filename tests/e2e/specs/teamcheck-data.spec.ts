@@ -102,10 +102,10 @@ test('3x3x3: two days are not enough, the third day unlocks with its third round
   expect(sql(`select teamcheck_on from pok_teams_tbl where id = '${b.t}'`)).toBe('1');
 });
 
-test('3x3x3: rounds before the count-from day do not count (setup: 10 days ago); an old stored progress is computed again', async ({ request }) => {
+test('3x3x3: rounds before the count-from day do not count (setup: 100 days ago); an old stored progress is computed again', async ({ request }) => {
   const b = await board(request, 'TC Count from', 3);
-  // three full days, but 30, 20 and 15 days ago: inside the 60 days, before the count-from day
-  for (const back of [30, 20, 15]) {
+  // three full days, but 130, 120 and 105 days ago: before the count-from day
+  for (const back of [130, 120, 105]) {
     for (let i = 0; i < 3; i++) await round(request, b);
     moveRecentRounds(b, back);
   }
@@ -119,16 +119,36 @@ test('3x3x3: rounds before the count-from day do not count (setup: 10 days ago);
   }
   expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 3 } });
 
-  // a progress stored before the count-from day existed (no "f", counted the old rounds): computed again on the pull
+  // a progress stored with an older rule (no "f", or the count-from day without the rule version of "no window"):
+  // computed again on the pull
   const today = JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`)).day as string;
   sql(`update pok_teams_tbl set teamcheck_progress = '{"day":"${safe(today)}","rounds":3,"days":5}' where id = '${b.t}'`);
   expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 3 } });
-  expect(JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`))).toMatchObject({ days: 2, f: expect.any(String) });
+  const stored = JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`));
+  expect(stored).toMatchObject({ days: 2, f: expect.stringMatching(/^\d{4}-\d\d-\d\dr2$/) });
+  sql(`update pok_teams_tbl set teamcheck_progress = '{"day":"${safe(today)}","rounds":3,"days":0,"f":"${safe(stored.f.slice(0, 10))}"}' where id = '${b.t}'`);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 3 } });
   // a round that does not count also recomputes an old progress (and does not unlock with it)
   sql(`update pok_teams_tbl set teamcheck_progress = '{"day":"${safe(today)}","rounds":3,"days":5}' where id = '${b.t}'`);
   expect((await request.post(`/api/newround.php?${new URLSearchParams({ t: b.t })}`, asUser(b.players[0]))).ok()).toBeTruthy();
   expect(JSON.parse(sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`))).toMatchObject({ days: 2 });
   expect((await teamcheck(request, b)).unlocked).toBe(false);
+});
+
+test('3x3x3: no window - days older than 60 days (after the count-from day) still count and unlock', async ({ request }) => {
+  const b = await board(request, 'TC No window', 3);
+  // two full days 95 and 61 days ago (after the count-from day, 100 days ago)
+  for (const back of [95, 61]) {
+    for (let i = 0; i < 3; i++) await round(request, b);
+    moveRecentRounds(b, back);
+  }
+  sql(`update pok_teams_tbl set teamcheck_progress = null where id = '${b.t}'`); // the stored one has them as "today"
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 0 } });
+  // today: with a 60-day window the old days would be gone; without, the third round of today unlocks
+  for (let i = 0; i < 2; i++) await round(request, b);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, progress: { days_done: 2, rounds_today: 2 } });
+  await round(request, b);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: true, on: true });
 });
 
 test('3x3x3: observers do not count - two players and an observer never make a counting round', async ({ request }) => {

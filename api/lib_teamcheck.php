@@ -8,8 +8,8 @@
  * PLAYER cards. A round is a snapshot of start_new_round() (New round, Next item, deck change): type_code NEW_ROUND =
  * every player had a card down, i.e. the round was revealed (CANCEL_ROUND = not revealed, Magic Estimation writes
  * MAGIC_ROUND); its details (pok_roundstat_details_tbl) must hold at least 3 PLAYER rows with a real card (observers
- * and "joined in" do not count). Days within the last TEAMCHECK_UNLOCK_WINDOW_DAYS (60) count, and only from
- * TEAMCHECK_COUNT_FROM on (every board starts at 0, no retroactive unlock). The check runs when a
+ * and "joined in" do not count). Every day from TEAMCHECK_COUNT_FROM on counts and a done day never drops out again
+ * (no window; every board starts at 0, no retroactive unlock; Andreas, 2026-12-15). The check runs when a
  * round is stored, so a board unlocks with the "New round" (or "Next item") after its deciding round, not at the
  * reveal. Once reached, teamcheck_unlocked_at is set for good.
  * Without the schema (db_schema_pok_inc.sql block "B-180 teamcheck") everything here does nothing: no unlock,
@@ -20,11 +20,11 @@
 const TEAMCHECK_UNLOCK_DAYS = 3;          // different days ...
 const TEAMCHECK_UNLOCK_ROUNDS = 3;        // ... with at least this many revealed rounds ...
 const TEAMCHECK_UNLOCK_PLAYERS = 3;       // ... with at least this many player cards
-const TEAMCHECK_UNLOCK_WINDOW_DAYS = 60;  // only days within this window count ...
 const TEAMCHECK_ADMIN_MAX_MS = 5000;     // MAX_EXECUTION_TIME of the stats.php queries (milliseconds)
 const TEAMCHECK_TIME_ZONE = 'Europe/Berlin';
-/* ... and only rounds from this day on (Europe/Berlin, 00:00): every board starts at 0, nothing is unlocked
-   retroactively (Andreas, 2026-12-15). config.php may set another day (YYYY-MM-DD), e.g. the E2E setup */
+/* ... counting rounds from this day on (Europe/Berlin, 00:00), all days since then (no window, a done day stays done):
+   every board starts at 0, nothing is unlocked retroactively (Andreas, 2026-12-15). config.php may set another day
+   (YYYY-MM-DD), e.g. the E2E setup */
 define('TEAMCHECK_COUNT_FROM', defined('_TEAMCHECK_COUNT_FROM') && is_string(_TEAMCHECK_COUNT_FROM)
     && preg_match('/^\d{4}-\d\d-\d\d$/D', _TEAMCHECK_COUNT_FROM) ? _TEAMCHECK_COUNT_FROM : '2026-12-16');
 
@@ -133,19 +133,26 @@ const TEAMCHECK_ROUND_SQL = "r.type_code = 'NEW_ROUND' and r.players_count >= " 
              where x.roundstat_id = r.id and x.player_type = 'PLAYER'
                and x.card_key is not null and x.card_key <> ?) >= " . TEAMCHECK_UNLOCK_PLAYERS;
 
-/* the unix time from which rounds count: the later of "TEAMCHECK_UNLOCK_WINDOW_DAYS days ago" and TEAMCHECK_COUNT_FROM */
+/* the unix time from which rounds count: TEAMCHECK_COUNT_FROM, 00:00 Europe/Berlin (a constant bound of the index range) */
 function teamcheck_count_from_ts(): int
 {
-    $count_from = (new DateTimeImmutable(TEAMCHECK_COUNT_FROM . ' 00:00:00', new DateTimeZone(TEAMCHECK_TIME_ZONE)))->getTimestamp();
-    return max(time() - TEAMCHECK_UNLOCK_WINDOW_DAYS * 86400, $count_from);
+    return (new DateTimeImmutable(TEAMCHECK_COUNT_FROM . ' 00:00:00', new DateTimeZone(TEAMCHECK_TIME_ZONE)))->getTimestamp();
+}
+
+/* the rule of a stored progress: count-from day and rule version (2 = no window). A progress stored with another
+   marker (an older rule, e.g. the former 60-day window, or another count-from day) is computed again */
+const TEAMCHECK_PROGRESS_RULE = 2;
+function teamcheck_progress_marker(): string
+{
+    return TEAMCHECK_COUNT_FROM . 'r' . TEAMCHECK_PROGRESS_RULE; // e.g. 2026-12-16r2 (no '/': json_encode escapes it)
 }
 
 /*
  * The progress of team $t towards 3x3x3 from its stored rounds: ['day' => today (Berlin), 'rounds' => counting
- * rounds today, 'days' => days with enough rounds within the window (today included), 'f' => TEAMCHECK_COUNT_FROM
- * (a stored progress of another count-from day is computed again)]. One index range
+ * rounds today, 'days' => days with enough rounds since the count-from day (today included), 'f' =>
+ * teamcheck_progress_marker() (a stored progress of another rule is computed again)]. One index range
  * (team_id_type_code_creation_date, the lower bound a constant from teamcheck_count_from_ts()) over the team's
- * revealed rounds of the window, the details by roundstat_id.
+ * revealed rounds since then, the details by roundstat_id. Locked boards only (unlocked ones never compute it).
  */
 function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false): array
 {
@@ -167,15 +174,15 @@ function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false
     $sql->close();
     $today = teamcheck_day(time());
     $days = count(array_filter($per_day, fn(int $n): bool => $n >= TEAMCHECK_UNLOCK_ROUNDS));
-    return ['day' => $today, 'rounds' => $per_day[$today] ?? 0, 'days' => $days, 'f' => TEAMCHECK_COUNT_FROM];
+    return ['day' => $today, 'rounds' => $per_day[$today] ?? 0, 'days' => $days, 'f' => teamcheck_progress_marker()];
 }
 
-/* the stored progress (JSON of pok_teams_tbl.teamcheck_progress) if it is current, else null (missing, or computed
-   with another TEAMCHECK_COUNT_FROM, e.g. before the count-from day existed): then it is computed again */
+/* the stored progress (JSON of pok_teams_tbl.teamcheck_progress, varchar(100)) if it is current, else null (missing, or
+   computed with another rule: other count-from day, the former 60-day window): then it is computed again */
 function teamcheck_stored_progress(?string $json): ?array
 {
     $progress = is_string($json) ? json_decode($json, true) : null;
-    return is_array($progress) && ($progress['f'] ?? null) === TEAMCHECK_COUNT_FROM ? $progress : null;
+    return is_array($progress) && ($progress['f'] ?? null) === teamcheck_progress_marker() ? $progress : null;
 }
 
 /* does the snapshot $roundstat_id count for 3x3x3? */

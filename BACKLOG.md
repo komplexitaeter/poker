@@ -779,8 +779,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   am Tag), kleine Hilfe statt Übergriff: kein Modal, kein Ton, keine Animation auf dem Tisch, nichts im
   Presenter-Modus/-Fenster, keine Ampel, kein Zwang.
 - **Freischaltung 3×3×3 je Board:** an 3 verschiedenen Tagen je mindestens 3 aufgedeckte Runden mit mindestens 3
-  Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht), die 3 Tage innerhalb der letzten 60 Tage
-  (auch bei der laufenden Regel, Andreas 2026-12-15: „passt so“). Freischaltung beim Speichern der Runde (New round,
+  Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht). 60-Tage-Fenster entfällt, es zählen alle
+  Tage ab Stichtag (Andreas, 2026-12-15); ein geschaffter Tag fällt nie wieder heraus. Freischaltung beim Speichern der Runde (New round,
   Next item, Kartenset-Wechsel). Dauerhaft für das Board. Alle Boards fangen bei 0 an: Es zählen nur Runden ab dem
   Stichtag 2026-12-16 (Andreas, 2026-12-15). Wer jedes Mal ein neues Board anlegt, schaltet nie frei – gewollt (regt an, den Link wiederzuverwenden).
 - **Badge im Menü (Board-Einstellungen):** zeigt die Bedingungen und den Stand; grau (S/W), bis freigeschaltet, dann
