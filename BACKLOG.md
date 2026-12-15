@@ -779,7 +779,9 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   am Tag), kleine Hilfe statt Übergriff: kein Modal, kein Ton, keine Animation auf dem Tisch, nichts im
   Presenter-Modus/-Fenster, keine Ampel, kein Zwang.
 - **Freischaltung 3×3×3 je Board:** an 3 verschiedenen Tagen je mindestens 3 aufgedeckte Runden mit mindestens 3
-  Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht). Dauerhaft für das Board. Rückwirkend die
+  Spielerkarten (Beobachter zählen nicht; Magic Estimation zählt nicht), die 3 Tage innerhalb der letzten 60 Tage
+  (auch bei der laufenden Regel, Andreas 2026-12-15: „passt so“). Freischaltung beim Speichern der Runde (New round,
+  Next item, Kartenset-Wechsel). Dauerhaft für das Board. Rückwirkend die
   letzten 60 Tage: wer das schon erreicht hat, bekommt Funktion und Badge direkt. Wer jedes Mal ein neues Board
   anlegt, schaltet nie frei – gewollt (regt an, den Link wiederzuverwenden).
 - **Badge im Menü (Board-Einstellungen):** zeigt die Bedingungen und den Stand; grau (S/W), bis freigeschaltet, dann
@@ -787,7 +789,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   danach aktiv und an (eigene Spalte in `pok_teams_tbl`, Schemaänderung). Unabhängig von „Tips“ (B-178s Bezeichnung
   „Tips & Team-Check“ wird wieder „Tips“).
 - **Moment der Freischaltung:** kleiner Toast „Team-Check jetzt aktiv“, verschwindet von allein. Sehen alle, die das
-  Board offen haben, wenn die entscheidende Runde aufgedeckt wird; wer später kommt (auch rückwirkend
+  Board offen haben, wenn die entscheidende Runde gespeichert wird; wer später kommt (auch rückwirkend
   Freigeschaltete), einmal beim nächsten Öffnen (gemerkt im Browser). Kein Pop-up, kein Konfetti.
 - **Ort:** Kachel am linken Rand wie B-177/B-178 (Reiter, eingeklappt nur Symbol). Mit der JAN-15-Kachel (B-177)
   gleichzeitig: Team-Check oben, JAN 15 darunter. Handy/Touch: gern, wenn sich ein guter Weg findet, sonst keine Prio.
@@ -816,8 +818,8 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Pseudonym, nicht verknüpfbar:** Browser erzeugt ein zufälliges Geheimnis (localStorage), an den Server geht nur
   `hash(geheimnis + team)` – für „1 Satz pro Tag“ und zum Zählen verschiedener Personen; gespeichert wird je Antwort
   Team, Tag, Satz-ID, Wert, Hash – nie die UID. Eigener Endpunkt, der **ohne** `X-Poker-User` aufgerufen wird (nicht
-  über `apiFetch()`), nichts davon in Logs. Löschfrist 12 Monate (MySQL-Event, `db_jobs_pok.sql`); Board löschen
-  löscht die Antworten. Datenschutztext liefert die Website, sobald der Ablauf steht (vor dem Livegang).
+  über `apiFetch()`), nichts davon in Logs. Löschfrist 12 Monate (MySQL-Event, `db_jobs_pok.sql`); ein Löschen von
+  Boards gibt es in der App nicht, im Einzelfall löscht der Admin in `stats.php` die Antworten. Datenschutztext liefert die Website, sobald der Ablauf steht (vor dem Livegang).
 - **Inhalte:** `teamcheck.json` liegt im Repo (Snapshot, kein Laden zur Laufzeit), Updates kommen von der Website per
   PR. Format `kx-teamcheck/2` (2026-12-15): `probleme[].titel.de/.en`, `seite`, `seite_lang`, `aussagen[].id/de/en`,
   optional `retired`; `version`/`schema` steigen bei Strukturänderungen. Gespeichert wird nur die Satz-ID; unbekannte IDs ignorieren; IDs werden nie gelöscht oder neu vergeben.
@@ -836,9 +838,10 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   Prüfung in `api/lib_teamcheck.php`; Spalten `pok_teams_tbl.teamcheck_unlocked_at/teamcheck_on/teamcheck_progress`,
   Tabelle `pok_teamcheck_answers_tbl` (nur Datum, ohne UID/IP); Freischaltung beim Speichern der Runde
   (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
-  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`.
-- **Schritt 2 umgesetzt** (Fred, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
-  Board-Einstellungen (Tab „Team“) Badge mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
+  „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`. Gemergt (#421),
+  auf Staging eingespielt 2026-12-15 (Event dort mit Definer `debian-sys-maint`, `pok_admin` fehlt auf Staging).
+- **Schritt 2 umgesetzt** (Fred, Gestaltung Delia, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
+  Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
   (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
   Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte englisch/deutsch, vorläufig (Rita).
 
