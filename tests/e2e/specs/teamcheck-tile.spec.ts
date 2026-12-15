@@ -116,7 +116,7 @@ test('unlocked via stats.php: tile with dot, statement, answer, thanks; reload: 
   expect(Math.round(b.x)).toBe(0);
 
   await tile(page).getByRole('button', { name: 'Rather true' }).click();
-  await expect(tile(page).locator('.tct-msg')).toHaveText('Thanks! There will be a new statement tomorrow.');
+  await expect(tile(page).locator('.tct-msg')).toHaveText("Thanks! That's enough for today.");
   await expect(dot(page)).toBeHidden();
   expect(sql(`select concat(statement_id, ':', value) from pok_teamcheck_answers_tbl where team_id = '${t}'`))
     .toBe(today.statement.id + ':2');
