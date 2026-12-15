@@ -197,4 +197,5 @@ test('presenter mode: no tile (B-180)', async ({ browser }) => {
   await page.locator('#presenter_btn').click();
   await expect(page.locator('html')).toHaveClass(/pk-presenter/);
   await expect(tile(page)).toBeHidden();
+  await expect(page.locator('.edge-tiles')).toBeHidden(); // no tiles at the left edge at all, JAN 15 included (Andreas)
 });

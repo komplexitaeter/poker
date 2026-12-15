@@ -8,8 +8,9 @@
  * Toast "Team-Check now active": whoever has the board open when it unlocks, or opens it later, once per browser and
  * board; remembered in localStorage with unlocked_at, so locking and unlocking again (stats.php) shows it again. Never
  * in presenter mode or the presenter window, no modal, no confetti.
- * Texts in English like the app, in German for browsers whose first language is German (as B-177/B-178). Plain text
- * only (textContent). Called by updateDom() in script.js; reads nothing of other files at the top level.
+ * Texts in English like the rest of the menu, also for German browsers (Andreas, 2026-12-15; only the tile at the left
+ * edge follows the browser language, teamcheck_tile.js). Plain text only (textContent). Called by updateDom() in
+ * script.js; reads nothing of other files at the top level.
  */
 
 // Sina (privacy): one key with at most TEAMCHECK_TOAST_MAX boards {board id: unlocked_at whose toast was shown}, the
@@ -19,42 +20,20 @@ const TEAMCHECK_TOAST_MAX = 20;
 const TEAMCHECK_TOAST_MS = 5000;
 
 const TEAMCHECK_BADGE_TEXT = {
-    en: {
-        name: 'Team-Check',
-        rule: p => p.days_needed + ' days with ' + p.rounds_needed + ' rounds of ' + p.players_needed + '+ players',
-        progress: p => 'Today ' + p.rounds_today + ' of ' + p.rounds_needed + ' rounds', // the days: the mini cards (Andreas)
-        locked: 'Locked',
-        open: 'Unlocked',
-        legend: 'Team-Check',
-        off: 'Off',
-        on: 'On',
-        hintLocked: 'Available once the board is unlocked.',
-        hintOpen: 'For everyone on this board.',
-        toast: 'Team-Check now active',
-    },
-    de: {
-        name: 'Team-Check',
-        rule: p => p.days_needed + ' Tage mit je ' + p.rounds_needed + ' Runden mit ' + p.players_needed + '+ Spielern',
-        progress: p => 'Heute ' + p.rounds_today + ' von ' + p.rounds_needed + ' Runden',
-        locked: 'Gesperrt',
-        open: 'Freigeschaltet',
-        legend: 'Team-Check',
-        off: 'Aus',
-        on: 'An',
-        hintLocked: 'Verfügbar, sobald das Board freigeschaltet ist.',
-        hintOpen: 'Für alle an diesem Board.',
-        toast: 'Team-Check jetzt aktiv',
-    },
+    name: 'Team-Check',
+    rule: p => p.days_needed + ' days with ' + p.rounds_needed + ' rounds of ' + p.players_needed + '+ players',
+    progress: p => 'Today ' + p.rounds_today + ' of ' + p.rounds_needed + ' rounds', // the days: the mini cards (Andreas)
+    locked: 'Locked',
+    open: 'Unlocked',
+    legend: 'Team-Check',
+    off: 'Off',
+    on: 'On',
+    hintLocked: 'Available once the board is unlocked.',
+    hintOpen: 'For everyone on this board.',
+    toast: 'Team-Check now active',
 };
 
 let gTeamcheckToastShown = null; // the unlocked_at whose toast this page showed (also without localStorage)
-
-/* the browser's first language is German (same rule as B-177/B-178) */
-function teamcheckBadgeLang() {
-    const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0 ? navigator.languages : [];
-    const first = String(langs[0] || navigator.language || '');
-    return first.toLowerCase().startsWith('de') ? 'de' : 'en';
-}
 
 function teamcheckSetText(el, text) {
     if (el !== null && el.textContent !== text) el.textContent = text;
@@ -69,11 +48,9 @@ function syncTeamcheckBadge(json) {
         sec.hidden = true;
         return;
     }
-    const lang = teamcheckBadgeLang();
-    const tx = TEAMCHECK_BADGE_TEXT[lang];
+    const tx = TEAMCHECK_BADGE_TEXT;
     const p = tc.progress;
     const unlocked = tc.unlocked === true;
-    if (sec.lang !== lang) sec.lang = lang;
     const badge = sec.querySelector('.tcb-badge');
     const flag = unlocked ? 'true' : 'false';
     if (badge.dataset.unlocked !== flag) badge.dataset.unlocked = flag;
