@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.68" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.69" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -77,7 +77,7 @@
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
     <script defer src="script/review_hint.js?v=8" type="text/javascript"></script>
     <script defer src="script/teamcheck_badge.js?v=7" type="text/javascript"></script>
-    <script defer src="script/teamcheck_tile.js?v=10" type="text/javascript"></script>
+    <script defer src="script/teamcheck_tile.js?v=11" type="text/javascript"></script>
     <script defer src="script/script.js?v=3.78" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
@@ -412,7 +412,7 @@
          statement of the day, the status with topic links and who takes part.
          Filled by teamcheck_tile.js (textContent / setAttribute), style.css "B-180 tile" -->
     <aside id="teamcheck_tile" class="review-hint tc tct" lang="en" aria-label="Team-Check" hidden>
-        <button type="button" class="tc-tab" aria-expanded="false"><span class="tct-icon"><svg class="i" viewBox="0 0 40 48" aria-hidden="true"><use href="#i-tcbadge"/></svg><span class="tct-dot" hidden></span><span class="tct-mark" aria-hidden="true" hidden>!</span></span><span class="tc-tab-t"></span></button>
+        <button type="button" class="tc-tab" aria-expanded="false"><span class="tct-icon"><svg class="i" viewBox="0 0 40 48" aria-hidden="true"><use href="#i-tcbadge"/></svg><span class="tct-dot" aria-hidden="true" hidden></span><span class="tct-mark" aria-hidden="true" hidden>!</span></span><span class="tc-tab-t"></span></button>
         <div class="tc-main" hidden>
             <div class="tct-body"></div>
             <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>

@@ -7785,9 +7785,10 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tct .tc-tab { padding: 0; }
 .tct .tc-tab .i { width: 40px; height: 42px; padding: 4px 8px; background: var(--bg-2); } /* as wide as the JAN 15 chip */
 .tct .tc-tab:hover .i { border-color: var(--brand-pink); }
-.tct-dot { /* today's statement is open: a pink dot on the corner of the chip (the colour of the edge, never red) */
+.tct-dot { /* today's statement is open: a pink dot on the lower corner of the chip (the colour of the edge, never red);
+               the "!" keeps the upper corner, both can show (placement: Delia) */
     position: absolute;
-    top: -5px;
+    bottom: -5px;
     right: -5px;
     width: 12px;
     height: 12px;
@@ -7797,7 +7798,7 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
     background: var(--brand-pink);
 }
 .tct-dot[hidden] { display: none; }
-.tct-mark { /* step 4: a topic stands out - a small "!" in the same pink instead of the dot */
+.tct-mark { /* step 4: a topic stands out (not seen yet) - a small "!" in the same pink, top right */
     position: absolute;
     top: -7px;
     right: -7px;

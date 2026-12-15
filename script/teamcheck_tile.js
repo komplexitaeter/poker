@@ -3,7 +3,8 @@
  * B-180 steps 3 and 4: the Team-Check tile at the left edge (BACKLOG.md B-180). Same look and place as the review
  * hint (B-177): classes review-hint / rh-* / tc-*, inside the column .edge-tiles of board.html (this tile on top, the
  * review's JAN 15 below). Folded: the badge symbol, plus a small pink dot while there is a statement for today not
- * answered yet, or a "!" when the answers point at a topic (the "!" wins). Unfolded, in this order: the statement of
+ * answered yet, and a "!" when the answers point at a topic (alert) that was not seen yet in this browser (both can
+ * show; unfolding while topics are shown marks that topic set as seen, localStorage TEAMCHECK_SEEN). Unfolded, in this order: the statement of
  * the day (the question, the statement, four answers, "Makes no sense for us" and "Not today"; after an answer the
  * thanks, on a later visit "You already answered today."), the status (collecting / calm / notice or alert with 1-3
  * topic links; the "!" folded only for alert)
@@ -23,6 +24,8 @@
 const TCT_SECRET_KEY = 'TEAMCHECK_SECRET';
 const TCT_SKIP_KEY = 'TEAMCHECK_NOT_TODAY'; // {date, boards: [...]}: "Not today" on these boards on that day only
 const TCT_SKIP_MAX = 20;
+// {board: signature}: the topic set (shown ids, strongest first) seen unfolded on this board; at most TCT_SKIP_MAX boards
+const TCT_SEEN_KEY = 'TEAMCHECK_SEEN';
 const TCT_TZ = 'Europe/Berlin';
 const TCT_LINK_PREFIX = 'https://www.komplexitaeter.de/';
 
@@ -41,6 +44,8 @@ const TCT_TEXT = {
         failed: 'That did not work. Please try again.',
         dot: 'A statement for today',
         mark: 'A topic stands out',
+        // the folded tab with its marks (aria-label): open + the marks shown
+        openWith: (marks) => 'Open Team-Check (' + marks.join(', ') + ')',
         // one text for every way to the first assessment, no numbers; the bar shows how far (Andreas, 2026-12-15)
         collecting: 'Not enough answers yet for a first assessment.',
         progress: 'Progress to the first assessment',
@@ -62,6 +67,7 @@ const TCT_TEXT = {
         failed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
         dot: 'Ein Satz für heute',
         mark: 'Ein Thema sticht heraus',
+        openWith: (marks) => 'Team-Check öffnen (' + marks.join(', ') + ')',
         collecting: 'Noch zu wenige Antworten, um eine erste Einschätzung abgeben zu können.',
         progress: 'Fortschritt bis zur ersten Einschätzung',
         calm: 'Keine Auffälligkeiten in euren Antworten.',
@@ -290,10 +296,48 @@ function tctStatus(body, status, tx) {
     if (sec.children.length > 0) body.appendChild(sec);
 }
 
-/* "!" on the folded tab: the answers point at a topic (with at least one link to show) */
+/* the signature of the topics shown (ids of those with a link, strongest first); '' without one */
+function tctTopicSig(status) {
+    if (status === null || typeof status !== 'object' || (status.state !== 'alert' && status.state !== 'notice')
+        || !Array.isArray(status.topics)) return '';
+    return status.topics.slice(0, 3).filter(topic => topic !== null && typeof topic === 'object'
+        && typeof topic.id === 'string' && typeof topic.title === 'string' && topic.title !== ''
+        && typeof topic.url === 'string' && topic.url.startsWith(TCT_LINK_PREFIX)).map(topic => topic.id).join(',');
+}
+
+/* TEAMCHECK_SEEN: {board: signature}, the boards in the order last seen (oldest first) */
+function tctSeenAll() {
+    try {
+        const data = JSON.parse(localStorage.getItem(TCT_SEEN_KEY) || 'null');
+        if (data === null || typeof data !== 'object' || Array.isArray(data)) return {};
+        const out = {};
+        Object.keys(data).forEach(board => { if (typeof data[board] === 'string') out[board] = data[board]; });
+        return out;
+    } catch (e) {
+        return {};
+    }
+}
+
+/* the topic set shown on this board was seen (unfolded): remember it, at most TCT_SKIP_MAX boards */
+function tctMarkSeen(board, sig) {
+    const all = tctSeenAll();
+    if (sig === '' || all[board] === sig) return;
+    delete all[board];
+    all[board] = sig; // last
+    const boards = Object.keys(all).slice(-TCT_SKIP_MAX);
+    const out = {};
+    boards.forEach(b => { out[b] = all[b]; });
+    try {
+        localStorage.setItem(TCT_SEEN_KEY, JSON.stringify(out));
+    } catch (e) { /* this page only */ }
+}
+
+/* "!" on the folded tab: the answers point at a topic (with at least one link to show), not seen yet in this browser */
 function tctAlert() {
     const status = gTctState !== null ? gTctState.status : null;
-    return status !== null && status.state === 'alert' && tctTopics(status, tctText()) !== null;
+    if (status === null || status.state !== 'alert') return false;
+    const sig = tctTopicSig(status);
+    return sig !== '' && tctSeenAll()[t] !== sig;
 }
 
 /* the unfolded body for the current state */
@@ -368,12 +412,16 @@ function syncTeamcheckTile(json) {
     const tab = box.querySelector('.tc-tab');
     box.classList.toggle('rh-open', gTctOpen);
     tab.setAttribute('aria-expanded', gTctOpen ? 'true' : 'false');
-    tab.setAttribute('aria-label', gTctOpen ? tx.fold : tx.open);
+    // unfolded with topics shown: this topic set is seen (no "!" folded until another set comes)
+    if (gTctOpen) tctMarkSeen(t, tctTopicSig(gTctState.status || null));
     const label = box.querySelector('.tc-tab-t');
     if (label.textContent !== tx.tab) label.textContent = tx.tab;
     const alert = tctAlert();
-    box.querySelector('.tct-mark').hidden = !alert; // the "!" wins over the dot
-    box.querySelector('.tct-dot').hidden = alert || !tctAsking();
+    const asking = tctAsking();
+    box.querySelector('.tct-mark').hidden = !alert; // both can show: "!" (not seen yet) and the dot (today open)
+    box.querySelector('.tct-dot').hidden = !asking;
+    const marks = [alert ? tx.mark : '', asking ? tx.dot : ''].filter(Boolean);
+    tab.setAttribute('aria-label', gTctOpen ? tx.fold : marks.length > 0 ? tx.openWith(marks) : tx.open);
     box.querySelector('.tc-close').setAttribute('aria-label', tx.fold);
     const main = box.querySelector('.tc-main');
     main.hidden = !gTctOpen;

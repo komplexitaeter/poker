@@ -9,7 +9,8 @@ import { newPlayer, createTeam, joinAsPlayer } from './helpers';
  * B-180 step 4: the status and "who takes part" in the Team-Check tile (teamcheck_tile.js), from the status of
  * api/teamcheck_today.php: collecting (one text without numbers and a progress bar), calm, alert with 1-3 topic
  * links (strongest first; new tab, rel=noopener, referrerpolicy=origin, "(de)" behind a German page on an English
- * interface). Folded: "!" instead of the dot when a topic stands out. The answers of other people go straight into
+ * interface). Folded: "!" when a topic stands out and this topic set was not seen unfolded yet in this browser
+ * (TEAMCHECK_SEEN), the dot while today's statement is open - both at once. The answers of other people go straight into
  * the table, each with its own hash (as in teamcheck-status.spec.ts).
  */
 
@@ -78,13 +79,14 @@ async function boardWith(browser: Browser, name: string, list: Answer[], options
   return { page, t };
 }
 
-test('alert: "!" folded (wins over the dot); topic links strongest first, new tab, origin referrer, "(de)" (B-180)', async ({ browser }) => {
+test('alert: "!" folded together with the dot; topic links strongest first, new tab, origin referrer, "(de)" (B-180)', async ({ browser }) => {
   // ziele: 4 x "fits fully" (3.0), fokus: 3 x "rather" (2.0), team: 3 x "not at all" (calm): 10 answers, 10 persons
   const { page } = await boardWith(browser, 'TCST Alert',
     [...many('ziele', 3, 4), ...many('fokus', 2, 3), ...many('team', 0, 3)]);
   await expect(mark(page)).toBeVisible();
   await expect(mark(page)).toHaveText('!');
-  await expect(dot(page)).toBeHidden(); // today's statement is open, but the "!" wins
+  await expect(dot(page)).toBeVisible(); // today's statement is open: the dot as well (no longer "! wins")
+  await expect(tab(page)).toHaveAttribute('aria-label', 'Open Team-Check (A topic stands out, A statement for today)');
   expect(await mark(page).evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await pink(page));
 
   await tab(page).click();
@@ -107,13 +109,45 @@ test('alert: "!" folded (wins over the dot); topic links strongest first, new ta
   await expect(tile(page).locator('.tct-part')).toHaveCount(0); // no "who takes part" on the board (Andreas)
   await expect(tile(page)).not.toContainText('This week');
 
-  // "Not today": the statement goes, the status stays; the "!" stays folded
+  // "Not today": the statement goes, the status stays; the topics were seen unfolded: no "!" any more
   await tile(page).getByRole('button', { name: 'Not today' }).click();
   await expect(tile(page).locator('.tct-statement')).toHaveCount(0);
   await expect(links).toHaveCount(2);
-  await expect(mark(page)).toBeVisible();
+  await expect(mark(page)).toBeHidden();
   // the old Team-Check teaser (B-178) is gone
   await expect(page.locator('#team_check')).toHaveCount(0);
+});
+
+test('"!" only until seen: unfold, fold - no "!", the dot stays; after a reload too; a new topic set brings it back (B-180)', async ({ browser }) => {
+  const { page, t } = await boardWith(browser, 'TCST Seen',
+    [...many('ziele', 3, 4), ...many('fokus', 2, 3), ...many('team', 0, 3)]);
+  await expect(mark(page)).toBeVisible();
+  await expect(dot(page)).toBeVisible();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-topic-link')).toHaveCount(2);
+  await tab(page).click(); // fold again
+  await expect(tile(page).locator('.tc-main')).toBeHidden();
+  await expect(mark(page)).toBeHidden();
+  await expect(dot(page)).toBeVisible(); // today's statement is still open
+  await expect(tab(page)).toHaveAttribute('aria-label', 'Open Team-Check (A statement for today)');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('TEAMCHECK_SEEN') || '{}')))
+    .toEqual({ [t]: 'ziele,fokus' }); // only the topic ids, strongest first
+
+  await page.reload();
+  await expect(tile(page)).toBeVisible();
+  await expect(dot(page)).toBeVisible();
+  await expect(mark(page)).toBeHidden();
+
+  // another topic moves to the top (kunde 3.0 before ziele 3.0 by id): a new set, the "!" is back
+  await answers(page.request, t, many('kunde', 3, 3));
+  await page.reload();
+  await expect(tile(page)).toBeVisible();
+  await expect(mark(page)).toBeVisible();
+  await expect(dot(page)).toBeVisible();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-topic-link')).toHaveText([topicOf('kunde').titel.en, topicOf('ziele').titel.en, topicOf('fokus').titel.en]);
+  await tab(page).click();
+  await expect(mark(page)).toBeHidden();
 });
 
 test('German interface: calm, the pink dot; the thanks with the status, no "Diese Woche" (B-180)', async ({ browser }) => {
