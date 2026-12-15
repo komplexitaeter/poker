@@ -840,7 +840,10 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   (`start_new_round()`), dao-Objekt `teamcheck`, Schalter `teamcheck_on` (409 solange gesperrt), Admin im `stats.php`-Tab
   „Team-Check“, Aufräum-Event nach 12 Monaten, Rückwirkend-Block (60 Tage) in `db_schema_pok_inc.sql`. Gemergt (#421),
   auf Staging eingespielt 2026-12-15 (Event dort mit Definer `debian-sys-maint`, `pok_admin` fehlt auf Staging).
-- **Schritt 2 in Arbeit** (Fred, `feature/B-180-teamcheck-badge`): Badge, Schalter, Toast; danach Delia.
+- **Schritt 2 umgesetzt** (Fred, Gestaltung Delia, 2026-12-15, `feature/B-180-teamcheck-badge`): `script/teamcheck_badge.js`; in den
+  Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
+  (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
+  Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte englisch/deutsch, vorläufig (Rita).
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).

@@ -2077,6 +2077,7 @@ function updateDom(myJson, isOnLoad, timerFresh = true) {
     checkRadio('cet_show_tips', myJson.show_tips === 0 ? '0' : '1'); // B-96
     updateCardChangesConfig(myJson.show_card_changes, myJson.round_show_card_changes); // B-115
     updateAllowAi(myJson.allow_ai); // B-151
+    if (typeof syncTeamcheckBadge === 'function') syncTeamcheckBadge(myJson); // B-180 (teamcheck_badge.js)
 
     updateJediBtn();
 
