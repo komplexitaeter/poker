@@ -1753,7 +1753,7 @@ execute b180_stmt;
 deallocate prepare b180_stmt;
 
 create table if not exists pok_teamcheck_answers_tbl (
-  team_id varchar(80) not null,
+  team_id varchar(80) not null comment 'utf8mb4_0900_ai_ci like pok_teams_tbl.id since B-12',
   answer_date date not null comment 'day of the answer, Europe/Berlin',
   person_hash char(64) character set ascii collate ascii_bin not null
     comment 'hash of a random browser secret and the team, never the UID',
@@ -1823,11 +1823,19 @@ select d.team_id, count(1) from (
  group by d.team_id
 having count(1) >= 3;
 set session lock_wait_timeout = 5;
-update pok_teams_tbl t join b180_unlock u on u.team_id = t.id
+set session innodb_lock_wait_timeout = 5;
+/* plan check: u first (ALL, a few rows), then t eq_ref on PRIMARY. JOIN_ORDER keeps that plan on small tables too
+   (without it MySQL may scan pok_teams_tbl when it has few rows). Both team_id columns are utf8mb4_0900_ai_ci (B-12). */
+explain update /*+ JOIN_ORDER(u, t) */ pok_teams_tbl t join b180_unlock u on u.team_id = t.id
+   set t.teamcheck_unlocked_at = current_timestamp
+ where t.teamcheck_unlocked_at is null;
+update /*+ JOIN_ORDER(u, t) */ pok_teams_tbl t join b180_unlock u on u.team_id = t.id
    set t.teamcheck_unlocked_at = current_timestamp
  where t.teamcheck_unlocked_at is null;
 select row_count() as b180_boards_unlocked;
 drop temporary table if exists b180_unlock;
 set session time_zone = default;
 set session transaction_isolation = default;
+set session lock_wait_timeout = default;
+set session innodb_lock_wait_timeout = default;
 /* end B-180 teamcheck backfill */

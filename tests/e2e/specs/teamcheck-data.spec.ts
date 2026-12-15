@@ -116,6 +116,36 @@ test('3x3x3: observers do not count - two players and an observer never make a c
   expect(sql(`select teamcheck_progress is not null from pok_teams_tbl where id = '${b.t}'`)).toBe('1');
 });
 
+test('locked again in stats.php: dao.php never unlocks, the next counting New round does', async ({ page, request }) => {
+  const b = await board(request, 'TC Relock', 3);
+  for (const back of [2, 1, 0]) {
+    for (let i = 0; i < 3; i++) await round(request, b);
+    if (back > 0) moveRecentRounds(b, back);
+  }
+  expect((await teamcheck(request, b)).unlocked).toBe(true);
+
+  await gotoStats(page, '/stats.php?tab=teamcheck');
+  const section = page.locator('section.teamcheck');
+  await section.locator('input[name=team]').fill(b.t);
+  await section.getByRole('button', { name: 'Choose' }).click();
+  await section.getByRole('button', { name: 'Lock again' }).click();
+  await expect(page.locator('#tc_msg')).toHaveText('Locked again (until the next counting round of the board).');
+  await expect(page.locator('[data-tc="unlocked"]')).toHaveText('locked');
+
+  // pulls compute and store the progress (rule met), but stay locked
+  for (let i = 0; i < 2; i++) {
+    expect(await teamcheck(request, b)).toMatchObject({ unlocked: false, on: false, progress: { days_done: 3, rounds_today: 3 } });
+  }
+  expect(sql(`select teamcheck_unlocked_at is null and teamcheck_progress is not null from pok_teams_tbl where id = '${b.t}'`)).toBe('1');
+  // a round that does not count (not every card down) keeps it locked
+  expect((await request.post(`/api/setc.php?${new URLSearchParams({ t: b.t, cardkey: 'five001' })}`, asUser(b.players[0]))).ok()).toBeTruthy();
+  expect((await request.post(`/api/newround.php?${new URLSearchParams({ t: b.t })}`, asUser(b.players[0]))).ok()).toBeTruthy();
+  expect((await teamcheck(request, b)).unlocked).toBe(false);
+  // the next counting round unlocks again
+  await round(request, b);
+  expect(await teamcheck(request, b)).toMatchObject({ unlocked: true, on: true });
+});
+
 test('stats.php Team-Check: choose a board, unlock, lock again, generate and delete test answers', async ({ page, request }) => {
   const b = await board(request, 'TC Admin', 1);
   await gotoStats(page, '/stats.php?tab=teamcheck');
@@ -135,6 +165,11 @@ test('stats.php Team-Check: choose a board, unlock, lock again, generate and del
   expect(page.url()).not.toContain(b.t); // the board id never goes into a URL
   await expect(page.locator('[data-tc="unlocked"]')).toHaveText('locked');
   await expect(page.locator('[data-tc="answers"]')).toHaveText('0');
+  // only the readable prefix of the board id, nothing of its random part
+  const label = await page.locator('#tc_state dd').first().textContent();
+  expect(label).toMatch(/…$/);
+  expect(b.t).toContain(label!.slice(0, -1));
+  expect(label!.length - 1).toBeLessThanOrEqual(b.t.lastIndexOf('-') + 1);
 
   await section.getByRole('button', { name: 'Unlock now' }).click();
   await expect(page.locator('[data-tc="unlocked"]')).not.toHaveText('locked');

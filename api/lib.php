@@ -1028,12 +1028,12 @@ function start_new_round($link, string $t, bool $keep_chosen = false): void
                  group by p.team_id, t.timer_start_time, t.timer_pause_time, t.timer_visibility, t.topic");
     $sql->bind_param('s', $t);
     $sql->execute();
+    // B-180 review: the id of THIS snapshot only; without a PLAYER no row is inserted and last_insert_id() would still
+    // return the id of an earlier insert of this connection
+    $last_id = $sql->affected_rows > 0 ? (int)$link->insert_id : 0;
+    $sql->close();
 
-    $sql = $link->prepare( "select last_insert_id() as last_id");
-    $sql->execute();
-    $result = $sql->get_result();
-    $obj = $result->fetch_object();
-    if ($obj != null && $obj->last_id != 0) {
+    if ($last_id !== 0) {
         // B-104: column list, original_card_key is an invisible column (not covered by an insert without list)
         $sql = $link->prepare( "insert into pok_roundstat_details_tbl
                                         (roundstat_id, player_id, team_id, name, card_key, player_type, original_card_key)
@@ -1043,7 +1043,7 @@ function start_new_round($link, string $t, bool $keep_chosen = false): void
                                     where t.team_id = ?
                                       and t.last_callback_time > TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP);
                                     ");
-        $sql->bind_param('is', $obj->last_id, $t);
+        $sql->bind_param('is', $last_id, $t);
         $sql->execute();
 
         /* B-52 S1b: the snapshot remembers the active topic item (topic_item_id). A missing column (code deployed
@@ -1051,14 +1051,14 @@ function start_new_round($link, string $t, bool $keep_chosen = false): void
            missing table/column is skipped; anything else (e.g. a deadlock, which rolls back the whole transaction)
            is rethrown, so the round never goes on outside the transaction. */
         try {
-            link_round_to_active_item($link, $t, (int)$obj->last_id);
+            link_round_to_active_item($link, $t, $last_id);
         } catch (mysqli_sql_exception $e) {
             if (!is_missing_schema_error($e)) throw $e;
             error_log('poker new round: topic item of the round not stored: ' . $e->getMessage());
         }
     }
     // B-180: progress and unlock of the Team-Check (3x3x3) from the stored rounds (skipped without its schema)
-    teamcheck_after_round($link, $t, ($obj != null && $obj->last_id != 0) ? (int)$obj->last_id : null);
+    teamcheck_after_round($link, $t, $last_id !== 0 ? $last_id : null);
 
     /* B-52 S1: a revealed round is stored at the active topic item (distribution, rounds_cnt) before the cards go up.
        A missing table (code deployed before the schema) must not break "New round": the failed statement does not

@@ -19,6 +19,7 @@ const TEAMCHECK_UNLOCK_DAYS = 3;          // different days ...
 const TEAMCHECK_UNLOCK_ROUNDS = 3;        // ... with at least this many revealed rounds ...
 const TEAMCHECK_UNLOCK_PLAYERS = 3;       // ... with at least this many player cards
 const TEAMCHECK_UNLOCK_WINDOW_DAYS = 60;  // only days within this window count (also the backfill)
+const TEAMCHECK_ADMIN_MAX_MS = 5000;     // MAX_EXECUTION_TIME of the stats.php queries (milliseconds)
 const TEAMCHECK_TIME_ZONE = 'Europe/Berlin';
 
 /* the evaluation (step 4), start values (BACKLOG B-180, Andreas); config.php may override them, e.g. lower on staging */
@@ -127,9 +128,11 @@ const TEAMCHECK_ROUND_SQL = "r.type_code = 'NEW_ROUND' and r.players_count >= " 
  * rounds today, 'days' => days with enough rounds within the window (today included)]. One index range
  * (team_id_type_code_creation_date) over the team's revealed rounds of the window, the details by roundstat_id.
  */
-function teamcheck_progress_compute(mysqli $link, string $t): array
+function teamcheck_progress_compute(mysqli $link, string $t, bool $admin = false): array
 {
-    $sql = $link->prepare("select unix_timestamp(r.creation_date) ts from pok_roundstats_tbl r
+    // stats.php: with a time limit like every statistics query there (the board path stays without one)
+    $sql = $link->prepare(($admin ? "select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */" : "select")
+                          . " unix_timestamp(r.creation_date) ts from pok_roundstats_tbl r
                             where r.team_id = ? and r.type_code = 'NEW_ROUND'
                               and r.creation_date >= timestampadd(DAY, -" . TEAMCHECK_UNLOCK_WINDOW_DAYS . ", current_timestamp)
                               and " . TEAMCHECK_ROUND_SQL);
@@ -160,10 +163,10 @@ function teamcheck_round_counts(mysqli $link, int $roundstat_id): bool
 }
 
 /*
- * Stores the progress of a locked team and unlocks it once 3x3x3 is reached (one statement, only while still locked).
- * Returns true if this call unlocked it.
+ * start_new_round(): stores the progress of a locked team and unlocks it once 3x3x3 is reached (one statement, only
+ * while still locked). Only this path unlocks (Andreas: when someone stores a round).
  */
-function teamcheck_store_progress(mysqli $link, string $t, array $progress): bool
+function teamcheck_store_progress(mysqli $link, string $t, array $progress): void
 {
     $json = json_encode($progress);
     $unlock = $progress['days'] >= TEAMCHECK_UNLOCK_DAYS ? 1 : 0;
@@ -173,9 +176,22 @@ function teamcheck_store_progress(mysqli $link, string $t, array $progress): boo
                             where id = ? and teamcheck_unlocked_at is null");
     $sql->bind_param('sis', $json, $unlock, $t);
     $sql->execute();
-    $done = $unlock === 1 && $sql->affected_rows > 0;
     $sql->close();
-    return $done;
+}
+
+/*
+ * dao.php: stores the computed progress of a locked team once (only while none is stored, so it never overwrites the
+ * progress a concurrent New round just wrote). Never unlocks: a team that already meets the rule (after the deploy,
+ * or locked again in stats.php) is unlocked by its next counting round.
+ */
+function teamcheck_store_progress_once(mysqli $link, string $t, array $progress): void
+{
+    $json = json_encode($progress);
+    $sql = $link->prepare("update pok_teams_tbl set teamcheck_progress = ?
+                            where id = ? and teamcheck_unlocked_at is null and teamcheck_progress is null");
+    $sql->bind_param('ss', $json, $t);
+    $sql->execute();
+    $sql->close();
 }
 
 /*
@@ -207,8 +223,8 @@ function teamcheck_after_round(mysqli $link, string $t, ?int $roundstat_id): voi
  * The object teamcheck of dao.php (getDao()): {unlocked, unlocked_at (ISO 8601 UTC or null), on (the team switch,
  * only true once unlocked), progress {days_done 0..3, days_needed, rounds_today, rounds_needed, players_needed}}.
  * One read of the team row; the progress was stored by the last counting round (rounds_today 0 if that was on another
- * day). Only a locked team without stored progress (e.g. after the deploy) computes it once and stores it (and
- * unlocks it if the rule is met). null without the schema.
+ * day). Only a locked team without stored progress (e.g. after the deploy) computes it once and stores it; dao.php
+ * never unlocks (only start_new_round() does). null without the schema.
  */
 function teamcheck_dao(mysqli $link, string $t): ?array
 {
@@ -224,7 +240,7 @@ function teamcheck_dao(mysqli $link, string $t): ?array
         $progress = is_string($row['teamcheck_progress']) ? json_decode($row['teamcheck_progress'], true) : null;
         if (!$unlocked && !is_array($progress)) {
             $progress = teamcheck_progress_compute($link, $t);
-            if (teamcheck_store_progress($link, $t, $progress)) return teamcheck_dao($link, $t);
+            teamcheck_store_progress_once($link, $t, $progress);
         }
         $today = teamcheck_day(time());
         $days = $unlocked ? TEAMCHECK_UNLOCK_DAYS : min(TEAMCHECK_UNLOCK_DAYS, (int)($progress['days'] ?? 0));
@@ -252,13 +268,14 @@ function teamcheck_dao(mysqli $link, string $t): ?array
 /* the state of a team for the admin: null for an unknown team (or without the schema) */
 function teamcheck_admin_state(mysqli $link, string $t): ?array
 {
-    $sql = $link->prepare("select teamcheck_unlocked_at, teamcheck_on, teamcheck_progress from pok_teams_tbl where id = ?");
+    $sql = $link->prepare("select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */
+                                  teamcheck_unlocked_at, teamcheck_on, teamcheck_progress from pok_teams_tbl where id = ?");
     $sql->bind_param('s', $t);
     $sql->execute();
     $row = $sql->get_result()->fetch_assoc();
     $sql->close();
     if (!is_array($row)) return null;
-    $sql = $link->prepare("select count(1) answers, count(distinct person_hash) persons, min(answer_date) first_day,
+    $sql = $link->prepare("select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */ count(1) answers, count(distinct person_hash) persons, min(answer_date) first_day,
                                   max(answer_date) last_day
                              from pok_teamcheck_answers_tbl where team_id = ?");
     $sql->bind_param('s', $t);
@@ -266,11 +283,12 @@ function teamcheck_admin_state(mysqli $link, string $t): ?array
     $answers = $sql->get_result()->fetch_assoc();
     $sql->close();
     return ['unlocked_at' => $row['teamcheck_unlocked_at'], 'on' => (int)$row['teamcheck_on'] === 1,
-            'progress' => teamcheck_progress_compute($link, $t), 'answers' => (int)$answers['answers'],
+            'progress' => teamcheck_progress_compute($link, $t, true), 'answers' => (int)$answers['answers'],
             'persons' => (int)$answers['persons'], 'first_day' => $answers['first_day'], 'last_day' => $answers['last_day']];
 }
 
-/* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again) */
+/* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again with the
+   next counting round of the board - dao.php never unlocks) */
 function teamcheck_admin_set_unlocked(mysqli $link, string $t, bool $unlock): void
 {
     $sql = $unlock

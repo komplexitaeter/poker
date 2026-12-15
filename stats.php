@@ -362,7 +362,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $post_action !== 'login') {
                 $_SESSION['tc_msg'] = 'Unlocked.';
             } else if ($action === 'tc_lock') {
                 teamcheck_admin_set_unlocked($link, $team, false);
-                $_SESSION['tc_msg'] = 'Locked again (progress is computed again with the next load or round).';
+                $_SESSION['tc_msg'] = 'Locked again (until the next counting round of the board).';
             } else if ($action === 'tc_delete') {
                 $_SESSION['tc_msg'] = teamcheck_delete_answers($link, $team) . ' answers deleted.';
             } else if ($action === 'tc_generate' && TEAMCHECK_TEST_TOOLS) {
@@ -2121,9 +2121,9 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
 <?php } else if ($tab === 'teamcheck') {
     $tc = $data['tc_state'];
     $content = $data['tc_content'];
-    // the board shown shortened: its readable prefix and the last 4 characters of the random part
+    // the board shown only by its readable prefix (up to the last "-"), nothing of the random part
     $tc_label = $data['tc_team'] === null ? null
-        : (strlen($data['tc_team']) > 12 ? substr($data['tc_team'], 0, (int)strrpos($data['tc_team'], '-') + 1) . '…' . substr($data['tc_team'], -4) : '…');
+        : substr($data['tc_team'], 0, (int)strrpos($data['tc_team'], '-') + 1) . '…';
 ?>
     <section class="teamcheck" id="teamcheck">
         <h2>Team-Check (B-180)</h2>
@@ -2155,6 +2155,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
             <button type="submit" name="action" value="tc_lock">Lock again</button>
             <button type="submit" name="action" value="tc_delete">Delete answers</button>
         </form>
+        <p class="note">"Lock again" holds until the board's next counting round: the board unlocks (badge and toast) when someone presses New round or Next item after a revealed round of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards and the rule is still met.</p>
 <?php if (TEAMCHECK_TEST_TOOLS) { ?>
         <form class="tc" method="post" action="stats.php?tab=teamcheck">
             <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
