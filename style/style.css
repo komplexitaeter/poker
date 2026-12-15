@@ -7638,11 +7638,8 @@ body.api-doc {
 .review-hint { display: none; }
 @media (min-width: 800px) and (hover: hover) and (pointer: fine) {
     .review-hint:not([hidden]) {
-        position: fixed;
-        left: 0;
-        top: 50%;
-        translate: 0 -50%;
-        z-index: var(--z-nav);
+        position: relative; /* placed by the column .edge-tiles (B-180 tile) */
+        pointer-events: auto;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -7664,6 +7661,8 @@ body.api-doc {
 }
 html.pk-presenter #review_hint,
 html.pk-remote #review_hint,
+html.pk-presenter #teamcheck_tile,
+html.pk-remote #teamcheck_tile,
 html.pk-presenter #team_check,
 html.pk-remote #team_check { display: none; } /* presenter mode switches without a board state (review_hint.js) */
 .rh-tab { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-m); cursor: pointer; }
@@ -7746,8 +7745,12 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 }
 #team_check:not(.rh-open) .tc-tab:hover .tc-tab-t,
 #team_check:not(.rh-open) .tc-tab:focus-visible .tc-tab-t,
-#team_check.rh-open .tc-tab-t { max-width: 10em; margin-left: var(--space-2); padding-right: 2px; opacity: 1; }
-#team_check.rh-open .tc-tab-t { transition: none; }
+#team_check.rh-open .tc-tab-t,
+#teamcheck_tile:not(.rh-open) .tc-tab:hover .tc-tab-t,
+#teamcheck_tile:not(.rh-open) .tc-tab:focus-visible .tc-tab-t,
+#teamcheck_tile.rh-open .tc-tab-t { max-width: 10em; margin-left: var(--space-2); padding-right: 2px; opacity: 1; }
+#team_check.rh-open .tc-tab-t,
+#teamcheck_tile.rh-open .tc-tab-t { transition: none; }
 @media (prefers-reduced-motion: reduce) {
     .tc-tab-t { transition: none; }
 }
@@ -7804,6 +7807,145 @@ html.pk-remote #team_check { display: none; } /* presenter mode switches without
 .tc-none:hover { color: var(--text); text-decoration-color: currentColor; }
 .tc-none:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tc-note { margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.35; }
+
+/* ---------- B-180 tile: the Team-Check "statement of the day" (teamcheck_tile.js) ----------
+ * The column .edge-tiles holds the boxes at the left edge (vertically centred, the Team-Check tile on top, the review
+ * hint below, gap between them); the boxes keep the look of .review-hint / .tc above (magenta edge, 208px open).
+ * Folded: the medal of the badge (#i-tcbadge, B-180 badge) in the chip; while today's statement is open a small dot
+ * in grey (never red, no motion). Open: the question; the statement as a quote card (German or English quote marks in
+ * magenta, italic, a real box with a shadow, like the quotes of B-178); the four answers as buttons with a small scale
+ * of mini cards in front (3..0 filled: one colour, no traffic light; magenta on hover/focus); "makes no sense" and
+ * "Not today" quiet text buttons below. The thanks: one line behind a small yellow check like the medal. */
+.edge-tiles { display: none; }
+@media (min-width: 800px) and (hover: hover) and (pointer: fine) {
+    .edge-tiles {
+        position: fixed;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        z-index: var(--z-nav);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+        /* two open boxes in a low window: scroll inside the column, clear of the header (48px) above and the same
+         * room below, so it stays centred; the padding keeps the shadows of the boxes from being cut */
+        box-sizing: border-box;
+        max-height: calc(100vh - 112px);
+        overflow-y: auto;
+        padding: 16px 24px 16px 0;
+        scrollbar-width: thin;
+        pointer-events: none; /* only the boxes take clicks */
+    }
+}
+.tct-icon { position: relative; flex: none; display: block; }
+.tct .tc-tab { padding: 0; }
+.tct .tc-tab .i { width: 40px; height: 42px; padding: 4px 8px; background: var(--bg-2); } /* as wide as the JAN 15 chip */
+.tct .tc-tab:hover .i { border-color: var(--brand-pink); }
+.tct-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 2px solid var(--bg-3);
+    border-radius: 50%;
+    background: var(--muted);
+}
+.tct-dot[hidden] { display: none; }
+.tct-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.tct-body .tc-q { margin-top: 2px; }
+.tct-statement {
+    margin: 0;
+    padding: 11px 12px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-2);
+    box-shadow: 0 2px 6px -2px var(--shadow-color);
+    font-size: var(--fs-s);
+    font-style: italic;
+    line-height: 1.45;
+    quotes: "\201C" "\201D";
+}
+.tct-statement:lang(de) { quotes: "\201E" "\201C"; }
+.tct-statement::before, .tct-statement::after { color: var(--brand-pink); font-size: 1.25em; font-style: normal; font-weight: 700; line-height: 0; }
+.tct-statement::before { content: open-quote; margin-right: 1px; }
+.tct-statement::after { content: close-quote; margin-left: 1px; }
+.tct-answers { display: flex; flex-direction: column; gap: 5px; }
+.tct-answer {
+    --tct-n: 0;
+    --tct-on: var(--text);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-s);
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+}
+.tct-answer::before { /* the scale: three mini cards, --tct-n of them filled */
+    content: "";
+    flex: none;
+    width: 19px;
+    height: 10px;
+    background:
+        repeating-linear-gradient(90deg, var(--tct-on) 0 5px, transparent 5px 7px) 0 0 / calc(var(--tct-n) * 7px) 100% no-repeat,
+        repeating-linear-gradient(90deg, var(--line-strong) 0 5px, transparent 5px 7px) 0 0 / 19px 100% no-repeat;
+    opacity: 0.85;
+}
+.tct-answer[data-value="3"] { --tct-n: 3; }
+.tct-answer[data-value="2"] { --tct-n: 2; }
+.tct-answer[data-value="1"] { --tct-n: 1; }
+.tct-answer:hover:not(:disabled), .tct-answer:focus-visible {
+    --tct-on: var(--brand-pink);
+    border-color: var(--brand-pink);
+    background: color-mix(in srgb, var(--brand-pink) 9%, var(--bg-2));
+}
+.tct-answer:hover:not(:disabled)::before, .tct-answer:focus-visible::before { opacity: 1; }
+.tct-answer:disabled { opacity: 0.6; cursor: default; }
+.tct-none, .tct-skip {
+    align-self: flex-start;
+    padding: 2px 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--fs-xs);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.tct-none:hover:not(:disabled), .tct-skip:hover { color: var(--text); text-decoration-color: currentColor; }
+.tct-none:disabled { opacity: 0.6; cursor: default; }
+.tct-skip { margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); border-radius: 0; align-self: stretch; text-align: left; }
+.tct-answer:focus-visible, .tct-none:focus-visible, .tct-skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tct-msg { margin: 0; font-size: var(--fs-s); line-height: 1.4; }
+.tct-msg:not(.tct-failed) { position: relative; padding: 1px 0 0 28px; } /* the thanks: behind the check */
+.tct-msg:not(.tct-failed)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 1.5px solid #1d2027;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.2l3 3 6-6.4' fill='none' stroke='%23e51380' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat,
+        #fbea26;
+}
+.tct-failed { color: var(--muted); font-size: var(--fs-xs); }
 
 /* ---------- B-180: the Team-Check in the board settings (teamcheck_badge.js) ----------
  * The badge as something earned (Andreas): a medal (#i-tcbadge in board.html: Komplexitaeter yellow, blue and pink

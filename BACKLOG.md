@@ -848,6 +848,14 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
   Board-Einstellungen (Tab „Team“) Badge (Medaille, Tages-Marker) mit Regel und Stand (grau bis freigeschaltet), Schalter „Team-Check“
   (`teamcheck_on`), Toast „Team-Check now active“ (einmal pro Browser und Board je `unlocked_at`, nicht im
   Presenter-Modus); „Tips“ wieder ohne „& Team-Check“. Texte englisch/deutsch, vorläufig (Rita).
+- **Schritt 3 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-answer`): `api/teamcheck_today.php` (Satz für heute,
+  stabil je Person und Tag, nie beantwortete zuerst) und `api/teamcheck_answer.php` (eine Antwort je Board, Tag und Person,
+  höchstens `_TEAMCHECK_MAX_ANSWERS_PER_DAY` = 200 je Board und Tag); ohne `X-Poker-User`, Hash im POST-Body. Kachel: Fred.
+- **Schritt 3 Frontend** (Fred, 2026-12-15, `feature/B-180-teamcheck-answer`): `script/teamcheck_tile.js`, Kachel
+  „Satz des Tages“ am linken Rand (neue Spalte `.edge-tiles`: Team-Check oben, JAN 15 darunter), für Spieler und
+  Beobachter, nur große Bildschirme mit Maus (Handy offen); Geheimnis `TEAMCHECK_SECRET`, SHA-256 im Browser, `fetch`
+  ohne `X-Poker-User`/Cookies; „Heute nicht“ blendet die Kachel für den Server-Tag aus; B-178 tritt zurück, solange
+  Team-Check an ist. Gestaltung vorläufig (Delia), Texte vorläufig (Rita).
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).

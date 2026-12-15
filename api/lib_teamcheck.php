@@ -1,7 +1,8 @@
 <?php
 /*
  * B-180 Team-Check as a companion (BACKLOG.md B-180), step 1: content, unlock 3x3x3, the dao object and the admin
- * functions of stats.php. No board UI and no answer endpoint yet (steps 2-4).
+ * functions of stats.php. Step 3: the statement of the day and the answer (api/teamcheck_today.php,
+ * api/teamcheck_answer.php; functions under "statement of the day" below).
  *
  * Unlock 3x3x3 per board: on 3 different days (Europe/Berlin) at least 3 revealed poker rounds each, with at least 3
  * PLAYER cards. A round is a snapshot of start_new_round() (New round, Next item, deck change): type_code NEW_ROUND =
@@ -29,6 +30,8 @@ define('TEAMCHECK_MIN_TOPIC_ANSWERS', defined('_TEAMCHECK_MIN_TOPIC_ANSWERS') ? 
 define('TEAMCHECK_HALF_LIFE_DAYS', defined('_TEAMCHECK_HALF_LIFE_DAYS') ? (float)_TEAMCHECK_HALF_LIFE_DAYS : 28.0);
 define('TEAMCHECK_THRESHOLD', defined('_TEAMCHECK_THRESHOLD') ? (float)_TEAMCHECK_THRESHOLD : 2.0);
 define('TEAMCHECK_MAX_TOPICS', defined('_TEAMCHECK_MAX_TOPICS') ? (int)_TEAMCHECK_MAX_TOPICS : 3);
+/* step 3: at most this many answers per board and day (rough limit against misuse, no IP involved) */
+define('TEAMCHECK_MAX_ANSWERS_PER_DAY', defined('_TEAMCHECK_MAX_ANSWERS_PER_DAY') ? (int)_TEAMCHECK_MAX_ANSWERS_PER_DAY : 200);
 /* stats.php "Generate test answers" only with _TEAMCHECK_TEST_TOOLS = true in config.php (staging, never live) */
 define('TEAMCHECK_TEST_TOOLS', defined('_TEAMCHECK_TEST_TOOLS') && _TEAMCHECK_TEST_TOOLS === true);
 
@@ -337,4 +340,152 @@ function teamcheck_generate_answers(mysqli $link, string $t, int $answers, int $
     }
     $sql->close();
     return $written;
+}
+
+/* ---------- statement of the day (step 3) ----------
+ * api/teamcheck_today.php and api/teamcheck_answer.php. Pseudonymous: they never read the UID (no X-Poker-User, no
+ * get_uid()); the person is person_hash = SHA-256 (hex) of a random browser secret and the team, computed in the
+ * browser. The server only checks its format and never logs it (nor the answer). */
+
+const TEAMCHECK_HASH_PATTERN = '/^[0-9a-f]{64}$/D';
+const TEAMCHECK_LANGS = ['de', 'en'];
+
+/* the person_hash of a request (POST body field $name): the value if it is 64 lower-case hex characters, else '' */
+function teamcheck_hash_param(string $name = 'h'): string
+{
+    $value = filter_input(INPUT_POST, $name);
+    return is_string($value) && preg_match(TEAMCHECK_HASH_PATTERN, $value) ? $value : '';
+}
+
+/* Team-Check usable on board $t: unlocked and switched on; else ApiError 409 teamcheck_locked / teamcheck_off */
+function teamcheck_require_active(mysqli $link, string $t): void
+{
+    $sql = $link->prepare("select teamcheck_unlocked_at, teamcheck_on from pok_teams_tbl where id = ?");
+    $sql->bind_param('s', $t);
+    $sql->execute();
+    $row = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    if (!is_array($row) || $row['teamcheck_unlocked_at'] === null) throw new ApiError(409, 'teamcheck_locked');
+    if ((int)$row['teamcheck_on'] !== 1) throw new ApiError(409, 'teamcheck_off');
+}
+
+/* the content or ApiError 503 teamcheck_unavailable (teamcheck.json broken, see the PHP log) */
+function teamcheck_require_content(): array
+{
+    $content = teamcheck_content();
+    if ($content === null) throw new ApiError(503, 'teamcheck_unavailable');
+    return $content;
+}
+
+/* has person $hash answered on board $t on $day already? (primary key lookup) */
+function teamcheck_answered(mysqli $link, string $t, string $day, #[\SensitiveParameter] string $hash): bool
+{
+    $sql = $link->prepare("select count(1) n from pok_teamcheck_answers_tbl where team_id = ? and answer_date = ? and person_hash = ?");
+    $sql->bind_param('sss', $t, $day, $hash);
+    $sql->execute();
+    $n = (int)$sql->get_result()->fetch_assoc()['n'];
+    $sql->close();
+    return $n > 0;
+}
+
+/*
+ * The statement of the day for person $hash on board $t (pure: no I/O). $answered = statement id => true if it was
+ * answered on the board today (false: only on earlier days); ids missing there were never answered (within the 12
+ * months kept). Candidates, the first non-empty group wins: never answered and not today; not answered today
+ * (repetitions over time are fine); all. retired never. Within the group the statement with the highest
+ * sha256(hash|day|id) wins (rendezvous hashing): stable per person and day, different persons spread over different
+ * statements, and when a statement leaves the group (someone answered it today) only the persons who had exactly that
+ * one get another. null if there is no statement at all.
+ */
+function teamcheck_pick(array $content, array $answered, #[\SensitiveParameter] string $hash, string $day): ?string
+{
+    $groups = [[], [], []];
+    foreach ($content['statements'] as $id => $s) {
+        if ($s['retired']) continue;
+        $groups[2][] = $id;
+        if (($answered[$id] ?? false) === true) continue;
+        $groups[1][] = $id;
+        if (!array_key_exists($id, $answered)) $groups[0][] = $id;
+    }
+    foreach ($groups as $ids) {
+        if ($ids === []) continue;
+        $best = null;
+        $best_key = '';
+        foreach ($ids as $id) {
+            $key = hash('sha256', $hash . '|' . $day . '|' . $id);
+            if ($best === null || strcmp($key, $best_key) > 0) {
+                $best = (string)$id;
+                $best_key = $key;
+            }
+        }
+        return $best;
+    }
+    return null;
+}
+
+/*
+ * api/teamcheck_today.php: {date, answered_today: true} or {date, answered_today: false, statement: {id, text, lang,
+ * topic: {id, title, lang}}} in language $lang (de|en; en missing -> de, "lang" says which one came).
+ * ApiError 409 teamcheck_locked|teamcheck_off, 503 teamcheck_unavailable.
+ */
+function teamcheck_today(mysqli $link, string $t, #[\SensitiveParameter] string $hash, string $lang): array
+{
+    teamcheck_require_active($link, $t);
+    $content = teamcheck_require_content();
+    $day = teamcheck_day(time());
+    if (teamcheck_answered($link, $t, $day, $hash)) return ['date' => $day, 'answered_today' => true];
+
+    $sql = $link->prepare("select statement_id, max(answer_date = ?) today from pok_teamcheck_answers_tbl
+                            where team_id = ? group by statement_id");
+    $sql->bind_param('ss', $day, $t);
+    $sql->execute();
+    $answered = [];
+    foreach ($sql->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+        $answered[$row['statement_id']] = (int)$row['today'] === 1;
+    }
+    $sql->close();
+    $id = teamcheck_pick($content, $answered, $hash, $day);
+    if ($id === null) throw new ApiError(503, 'teamcheck_unavailable');
+    $s = $content['statements'][$id];
+    $topic = $content['topics'][$s['topic']];
+    $text_lang = $lang === 'en' && $s['en'] !== null ? 'en' : 'de';
+    $title_lang = $lang === 'en' && $topic['title_en'] !== null ? 'en' : 'de';
+    return ['date' => $day, 'answered_today' => false, 'statement' => [
+        'id' => $id,
+        'text' => $text_lang === 'en' ? $s['en'] : $s['de'],
+        'lang' => $text_lang,
+        'topic' => ['id' => $topic['id'], 'title' => $title_lang === 'en' ? $topic['title_en'] : $topic['title_de'],
+                    'lang' => $title_lang],
+    ]];
+}
+
+/*
+ * api/teamcheck_answer.php: stores the answer of person $hash for today (Berlin): statement $statement_id (known, not
+ * retired - checked by the caller), $value 3..0 or null ("makes no sense for us"). Any valid statement is accepted
+ * (the server keeps no state of what it showed). ApiError 409 teamcheck_locked|teamcheck_off|already_answered (one
+ * answer per board, day and person: the primary key), 429 too_many_answers (TEAMCHECK_MAX_ANSWERS_PER_DAY per board).
+ * Returns the date. The duplicate key error is caught and never logged (its message would contain the hash).
+ */
+function teamcheck_answer(mysqli $link, string $t, #[\SensitiveParameter] string $hash, string $statement_id, ?int $value): string
+{
+    teamcheck_require_active($link, $t);
+    $day = teamcheck_day(time());
+    if (teamcheck_answered($link, $t, $day, $hash)) throw new ApiError(409, 'already_answered');
+    $sql = $link->prepare("select count(1) n from pok_teamcheck_answers_tbl where team_id = ? and answer_date = ?");
+    $sql->bind_param('ss', $t, $day);
+    $sql->execute();
+    $n = (int)$sql->get_result()->fetch_assoc()['n'];
+    $sql->close();
+    if ($n >= TEAMCHECK_MAX_ANSWERS_PER_DAY) throw new ApiError(429, 'too_many_answers');
+    try {
+        $sql = $link->prepare("insert into pok_teamcheck_answers_tbl (team_id, answer_date, person_hash, statement_id, value)
+                               values (?, ?, ?, ?, ?)");
+        $sql->bind_param('ssssi', $t, $day, $hash, $statement_id, $value);
+        $sql->execute();
+        $sql->close();
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === 1062) throw new ApiError(409, 'already_answered'); // a second window was faster
+        throw new RuntimeException('teamcheck answer not stored (mysql error ' . $e->getCode() . ')');
+    }
+    return $day;
 }

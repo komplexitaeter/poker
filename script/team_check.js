@@ -7,6 +7,7 @@
  * Who: observers (for a start, Andreas 2026-12-13) with a German browser, the team setting Tips on (show_tips, B-96), not in presenter
  * mode / the presenter window, not on phones / touch layouts (style.css). Only one box at a time: the review hint wins
  * (reviewBlocksTeamCheck() in review_hint.js), the Team-Check shows once it is closed or there is no event (any more).
+ * B-180: steps aside while the Team-Check of the board is unlocked and on (the tile of teamcheck_tile.js).
  * A click on a quote or on "Trifft beides nicht zu" hides the box for today (Europe/Berlin, localStorage); × and
  * Escape only fold it.
  * The quotes come from the website (TEAM_CHECK_URL, CORS open), loaded only when the box would show, once per page,
@@ -96,6 +97,8 @@ function teamCheckWanted(json) {
     if (json.player_type !== 'OBSERVER') return false; // observers only for a start (Andreas, 2026-12-13)
     if (gTeamCheckDeferred) return false; // not right after closing the review hint (teamCheckDefer())
     if (json.show_tips === 0) return false;
+    // B-180: the Team-Check tile (teamcheck_tile.js) takes over while the Team-Check is on for the board
+    if (json.teamcheck && json.teamcheck.unlocked === true && json.teamcheck.on) return false;
     const html = document.documentElement.classList;
     if (html.contains('pk-presenter') || html.contains('pk-remote')) return false;
     if (typeof isRemote === 'function' && isRemote()) return false;

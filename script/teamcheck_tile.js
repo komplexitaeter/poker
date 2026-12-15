@@ -1,0 +1,369 @@
+'use strict';
+/*
+ * B-180 step 3: the Team-Check tile at the left edge, "statement of the day" (BACKLOG.md B-180). Same look and place as
+ * the review hint (B-177) and the old Team-Check teaser (B-178): classes review-hint / rh-* / tc-*, inside the column
+ * .edge-tiles of board.html (this tile on top, the review's JAN 15 below). Folded: the badge symbol, plus a neutral
+ * small dot while there is a statement for today not answered yet. Unfolded: the question, the statement, four
+ * answers, "Makes no sense for us" and "Not today"; after an answer the thanks, on a later visit "You already answered
+ * today.".
+ * Who: everyone at the board (players and observers), all browser languages (texts English, German for German
+ * browsers; the statement in the language the server sends, with its lang), once the board is unlocked and the team
+ * switch is on (dao "teamcheck"). Never in presenter mode / the presenter window, not on phones / touch layouts
+ * (style.css). The old teaser (team_check.js) steps aside while the Team-Check is on for the board.
+ * Pseudonymous: a random secret per browser (localStorage TEAMCHECK_SECRET), the server only gets SHA-256(secret +
+ * board id), in the POST body. Plain fetch, NOT apiFetch(): no X-Poker-User, no cookies. Without crypto.subtle no tile.
+ * The statement is asked only when the tile first shows, when it is unfolded, on a new day and after the own answer,
+ * never with every board state. "Not today" hides the tile for the day the server named (localStorage, only that
+ * day's boards, at most 20). Plain text only (textContent / setAttribute). Reads nothing of other files at the top level.
+ */
+
+const TCT_SECRET_KEY = 'TEAMCHECK_SECRET';
+const TCT_SKIP_KEY = 'TEAMCHECK_NOT_TODAY'; // {date, boards: [...]}: "Not today" on these boards on that day only
+const TCT_SKIP_MAX = 20;
+const TCT_TZ = 'Europe/Berlin';
+
+const TCT_TEXT = {
+    en: {
+        tab: 'Team-Check',
+        open: 'Open Team-Check',
+        fold: 'Fold Team-Check',
+        question: 'How well does this statement fit your team?',
+        answers: [['3', 'Fully true'], ['2', 'Rather true'], ['1', 'Hardly true'], ['0', 'Not true at all']],
+        none: 'Makes no sense for us',
+        skip: 'Not today',
+        thanks: 'Thanks! There will be a new statement tomorrow.',
+        done: 'You already answered today.',
+        full: 'Enough answers for today. There will be a new statement tomorrow.',
+        failed: 'That did not work. Please try again.',
+        dot: 'A statement for today',
+    },
+    de: {
+        tab: 'Team-Check',
+        open: 'Team-Check öffnen',
+        fold: 'Team-Check einklappen',
+        question: 'Wie sehr passt dieser Satz zu eurem Team?',
+        answers: [['3', 'trifft voll zu'], ['2', 'trifft eher zu'], ['1', 'trifft kaum zu'], ['0', 'trifft gar nicht zu']],
+        none: 'ergibt für uns keinen Sinn',
+        skip: 'Heute nicht',
+        thanks: 'Danke! Morgen gibt es den nächsten Satz.',
+        done: 'Du hast heute schon geantwortet.',
+        full: 'Für heute sind genug Antworten da. Morgen gibt es den nächsten Satz.',
+        failed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
+        dot: 'Ein Satz für heute',
+    },
+};
+
+let gTctJson = null;      // the board state shown last
+let gTctOpen = false;     // unfolded (this page only)
+let gTctHash = null;      // null: not computed; a promise; then the hash (64 hex) or false (no crypto / storage)
+let gTctBoard = null;     // the board the state below belongs to
+let gTctDay = null;       // the local Berlin day of the last request (a new day asks again)
+let gTctLoading = null;   // the running request (a promise) or null
+// the state from the server: null (not asked / failed) or {date, mode: 'ask'|'thanks'|'done'|'full', statement}
+let gTctState = null;
+let gTctBusy = false;     // an answer is on its way
+let gTctFailed = false;   // the last answer failed (network or server): a calm note, the buttons stay
+
+function tctLang() {
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0 ? navigator.languages : [];
+    const first = String(langs[0] || navigator.language || '');
+    return first.toLowerCase().startsWith('de') ? 'de' : 'en';
+}
+
+function tctText() {
+    return TCT_TEXT[tctLang()];
+}
+
+/* today in Berlin, YYYY-MM-DD (the server's day as well) */
+function tctToday() {
+    const parts = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: TCT_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(new Date()).forEach(part => { parts[part.type] = part.value; });
+    return parts.year + '-' + parts.month + '-' + parts.day;
+}
+
+/* the browser's secret (created once, 32 random bytes as hex) and SHA-256(secret + board) as hex; false if impossible */
+function tctComputeHash(board) {
+    const c = window.crypto;
+    if (!c || !c.subtle || typeof c.getRandomValues !== 'function' || typeof TextEncoder !== 'function') {
+        return Promise.resolve(false);
+    }
+    let secret = null;
+    try {
+        secret = localStorage.getItem(TCT_SECRET_KEY);
+        if (typeof secret !== 'string' || !/^[0-9a-f]{64}$/.test(secret)) {
+            const bytes = new Uint8Array(32);
+            c.getRandomValues(bytes);
+            secret = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+            localStorage.setItem(TCT_SECRET_KEY, secret);
+        }
+    } catch (e) {
+        return Promise.resolve(false); // no storage: a new secret per page would count one person many times
+    }
+    return c.subtle.digest('SHA-256', new TextEncoder().encode(secret + board))
+        .then(buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join(''), () => false);
+}
+
+/* "Not today": {date, boards} of the day, else empty */
+function tctSkipped() {
+    try {
+        const data = JSON.parse(localStorage.getItem(TCT_SKIP_KEY) || 'null');
+        if (data === null || typeof data !== 'object' || typeof data.date !== 'string' || !Array.isArray(data.boards)) {
+            return { date: '', boards: [] };
+        }
+        return { date: data.date, boards: data.boards.filter(b => typeof b === 'string').slice(-TCT_SKIP_MAX) };
+    } catch (e) {
+        return { date: '', boards: [] };
+    }
+}
+
+/* "Not today" on this board for the server's day (not the browser clock: it may be off) */
+function tctSkippedOn(board, date) {
+    const s = tctSkipped();
+    return s.date === date && s.boards.includes(board);
+}
+
+/* everything but the server allows the tile */
+function tctWanted(json) {
+    if (json === null || typeof json !== 'object') return false;
+    if (json.player_type !== 'PLAYER' && json.player_type !== 'OBSERVER') return false;
+    const tc = json.teamcheck;
+    if (tc === null || typeof tc !== 'object' || tc.unlocked !== true || !tc.on) return false;
+    const html = document.documentElement.classList;
+    if (html.contains('pk-presenter') || html.contains('pk-remote')) return false;
+    if (typeof isRemote === 'function' && isRemote()) return false;
+    if (typeof t !== 'string' || t === '') return false;
+    // only on large screens with a mouse (style.css hides it elsewhere; no request there either)
+    return window.matchMedia('(min-width: 800px) and (hover: hover) and (pointer: fine)').matches;
+}
+
+/* POST to one of the pseudonymous endpoints: plain fetch, no X-Poker-User, no cookies */
+function tctPost(script, fields) {
+    return fetch('./api/' + script + '?t=' + encodeURIComponent(t), {
+        method: 'POST',
+        body: new URLSearchParams(fields),
+        credentials: 'omit',
+        cache: 'no-store',
+    }).then(r => r.json().catch(() => ({})).then(body => ({ status: r.status, body })));
+}
+
+function tctHashFor(board) {
+    if (gTctBoard !== board) {
+        gTctBoard = board;
+        gTctHash = null;
+        gTctState = null;
+        gTctDay = null;
+    }
+    if (gTctHash === null) {
+        gTctHash = tctComputeHash(board).then(h => {
+            if (gTctBoard === board) gTctHash = h;
+            return h;
+        });
+    }
+    return Promise.resolve(gTctHash);
+}
+
+/* asks the server for today's statement (once at a time); the tile follows */
+function tctLoad() {
+    if (gTctLoading !== null) return gTctLoading;
+    const board = t;
+    gTctDay = tctToday();
+    gTctLoading = tctHashFor(board).then(h => {
+        if (!h) return null;
+        return tctPost('teamcheck_today.php', { h, lang: tctLang() }).then(res => {
+            if (gTctBoard !== board) return null;
+            const b = res.body || {};
+            if (res.status === 200 && typeof b.date === 'string') {
+                if (b.answered_today === true) {
+                    // keep the thanks of the own answer on this page
+                    const mode = gTctState !== null && gTctState.mode === 'thanks' && gTctState.date === b.date
+                        ? 'thanks' : 'done';
+                    gTctState = { date: b.date, mode, statement: null };
+                } else if (b.statement && typeof b.statement.id === 'string' && typeof b.statement.text === 'string') {
+                    gTctState = { date: b.date, mode: 'ask', statement: b.statement };
+                } else {
+                    gTctState = null;
+                }
+            } else {
+                gTctState = null; // locked, off (the board state follows), unavailable: no tile
+            }
+            return null;
+        });
+    }).catch(() => {
+        gTctState = null;
+    }).then(() => {
+        gTctLoading = null;
+        syncTeamcheckTile();
+    });
+    return gTctLoading;
+}
+
+function tctEl(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+/* the unfolded body for the current state */
+function tctFill(box, tx) {
+    const body = box.querySelector('.tct-body');
+    const state = gTctState;
+    const key = state.mode + '|' + (state.statement ? state.statement.id : '') + '|' + tctLang() + '|' + gTctBusy
+        + '|' + gTctFailed;
+    if (body.dataset.key === key) return;
+    body.dataset.key = key;
+    body.replaceChildren();
+    if (state.mode !== 'ask') {
+        body.appendChild(tctEl('p', 'tct-msg', state.mode === 'thanks' ? tx.thanks
+            : state.mode === 'full' ? tx.full : tx.done));
+        return;
+    }
+    body.appendChild(tctEl('p', 'tc-q', tx.question));
+    const quote = tctEl('blockquote', 'tct-statement', state.statement.text);
+    if (typeof state.statement.lang === 'string' && /^[a-z]{2}$/.test(state.statement.lang)) {
+        quote.setAttribute('lang', state.statement.lang);
+    }
+    body.appendChild(quote);
+    const list = tctEl('div', 'tct-answers');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', tx.question);
+    tx.answers.forEach(([value, label]) => {
+        const btn = tctEl('button', 'tct-answer', label);
+        btn.type = 'button';
+        btn.dataset.value = value;
+        btn.disabled = gTctBusy;
+        list.appendChild(btn);
+    });
+    body.appendChild(list);
+    const none = tctEl('button', 'tct-none', tx.none);
+    none.type = 'button';
+    none.dataset.value = 'null';
+    none.disabled = gTctBusy;
+    body.appendChild(none);
+    if (gTctFailed) body.appendChild(tctEl('p', 'tct-msg tct-failed', tx.failed));
+    const skip = tctEl('button', 'tct-skip', tx.skip);
+    skip.type = 'button';
+    body.appendChild(skip);
+}
+
+/* the tile: with every board state shown (updateDom() in script.js) and when the server answered */
+function syncTeamcheckTile(json) {
+    if (json !== undefined) gTctJson = json;
+    const box = document.getElementById('teamcheck_tile');
+    if (box === null) return;
+    const wanted = tctWanted(gTctJson);
+    if (wanted && gTctLoading === null && (gTctBoard !== t || gTctState === null && gTctDay === null
+        || gTctDay !== tctToday())) {
+        tctLoad(); // first show, or a new day
+    }
+    if (!wanted) {
+        // switched off or locked again: ask afresh once it is back
+        if (gTctJson && (!gTctJson.teamcheck || !gTctJson.teamcheck.on)) gTctDay = null;
+    }
+    if (!wanted || gTctState === null || gTctBoard !== t || tctSkippedOn(t, gTctState.date)) {
+        if (!box.hidden) box.hidden = true;
+        if (gTctOpen) gTctOpen = false;
+        return;
+    }
+    const tx = tctText();
+    const lang = tctLang();
+    if (box.getAttribute('lang') !== lang) box.setAttribute('lang', lang);
+    const tab = box.querySelector('.tc-tab');
+    box.classList.toggle('rh-open', gTctOpen);
+    tab.setAttribute('aria-expanded', gTctOpen ? 'true' : 'false');
+    tab.setAttribute('aria-label', gTctOpen ? tx.fold : tx.open);
+    const label = box.querySelector('.tc-tab-t');
+    if (label.textContent !== tx.tab) label.textContent = tx.tab;
+    const dot = box.querySelector('.tct-dot');
+    dot.hidden = gTctState.mode !== 'ask';
+    box.querySelector('.tc-close').setAttribute('aria-label', tx.fold);
+    const main = box.querySelector('.tc-main');
+    main.hidden = !gTctOpen;
+    if (gTctOpen) tctFill(box, tx);
+    box.hidden = false;
+}
+
+function tctToggle(open) {
+    gTctOpen = open;
+    if (open) {
+        gTctFailed = false;
+        tctLoad(); // fresh on unfolding (another window may have answered)
+    }
+    syncTeamcheckTile();
+}
+
+/* an answer: 3..0 or 'null' */
+function tctAnswer(value) {
+    const state = gTctState;
+    if (gTctBusy || state === null || state.mode !== 'ask' || !state.statement) return;
+    const board = t;
+    gTctBusy = true;
+    gTctFailed = false;
+    syncTeamcheckTile();
+    Promise.resolve(gTctHash).then(h => {
+        if (!h) return Promise.reject(new Error('no hash'));
+        return tctPost('teamcheck_answer.php', { h, statement_id: state.statement.id, value });
+    }).then(res => {
+        if (gTctBoard !== board) return;
+        const b = res.body || {};
+        if (res.status === 200 && b.ok === true) {
+            gTctState = { date: typeof b.date === 'string' ? b.date : state.date, mode: 'thanks', statement: null };
+        } else if (res.status === 409 && b.error === 'already_answered') {
+            gTctState = { date: state.date, mode: 'done', statement: null };
+        } else if (res.status === 429) {
+            gTctState = { date: state.date, mode: 'full', statement: null };
+        } else if (res.status === 409) {
+            gTctState = null; // locked or switched off meanwhile: the board state follows
+        } else {
+            gTctFailed = true;
+        }
+    }, () => {
+        gTctFailed = true;
+    }).then(() => {
+        gTctBusy = false;
+        syncTeamcheckTile();
+    });
+}
+
+/* "Not today": gone for the day the server named, on this board */
+function tctSkip() {
+    const date = gTctState !== null && typeof gTctState.date === 'string' ? gTctState.date : tctToday();
+    const s = tctSkipped();
+    const boards = s.date === date ? s.boards.filter(b => b !== t) : [];
+    boards.push(t);
+    try {
+        localStorage.setItem(TCT_SKIP_KEY, JSON.stringify({ date, boards: boards.slice(-TCT_SKIP_MAX) }));
+    } catch (e) { /* this page only */ }
+    gTctOpen = false;
+    const box = document.getElementById('teamcheck_tile');
+    if (box !== null) box.hidden = true;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('teamcheck_tile');
+    if (box === null) return;
+    const tx = tctText();
+    box.setAttribute('lang', tctLang());
+    box.querySelector('.tc-tab-t').textContent = tx.tab;
+    box.querySelector('.tct-dot').setAttribute('title', tx.dot);
+    box.querySelector('.tc-tab').addEventListener('click', () => tctToggle(!gTctOpen));
+    box.querySelector('.tc-close').addEventListener('click', event => {
+        tctToggle(false);
+        if (event.detail === 0) box.querySelector('.tc-tab').focus(); // keyboard only (see team_check.js)
+    });
+    box.querySelector('.tct-body').addEventListener('click', event => {
+        const target = event.target instanceof Element ? event.target.closest('button') : null;
+        if (target === null) return;
+        if (target.classList.contains('tct-skip')) tctSkip();
+        else if (target.dataset.value !== undefined) tctAnswer(target.dataset.value);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !gTctOpen || box.hidden) return;
+        if (document.querySelector('dialog[open]') !== null) return;
+        tctToggle(false);
+        box.querySelector('.tc-tab').focus();
+    });
+    // a new day without a board state (a lone board): look once a minute, asks only when the day changed
+    setInterval(() => { if (gTctDay !== null && gTctDay !== tctToday()) syncTeamcheckTile(); }, 60 * 1000);
+});

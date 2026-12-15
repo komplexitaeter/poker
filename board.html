@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.57" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.60" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -76,9 +76,10 @@
     <script defer src="script/magic.js?v=40" type="text/javascript"></script>
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
     <script defer src="script/review_hint.js?v=7" type="text/javascript"></script>
-    <script defer src="script/team_check.js?v=9" type="text/javascript"></script>
+    <script defer src="script/team_check.js?v=10" type="text/javascript"></script>
     <script defer src="script/teamcheck_badge.js?v=3" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.75" type="text/javascript"></script>
+    <script defer src="script/teamcheck_tile.js?v=1" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.76" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -404,6 +405,20 @@
 
     </div>
 
+    <!-- B-180: the column at the left edge of the window, vertically centred (style.css "B-180 tile"): the Team-Check
+         tile on top, the review hint (JAN 15) below, the old Team-Check teaser (B-178) last -->
+    <div class="edge-tiles">
+    <!-- B-180: the Team-Check tile, "statement of the day" (board unlocked and switch on; players and observers): folded
+         the badge symbol (a neutral dot while today's statement is open), unfolded question, statement and answers.
+         Filled by teamcheck_tile.js (textContent / setAttribute), style.css "B-180 tile" -->
+    <aside id="teamcheck_tile" class="review-hint tc tct" lang="en" aria-label="Team-Check" hidden>
+        <button type="button" class="tc-tab" aria-expanded="false"><span class="tct-icon"><svg class="i" viewBox="0 0 40 48" aria-hidden="true"><use href="#i-tcbadge"/></svg><span class="tct-dot" hidden></span></span><span class="tc-tab-t"></span></button>
+        <div class="tc-main" hidden>
+            <div class="tct-body"></div>
+            <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+    </aside>
+
     <!-- B-177: the hint for the "Agile Poker Review" (German browsers only, until the event has ended): docked at the
          left edge of the window, vertically centred; an observer gets the folded tab (.rh-tab) first. Filled by
          review_hint.js (textContent), style.css "B-177" -->
@@ -433,6 +448,7 @@
             <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
     </aside>
+    </div>
 
     <!-- B-51: the menu. One component (style.css, "Menu panel"):
          large screens = side panel on the right, from below the header down to the bottom edge

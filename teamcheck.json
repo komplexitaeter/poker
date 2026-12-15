@@ -7,50 +7,50 @@
    "id": "austausch",
    "titel": {
     "de": "Mit anderen Teams vernetzen",
-    "en": null
+    "en": "Connecting with other teams"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/mit-anderen-teams-vernetzen/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/mit-anderen-teams-vernetzen/",
    "aussagen": [
     {
      "id": "austausch-01",
      "de": "Ich habe keine Ahnung, was in anderen Abteilungen vor sich geht.",
-     "en": null
+     "en": "I have no idea what’s going on in other departments."
     },
     {
      "id": "austausch-02",
      "de": "Wir erfahren immer alles zuletzt.",
-     "en": null
+     "en": "We’re always the last to hear about anything."
     },
     {
      "id": "austausch-03",
      "de": "Jede Abteilung arbeitet in ihrer eigenen Blase.",
-     "en": null
+     "en": "Every department works in its own bubble."
     },
     {
      "id": "austausch-04",
      "de": "Wir haben doppelt gearbeitet, weil wir nicht wussten, dass Team B schon dran ist.",
-     "en": null
+     "en": "We did the same work twice because we didn’t know Team B was already on it."
     },
     {
      "id": "austausch-05",
      "de": "Von neuen Projekten höre ich erst, wenn es zu spät ist, noch etwas beizutragen.",
-     "en": null
+     "en": "I only hear about new projects when it’s too late to contribute anything."
     },
     {
      "id": "austausch-06",
      "de": "Das müsst ihr erst mit der Kommunikationsabteilung klären, ob ihr das sagen dürft.",
-     "en": null
+     "en": "You’ll have to check with the communications department first whether you’re allowed to say that."
     },
     {
      "id": "austausch-07",
      "de": "Wenn wir etwas von einem anderen Team brauchen, wissen wir oft nicht, wen wir fragen sollen.",
-     "en": null
+     "en": "When we need something from another team, we often don’t know who to ask."
     },
     {
      "id": "austausch-08",
      "de": "Zwischen den Teams läuft alles über die Chefs.",
-     "en": null
+     "en": "Between teams, everything goes through the managers."
     }
    ]
   },
@@ -58,45 +58,45 @@
    "id": "entscheiden",
    "titel": {
     "de": "Entscheidungen treffen",
-    "en": null
+    "en": "Making decisions"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/entscheidungen-treffen/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/entscheidungen-treffen/",
    "aussagen": [
     {
      "id": "entscheiden-01",
      "de": "Lasst uns noch ein Meeting ansetzen, um alle Risiken zu besprechen.",
-     "en": null
+     "en": "Let’s schedule another meeting to discuss all the risks."
     },
     {
      "id": "entscheiden-02",
      "de": "Ich dachte, wir hatten das entschieden? Warum diskutieren wir schon wieder darüber?",
-     "en": null
+     "en": "I thought we’d decided that? Why are we discussing it again?"
     },
     {
      "id": "entscheiden-03",
      "de": "Ich kann das nicht entscheiden.",
-     "en": null
+     "en": "I can’t decide that."
     },
     {
      "id": "entscheiden-04",
      "de": "Wir bekommen einfach keine Entscheidungen vom Management.",
-     "en": null
+     "en": "We just don’t get any decisions from management."
     },
     {
      "id": "entscheiden-05",
      "de": "Wir drehen uns im Kreis, wenn es darum geht, uns auf etwas festzulegen.",
-     "en": null
+     "en": "We go round in circles whenever we need to commit to something."
     },
     {
      "id": "entscheiden-06",
      "de": "Bevor wir entscheiden, sollten wir alle Szenarien durchspielen.",
-     "en": null
+     "en": "Before we decide, we should play through every scenario."
     },
     {
      "id": "entscheiden-07",
      "de": "Das klären wir dann im nächsten Termin.",
-     "en": null
+     "en": "We’ll sort that out in the next meeting."
     }
    ]
   },
@@ -104,55 +104,55 @@
    "id": "fokus",
    "titel": {
     "de": "Auf das Wesentliche fokussieren",
-    "en": null
+    "en": "Focusing on what matters"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/auf-das-wesentliche-fokussieren/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/auf-das-wesentliche-fokussieren/",
    "aussagen": [
     {
      "id": "fokus-01",
      "de": "Es fühlt sich an, als hätten wir hundert Prioritäten gleichzeitig.",
-     "en": null
+     "en": "It feels like we have a hundred priorities at once."
     },
     {
      "id": "fokus-02",
      "de": "Alles wird sofort angefangen. ‚Das machen wir jetzt nicht‘ gibt es bei uns nicht.",
-     "en": null
+     "en": "Everything gets started right away. ‘We’re not doing that now’ just doesn’t exist here."
     },
     {
      "id": "fokus-03",
      "de": "Wir springen von Aufgabe zu Aufgabe.",
-     "en": null
+     "en": "We jump from task to task."
     },
     {
      "id": "fokus-04",
      "de": "Wir haben so viele Meetings, ich komme gar nicht zu meiner Arbeit.",
-     "en": null
+     "en": "We have so many meetings, I never get to my actual work."
     },
     {
      "id": "fokus-05",
      "de": "Sobald ein Punkt abgehakt ist, kommen zwei neue dazu.",
-     "en": null
+     "en": "As soon as one item is ticked off, two new ones appear."
     },
     {
      "id": "fokus-06",
      "de": "Eigentlich ist alles fast fertig. Aber nichts ist wirklich fertig.",
-     "en": null
+     "en": "Everything is almost done. But nothing is actually done."
     },
     {
      "id": "fokus-07",
      "de": "Kannst du das noch eben dazwischenschieben?",
-     "en": null
+     "en": "Could you just squeeze this in quickly?"
     },
     {
      "id": "fokus-08",
      "de": "Wir haben schon wieder nicht geschafft, was wir uns vorgenommen hatten.",
-     "en": null
+     "en": "Once again we didn’t get done what we set out to do."
     },
     {
      "id": "fokus-09",
      "de": "Unser Backlog ist riesig, und keiner weiß genau, was da drin ist.",
-     "en": null
+     "en": "Our backlog is huge, and nobody really knows what’s in it."
     }
    ]
   },
@@ -160,45 +160,45 @@
    "id": "ziele",
    "titel": {
     "de": "Gemeinsame Ziele klären",
-    "en": null
+    "en": "Clarifying shared goals"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/gemeinsame-ziele-klaeren/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/gemeinsame-ziele-klaeren/",
    "aussagen": [
     {
      "id": "ziele-01",
      "de": "Jeder im Team hat ein anderes Ziel im Kopf.",
-     "en": null
+     "en": "Everyone on the team has a different goal in mind."
     },
     {
      "id": "ziele-02",
      "de": "Ich weiß gar nicht genau, wofür wir das eigentlich machen.",
-     "en": null
+     "en": "I don’t really know why we’re doing this."
     },
     {
      "id": "ziele-03",
      "de": "Was gerade am wichtigsten ist, hängt davon ab, wen man fragt.",
-     "en": null
+     "en": "What’s most important right now depends on who you ask."
     },
     {
      "id": "ziele-04",
      "de": "Unsere Ziele ändern sich gefühlt jede Woche.",
-     "en": null
+     "en": "Our goals seem to change every week."
     },
     {
      "id": "ziele-05",
      "de": "Wir haben eine Vision an der Wand, aber im Alltag spielt sie keine Rolle.",
-     "en": null
+     "en": "We have a vision on the wall, but it plays no role in our day-to-day work."
     },
     {
      "id": "ziele-06",
      "de": "Bei Prioritäten gewinnt, wer am lautesten ist.",
-     "en": null
+     "en": "When it comes to priorities, whoever is loudest wins."
     },
     {
      "id": "ziele-07",
      "de": "Jeder optimiert für sich, und am Ende passt nichts zusammen.",
-     "en": null
+     "en": "Everyone optimizes for themselves, and in the end nothing fits together."
     }
    ]
   },
@@ -206,45 +206,45 @@
    "id": "ownership",
    "titel": {
     "de": "Verantwortung übernehmen",
-    "en": null
+    "en": "Taking ownership"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/verantwortung-uebernehmen/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/verantwortung-uebernehmen/",
    "aussagen": [
     {
      "id": "ownership-01",
      "de": "Das muss jemand da oben entscheiden.",
-     "en": null
+     "en": "Someone higher up has to decide that."
     },
     {
      "id": "ownership-02",
      "de": "Am Ende entscheidet sowieso der Chef, egal was wir besprechen.",
-     "en": null
+     "en": "In the end the boss decides anyway, no matter what we discuss."
     },
     {
      "id": "ownership-03",
      "de": "Ich mache nur, was mir gesagt wird.",
-     "en": null
+     "en": "I only do what I’m told."
     },
     {
      "id": "ownership-04",
      "de": "Das ist nicht mein Job.",
-     "en": null
+     "en": "That’s not my job."
     },
     {
      "id": "ownership-05",
      "de": "Ich nehm das mal mit.",
-     "en": null
+     "en": "I’ll take that away with me."
     },
     {
      "id": "ownership-06",
      "de": "Jeder macht irgendwie alles, und keiner fühlt sich zuständig.",
-     "en": null
+     "en": "Everyone does a bit of everything, and nobody feels responsible."
     },
     {
      "id": "ownership-07",
      "de": "Manchmal habe ich das Gefühl, ich bin die Einzige, die das Projekt voranbringen will.",
-     "en": null
+     "en": "Sometimes I feel like I’m the only one who wants to move the project forward."
     }
    ]
   },
@@ -252,55 +252,55 @@
    "id": "team",
    "titel": {
     "de": "Als Team zusammenarbeiten",
-    "en": null
+    "en": "Working together as a team"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/als-team-zusammenarbeiten/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/als-team-zusammenarbeiten/",
    "aussagen": [
     {
      "id": "team-01",
      "de": "Wir reden viel über Teamarbeit, aber jeder arbeitet für sich.",
-     "en": null
+     "en": "We talk a lot about teamwork, but everyone works on their own."
     },
     {
      "id": "team-02",
      "de": "Vieles hängt bei uns an einer Person. Wenn die mal ausfällt, stehen wir da.",
-     "en": null
+     "en": "A lot depends on one person here. If that person is ever out, we’re stuck."
     },
     {
      "id": "team-03",
      "de": "Wer bei uns im Team was kann, weiß keiner so genau.",
-     "en": null
+     "en": "Nobody really knows who on our team can do what."
     },
     {
      "id": "team-04",
      "de": "Jeder hat seine eigenen Aufgaben, um Hilfe fragt kaum jemand.",
-     "en": null
+     "en": "Everyone has their own tasks, and hardly anyone asks for help."
     },
     {
      "id": "team-05",
      "de": "Ist jemand krank, bleibt seine Arbeit einfach liegen.",
-     "en": null
+     "en": "When someone is sick, their work just sits there."
     },
     {
      "id": "team-06",
      "de": "Wer mit seinem Teil fertig ist, nimmt sich gleich die nächste eigene Aufgabe.",
-     "en": null
+     "en": "Whoever finishes their part goes straight on to their next own task."
     },
     {
      "id": "team-07",
      "de": "Im Daily berichtet jeder reihum, aber Hilfe bietet kaum jemand an.",
-     "en": null
+     "en": "In the Daily everyone reports in turn, but hardly anyone offers help."
     },
     {
      "id": "team-08",
      "de": "Was jemand gebaut hat, sehen die anderen oft erst, wenn es fertig ist.",
-     "en": null
+     "en": "The others often only see what someone has built once it’s finished."
     },
     {
      "id": "team-09",
      "de": "Bei uns will jeder, dass am Ende seine eigene Lösung genommen wird.",
-     "en": null
+     "en": "Everyone here wants their own solution to be the one that gets picked in the end."
     }
    ]
   },
@@ -308,45 +308,45 @@
    "id": "beziehungen",
    "titel": {
     "de": "Konflikte offen angehen",
-    "en": null
+    "en": "Addressing conflict openly"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/konflikte-offen-angehen/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/konflikte-offen-angehen/",
    "aussagen": [
     {
      "id": "beziehungen-01",
      "de": "Es gibt viel unausgesprochene Spannung zwischen einzelnen Leuten.",
-     "en": null
+     "en": "There’s a lot of unspoken tension between certain people."
     },
     {
      "id": "beziehungen-02",
      "de": "Die beiden reden seit Wochen nur noch das Nötigste miteinander.",
-     "en": null
+     "en": "Those two have barely said more than the bare minimum to each other for weeks."
     },
     {
      "id": "beziehungen-03",
      "de": "Mit dem kann man sowieso nicht reden.",
-     "en": null
+     "en": "There’s no point talking to him anyway."
     },
     {
      "id": "beziehungen-04",
      "de": "Manchmal fühlt es sich an wie ein politisches Spiel.",
-     "en": null
+     "en": "Sometimes it feels like a political game."
     },
     {
      "id": "beziehungen-05",
      "de": "Jede Diskussion endet im gleichen Streit, und danach ist dicke Luft.",
-     "en": null
+     "en": "Every discussion ends in the same argument, and afterwards the atmosphere is tense."
     },
     {
      "id": "beziehungen-06",
      "de": "Wir sollten das lieber nicht ansprechen, sonst ist die Stimmung wieder im Keller.",
-     "en": null
+     "en": "We’d better not bring that up, or the mood will hit rock bottom again."
     },
     {
      "id": "beziehungen-07",
      "de": "Es gibt bei uns zwei Lager, und die arbeiten eher gegeneinander.",
-     "en": null
+     "en": "We have two camps here, and they tend to work against each other."
     }
    ]
   },
@@ -354,50 +354,50 @@
    "id": "lernen",
    "titel": {
     "de": "Aus Erlebtem lernen",
-    "en": null
+    "en": "Learning from experience"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/aus-erlebtem-lernen/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/aus-erlebtem-lernen/",
    "aussagen": [
     {
      "id": "lernen-01",
      "de": "So haben wir das noch nie gemacht.",
-     "en": null
+     "en": "We’ve never done it that way before."
     },
     {
      "id": "lernen-02",
      "de": "Wir diskutieren über Probleme, aber am Ende bleibt alles beim Alten.",
-     "en": null
+     "en": "We discuss problems, but in the end nothing changes."
     },
     {
      "id": "lernen-03",
      "de": "Jedes Meeting über Verbesserungen endet ohne konkrete Schritte.",
-     "en": null
+     "en": "Every meeting about improvements ends without concrete steps."
     },
     {
      "id": "lernen-04",
      "de": "Es fühlt sich an wie eine Zeitschleife: Wir machen immer wieder den gleichen Fehler.",
-     "en": null
+     "en": "It feels like a time loop: we keep making the same mistake."
     },
     {
      "id": "lernen-05",
      "de": "Unsere Retros sind jedes Mal gleich: viel besprochen und nichts verändert.",
-     "en": null
+     "en": "Our retros are the same every time: lots of talk and nothing changes."
     },
     {
      "id": "lernen-06",
      "de": "Die Maßnahmen aus der letzten Retro? Keine Ahnung, was daraus geworden ist.",
-     "en": null
+     "en": "The actions from the last retro? No idea what became of them."
     },
     {
      "id": "lernen-07",
      "de": "Für Verbesserungen haben wir keine Zeit.",
-     "en": null
+     "en": "We don’t have time for improvements."
     },
     {
      "id": "lernen-08",
      "de": "Das habe ich hier schon hundertmal so erlebt.",
-     "en": null
+     "en": "I’ve seen this happen here a hundred times."
     }
    ]
   },
@@ -405,50 +405,50 @@
    "id": "sicherheit",
    "titel": {
     "de": "Offen ansprechen, was nicht läuft",
-    "en": null
+    "en": "Speaking up about what isn’t working"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/offen-ansprechen-was-nicht-laeuft/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/offen-ansprechen-was-nicht-laeuft/",
    "aussagen": [
     {
      "id": "sicherheit-01",
      "de": "Ich frag lieber nicht, sonst wirke ich inkompetent.",
-     "en": null
+     "en": "I’d rather not ask, or I’ll look incompetent."
     },
     {
      "id": "sicherheit-02",
      "de": "Wenn etwas schiefgeht, wird zuerst gefragt, wer schuld ist.",
-     "en": null
+     "en": "When something goes wrong, the first question is whose fault it is."
     },
     {
      "id": "sicherheit-03",
      "de": "Wenn die Chefin im Raum ist, sagt keiner mehr was.",
-     "en": null
+     "en": "When the boss is in the room, nobody says a word."
     },
     {
      "id": "sicherheit-04",
      "de": "In Meetings nicken alle, ehrliche Bedenken hört man nicht.",
-     "en": null
+     "en": "In meetings everyone nods, and you never hear honest concerns."
     },
     {
      "id": "sicherheit-05",
      "de": "Im Meeting sagt keiner was, hinterher in der Kaffeeküche alle.",
-     "en": null
+     "en": "Nobody says anything in the meeting, but afterwards everyone talks in the kitchen."
     },
     {
      "id": "sicherheit-06",
      "de": "Als ich das letzte Mal Initiative gezeigt habe, gab es Ärger.",
-     "en": null
+     "en": "The last time I took the initiative, I got into trouble."
     },
     {
      "id": "sicherheit-07",
      "de": "Bei uns wird viel abgesichert: lieber noch eine Mail mit allen in CC.",
-     "en": null
+     "en": "We cover ourselves a lot here: better send another email with everyone in CC."
     },
     {
      "id": "sicherheit-08",
      "de": "Lieber nichts entscheiden, dann kann man auch nichts falsch machen.",
-     "en": null
+     "en": "Better not decide anything, then you can’t get anything wrong."
     }
    ]
   },
@@ -456,65 +456,65 @@
    "id": "kunde",
    "titel": {
     "de": "Vom Kunden her denken",
-    "en": null
+    "en": "Thinking from the customer’s perspective"
    },
-   "seite": "https://www.komplexitaeter.de/probleme-im-team/vom-kunden-her-denken/",
    "seite_lang": "de",
+   "seite": "https://www.komplexitaeter.de/probleme-im-team/vom-kunden-her-denken/",
    "aussagen": [
     {
      "id": "kunde-01",
      "de": "Wir bauen Features, von denen keiner weiß, ob sie jemand nutzt.",
-     "en": null
+     "en": "We build features without knowing whether anyone uses them."
     },
     {
      "id": "kunde-02",
      "de": "Mit echten Kunden haben wir ehrlich gesagt noch nie gesprochen.",
-     "en": null
+     "en": "To be honest, we’ve never talked to real customers."
     },
     {
      "id": "kunde-03",
      "de": "Hauptsache, der Termin wird gehalten.",
-     "en": null
+     "en": "The main thing is that we hit the deadline."
     },
     {
      "id": "kunde-04",
      "de": "Erfolg heißt bei uns: Ticket geschlossen.",
-     "en": null
+     "en": "Success here means: ticket closed."
     },
     {
      "id": "kunde-05",
      "de": "Was die Kunden wirklich brauchen, weiß bei uns nur der Vertrieb.",
-     "en": null
+     "en": "Only sales knows what customers really need."
     },
     {
      "id": "kunde-06",
      "de": "Feedback bekommen wir erst nach dem Release, und dann ist es zu spät.",
-     "en": null
+     "en": "We only get feedback after the release, and by then it’s too late."
     },
     {
      "id": "kunde-07",
      "de": "Wir sind ständig beschäftigt, aber bewegen wir auch etwas?",
-     "en": null
+     "en": "We’re always busy, but are we actually making a difference?"
     },
     {
      "id": "kunde-08",
      "de": "Wir machen Delivery, keine Discovery. Was die Kunden wollen, wissen wir ja.",
-     "en": null
+     "en": "We do delivery, not discovery. We already know what customers want."
     },
     {
      "id": "kunde-09",
      "de": "Früh Feedback holen ist schön in der Theorie, aber bei uns nicht machbar.",
-     "en": null
+     "en": "Getting early feedback is nice in theory, but it’s not feasible here."
     },
     {
      "id": "kunde-10",
      "de": "Wenn Kunden unser Ergebnis sehen, heißt es oft: Warum habt ihr uns nicht vorher gefragt?",
-     "en": null
+     "en": "When customers see our results, we often hear: Why didn’t you ask us first?"
     },
     {
      "id": "kunde-11",
      "de": "Worüber wir hier diskutieren, interessiert den Kunden eigentlich gar nicht.",
-     "en": null
+     "en": "What we’re discussing here doesn’t actually matter to the customer."
     }
    ]
   }
