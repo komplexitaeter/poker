@@ -7,7 +7,7 @@ import { newPlayer, createTeam, joinAsPlayer } from './helpers';
 
 /**
  * B-180 step 4: the status and "who takes part" in the Team-Check tile (teamcheck_tile.js), from the status of
- * api/teamcheck_today.php: collecting (only the missing conditions, singular and plural), calm, alert with 1-3 topic
+ * api/teamcheck_today.php: collecting (one text without numbers and a progress bar), calm, alert with 1-3 topic
  * links (strongest first; new tab, rel=noopener, referrerpolicy=origin, "(de)" behind a German page on an English
  * interface). Folded: "!" instead of the dot when a topic stands out. The answers of other people go straight into
  * the table, each with its own hash (as in teamcheck-status.spec.ts).
@@ -166,7 +166,7 @@ test('enough people, but no topic with 3 answers: not enough answers yet, the ba
   await expect(bar).toHaveAttribute('aria-valuenow', '33');
   await expect(bar).toHaveAttribute('aria-valuemin', '0');
   await expect(bar).toHaveAttribute('aria-valuemax', '100');
-  await expect(bar).toHaveAttribute('aria-label', 'Team-Check');
+  await expect(bar).toHaveAttribute('aria-label', 'Fortschritt bis zur ersten Einschätzung');
   expect(await bar.evaluate(el => el.style.getPropertyValue('--tct-progress'))).toBe('33%');
   await expect(tile(page).locator('.tct-status')).not.toContainText('33');
   await expect(tile(page)).not.toContainText('Keine Auffälligkeiten');
@@ -181,7 +181,7 @@ test('German topic links on a German interface: no "(de)" (B-180)', async ({ bro
   await expect(tile(page).locator('.tct-topic-link')).toHaveAttribute('lang', 'de');
 });
 
-test('collecting: only the missing conditions, singular; the own answer completes it (B-180)', async ({ browser }) => {
+test('collecting: one text and the progress bar; the own answer does not yet give an assessment (B-180)', async ({ browser }) => {
   // two persons, nine answers over the last days ("not at all"): one person and one answer missing
   const page0 = await newPlayer(browser, { viewport: DESKTOP });
   const url = await createTeam(page0, 'TCST Collect');
@@ -198,12 +198,13 @@ test('collecting: only the missing conditions, singular; the own answer complete
   await expect(tile(page0).locator('.tct-state')).toHaveText('Not enough answers yet for a first assessment.');
   // 2 persons (cap 2/3), two topics with 3 answers or more
   await expect(tile(page0).locator('.tct-progress')).toHaveAttribute('aria-valuenow', '67');
+  await expect(tile(page0).locator('.tct-progress')).toHaveAttribute('aria-label', 'Progress to the first assessment');
   await tile(page0).getByRole('button', { name: 'Not true at all' }).click();
   await expect(tile(page0).locator('.tct-msg')).toHaveText("Thanks! That's enough for today.");
   // 3 persons, but only 2 topics with 3 answers: no assessment yet (not "Nothing unusual")
   await expect(tile(page0).locator('.tct-state')).toHaveText('Not enough answers yet for a first assessment.');
 
-  // only answers missing: plural, no persons named
+  // another board, still collecting
   const other = await newPlayer(browser, { viewport: DESKTOP });
   const url2 = await createTeam(other, 'TCST Collect 2');
   const t2 = safe(new URL(url2).searchParams.get('t') as string);

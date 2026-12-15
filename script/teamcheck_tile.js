@@ -43,6 +43,7 @@ const TCT_TEXT = {
         mark: 'A topic stands out',
         // one text for every way to the first assessment, no numbers; the bar shows how far (Andreas, 2026-12-15)
         collecting: 'Not enough answers yet for a first assessment.',
+        progress: 'Progress to the first assessment',
         calm: 'Nothing unusual in your answers.',
         alert: 'Something to look at:',
         pageDe: ' (de)',
@@ -62,6 +63,7 @@ const TCT_TEXT = {
         dot: 'Ein Satz für heute',
         mark: 'Ein Thema sticht heraus',
         collecting: 'Noch zu wenige Antworten, um eine erste Einschätzung abgeben zu können.',
+        progress: 'Fortschritt bis zur ersten Einschätzung',
         calm: 'Keine Auffälligkeiten in euren Antworten.',
         alert: 'Darauf könntet ihr schauen:',
         pageDe: '',
@@ -262,7 +264,7 @@ function tctStatus(body, status, tx) {
         bar.setAttribute('aria-valuemin', '0');
         bar.setAttribute('aria-valuemax', '100');
         bar.setAttribute('aria-valuenow', String(value));
-        bar.setAttribute('aria-label', tx.tab);
+        bar.setAttribute('aria-label', tx.progress); // what the value is about (review Fred)
         bar.style.setProperty('--tct-progress', value + '%');
         bar.appendChild(tctEl('span', 'tct-progress-fill'));
         sec.appendChild(bar);

@@ -7827,7 +7827,7 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tct-status { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; padding-top: var(--space-2); border-top: 1px solid var(--line); }
 .tct-state { margin: 0; font-size: var(--fs-xs); line-height: 1.45; }
 .tct-calm { position: relative; padding-left: 24px; font-size: var(--fs-s); line-height: 1.4; }
-.tct-collecting { font-size: var(--fs-s); line-height: 1.4; }
+.tct-collecting { font-size: var(--fs-s); line-height: 1.4; color: var(--muted); }
 .tct-calm::before {
     content: "";
     position: absolute;
@@ -7838,7 +7838,6 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
     box-sizing: border-box;
     border-radius: 50%;
 }
-.tct-collecting { color: var(--muted); }
 /* the way to the first assessment: a calm pill below the text, no number (an estimate, Andreas). The track a faint
  * inset groove, the fill in the brand pink with rounded ends; a short width transition when it grows (none with
  * prefers-reduced-motion) */
