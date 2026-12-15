@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="src/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="src/apple-touch-icon.png">
     <link rel="stylesheet" href="style/cards.css?v=8" media="screen" />
-    <link rel="stylesheet" href="style/style.css?v=3.60" media="screen" />
+    <link rel="stylesheet" href="style/style.css?v=3.61" media="screen" />
     <!-- B-141: the page background in the color mode kept on this device (else the system's) before the first frame;
          setColor() in script.js keeps html.pk-light in step with the mode (colors: --bg of style.css) -->
     <script>
@@ -75,11 +75,10 @@
     <script defer src="script/presenter.js?v=9" type="text/javascript"></script>
     <script defer src="script/magic.js?v=40" type="text/javascript"></script>
     <script defer src="script/tshape.js?v=16" type="text/javascript"></script>
-    <script defer src="script/review_hint.js?v=7" type="text/javascript"></script>
-    <script defer src="script/team_check.js?v=10" type="text/javascript"></script>
+    <script defer src="script/review_hint.js?v=8" type="text/javascript"></script>
     <script defer src="script/teamcheck_badge.js?v=3" type="text/javascript"></script>
-    <script defer src="script/teamcheck_tile.js?v=1" type="text/javascript"></script>
-    <script defer src="script/script.js?v=3.76" type="text/javascript"></script>
+    <script defer src="script/teamcheck_tile.js?v=2" type="text/javascript"></script>
+    <script defer src="script/script.js?v=3.78" type="text/javascript"></script>
     <script defer src="src/vendor/js-confetti-0.13.1.browser.js"></script>
     <!-- B-34: the board starts when the document is parsed and all deferred scripts above have run, without
          waiting for images or analytics (window load) -->
@@ -406,13 +405,14 @@
     </div>
 
     <!-- B-180: the column at the left edge of the window, vertically centred (style.css "B-180 tile"): the Team-Check
-         tile on top, the review hint (JAN 15) below, the old Team-Check teaser (B-178) last -->
+         tile on top, the review hint (JAN 15) below -->
     <div class="edge-tiles">
     <!-- B-180: the Team-Check tile, "statement of the day" (board unlocked and switch on; players and observers): folded
-         the badge symbol (a neutral dot while today's statement is open), unfolded question, statement and answers.
+         the badge symbol (a pink dot while today's statement is open, "!" when a topic stands out), unfolded the
+         statement of the day, the status with topic links and who takes part.
          Filled by teamcheck_tile.js (textContent / setAttribute), style.css "B-180 tile" -->
     <aside id="teamcheck_tile" class="review-hint tc tct" lang="en" aria-label="Team-Check" hidden>
-        <button type="button" class="tc-tab" aria-expanded="false"><span class="tct-icon"><svg class="i" viewBox="0 0 40 48" aria-hidden="true"><use href="#i-tcbadge"/></svg><span class="tct-dot" hidden></span></span><span class="tc-tab-t"></span></button>
+        <button type="button" class="tc-tab" aria-expanded="false"><span class="tct-icon"><svg class="i" viewBox="0 0 40 48" aria-hidden="true"><use href="#i-tcbadge"/></svg><span class="tct-dot" hidden></span><span class="tct-mark" aria-hidden="true" hidden>!</span></span><span class="tc-tab-t"></span></button>
         <div class="tc-main" hidden>
             <div class="tct-body"></div>
             <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -433,21 +433,6 @@
         </div>
     </aside>
 
-    <!-- B-178: the "Team-Check" (German browsers, Tips on; only while the review hint is not shown): the same tab at
-         the left edge, a click unfolds two quotes of the Team-Navigator (links to komplexitaeter.de, new tab). Filled by
-         team_check.js (textContent / setAttribute), style.css "B-178" -->
-    <aside id="team_check" class="review-hint tc" lang="de" aria-label="Team-Check" hidden>
-        <button type="button" class="tc-tab" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span class="tc-tab-t"></span></button>
-        <div class="tc-main" hidden>
-            <p class="tc-q"></p>
-            <a class="tc-quote" target="_blank" rel="noopener noreferrer"></a>
-            <span class="tc-or"></span>
-            <a class="tc-quote" target="_blank" rel="noopener noreferrer"></a>
-            <button type="button" class="tc-none"></button>
-            <p class="tc-note"></p>
-            <button type="button" class="rh-close tc-close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
-    </aside>
     </div>
 
     <!-- B-51: the menu. One component (style.css, "Menu panel"):

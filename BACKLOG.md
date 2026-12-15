@@ -803,7 +803,7 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
     „Heute nicht“ (heute kein Satz mehr). Danach „Danke! Morgen gibt es den nächsten Satz.“ Höchstens ein Satz pro
     Person und Tag (auch über Neuladen und mehrere Fenster).
   - *Stand:* „Noch X Personen und Y Antworten bis zur ersten Einschätzung“ (nur die fehlende Bedingung nennen) /
-    „Aus euren Antworten sticht gerade kein Thema heraus.“ / „!“ mit 1–3 Themen, stärkstes zuerst, Link auf die
+    „Keine Auffälligkeiten in euren Antworten.“ (Andreas, 2026-12-15) / „!“ mit 1–3 Themen, stärkstes zuerst, Link auf die
     Themenseite (neuer Tab, `?ref=agile-poker-teamcheck`, bei englischer Oberfläche „(de)“ dahinter; `rel=noopener`,
     `referrerpolicy=origin`: Referrer nur die App, nie das Board – Andreas 2026-12-15 für die Datenschutzerklärung). Nie
     Einzelergebnisse einzelner Sätze oder Personen.
@@ -859,6 +859,10 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Schritt 4 Backend** (Ben, 2026-12-15, `feature/B-180-teamcheck-status`): `teamcheck_today.php` liefert `status` (collecting mit
   fehlenden Personen/Antworten, calm, alert mit 1–3 Themen und Link) und `participation` (Personen mit Antwort / am Board aktiv, 7 Tage);
   Personen und Antworten einfach gezählt, gewichtet nur der Wert. Werte je Thema nur im `stats.php`-Admin. Anzeige: Fred.
+- **Schritt 4 Frontend** (Fred, 2026-12-15, `feature/B-180-teamcheck-status`): Kachel aufgeklappt mit Stand (collecting /
+  calm / „!“ mit 1–3 Themen-Links, neuer Tab, `rel=noopener`, `referrerpolicy=origin`, „(de)“ bei englischer Oberfläche) und
+  „Wer macht mit“; „Heute nicht“ blendet nur noch den Satz aus; eingeklappt Punkt pink, bei alert „!“; aufgeklappt 244px breit.
+  B-178 entfernt (`script/team_check.js`, CSS, Spec).
 
 ### B-181 IP-Adressen in den Server-Logs anonymisieren
 Status: neu (Andreas, 2026-12-15: „wir brauchen sie nie“). Anlass: B-180 (Antworten ohne IP).
@@ -884,7 +888,7 @@ Status: neu, keine Prio (Andreas, 2026-12-13). Anlass: B-178 (Team-Check nach ne
   entfernt wird (bleibt aufgedeckt)? Folgt aus der Regel B-115 für „See changed cards“ etwas?
 
 ### B-178 Box „Team-Check“ am linken Rand (Teaser für den Team-Navigator)
-Status: live (R20). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
+Status: entfernt mit B-180 (Fred, 2026-12-15; vorher live, R20). Ziel: Nutzer entdecken beiläufig den Team-Navigator auf komplexitaeter.de –
 zwei Zitate, ein Klick, weiter auf der Webseite. Kein Tracking in der App (die Webseite zählt über `ref=agile-poker`).
 - **Platz/Optik:** derselbe Reiter am linken Rand wie die Review-Box (B-177), gleiche Größe und Akzent, hell/dunkel wie
   die App. Immer nur eine Box: die Review-Box hat Vorrang; der Team-Check erscheint erst, wenn sie weggeklickt ist

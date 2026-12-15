@@ -1,4 +1,4 @@
-import { test, expect, Page, Browser, BrowserContextOptions, Route, Request } from '@playwright/test';
+import { test, expect, Page, Browser, BrowserContextOptions, Request } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { newPlayer, createTeam, joinAsPlayer, gotoStats, pageReady } from './helpers';
 
@@ -13,7 +13,6 @@ import { newPlayer, createTeam, joinAsPlayer, gotoStats, pageReady } from './hel
 const DB_ARGS = ['-h127.0.0.1', '-upok_e2e', '-ppok_e2e', 'pok_e2e'];
 const DESKTOP = { width: 1280, height: 900 };
 const BEFORE_REVIEW = '2027-01-10T12:00:00+01:00'; // before the review event of release_notes.json (JAN 15)
-const NO_REVIEW = '2099-01-20T12:00:00+01:00';     // after every review event
 
 function sql(statement: string): string {
   return execFileSync('mysql', [...DB_ARGS, '-N', '-B', '-e', statement],
@@ -140,7 +139,7 @@ test('unlocked via stats.php: tile with dot, statement, answer, thanks; reload: 
   expect(await page.evaluate(() => localStorage.getItem('TEAMCHECK_SECRET'))).toMatch(/^[0-9a-f]{64}$/);
 });
 
-test('German browser: German texts; "Heute nicht" hides the tile for today, also after a reload (B-180)', async ({ browser }) => {
+test('German browser: German texts; "Heute nicht" hides the statement for today, also after a reload; the status stays (B-180)', async ({ browser }) => {
   const { page, url, t } = await board(browser, 'TCT Heute nicht', { locale: 'de-DE' });
   unlockViaSql(t);
   await joinAsPlayer(page, url, 'Anna');
@@ -153,15 +152,25 @@ test('German browser: German texts; "Heute nicht" hides the tile for today, also
   await expect(tile(page).locator('.tct-statement')).not.toBeEmpty();
   await expect(tile(page).locator('.tct-answer')).toHaveText(['trifft voll zu', 'trifft eher zu', 'trifft kaum zu', 'trifft gar nicht zu']);
   await expect(tile(page).locator('.tct-none')).toHaveText('ergibt für uns keinen Sinn');
+  // wide enough for "trifft gar nicht zu" on one line (Andreas)
+  const longest = (await tile(page).locator('.tct-answer').nth(3).boundingBox())!;
+  expect(longest.height).toBeLessThan(36);
   await tile(page).getByRole('button', { name: 'Heute nicht' }).click();
-  await expect(tile(page)).toBeHidden();
+  await expect(tile(page)).toBeVisible();
+  await expect(tile(page).locator('.tct-statement')).toHaveCount(0);
+  await expect(tile(page).locator('.tct-answer')).toHaveCount(0);
+  await expect(tile(page).locator('.tct-state')).toHaveText('Noch 3 Personen und 10 Antworten bis zur ersten Einschätzung.');
+  await expect(dot(page)).toBeHidden();
   await page.reload();
-  await settled(page);
-  await expect(tile(page)).toBeHidden();
+  await expect(tile(page)).toBeVisible();
+  await expect(dot(page)).toBeHidden();
+  await tab(page).click();
+  await expect(tile(page).locator('.tct-state')).toBeVisible();
+  await expect(tile(page).locator('.tct-statement')).toHaveCount(0);
   expect(sql(`select count(1) from pok_teamcheck_answers_tbl where team_id = '${t}'`)).toBe('0');
 });
 
-test('with the review hint (JAN 15): the tile on top; the old Team-Check teaser steps aside (B-180)', async ({ browser }) => {
+test('with the review hint (JAN 15): the tile on top; no old Team-Check teaser (B-180)', async ({ browser }) => {
   // German observer before the review event: both tiles, the Team-Check above the review hint
   const { page, t } = await board(browser, 'TCT Order', { locale: 'de-DE' }, BEFORE_REVIEW);
   unlockViaSql(t);
@@ -176,18 +185,8 @@ test('with the review hint (JAN 15): the tile on top; the old Team-Check teaser 
   // together still centred
   expect(Math.abs((a.y + r.y + r.height) / 2 - DESKTOP.height / 2)).toBeLessThanOrEqual(2);
 
-  // the old teaser (German observer, Tips on, quotes from the website): shown while locked, gone once unlocked
-  const second = await board(browser, 'TCT Teaser', { locale: 'de-DE' }, NO_REVIEW);
-  await second.page.route('https://www.komplexitaeter.de/wp-content/uploads/kx-navigator/quotes.json', (route: Route) =>
-    route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { version: 3,
-      link: 'https://www.komplexitaeter.de/methoden/?ref=agile-poker#s-{feldA}-{indexA}-{feldB}-{indexB}-{gewaehlt}',
-      felder: [{ id: 'kunde', zitate: ['Kunde eins'] }, { id: 'team', zitate: ['Team eins'] }] } }));
-  await joinAsObserver(second.page, 'Otto');
-  await expect(second.page.locator('#team_check')).toBeVisible();
-  await expect(tile(second.page)).toBeHidden();
-  await unlockViaAdmin(browser, second.t);
-  await expect(tile(second.page)).toBeVisible();
-  await expect(second.page.locator('#team_check')).toBeHidden();
+  // the old Team-Check teaser (B-178) is gone
+  await expect(page.locator('#team_check')).toHaveCount(0);
 });
 
 test('presenter mode: no tile (B-180)', async ({ browser }) => {
