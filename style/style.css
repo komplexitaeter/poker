@@ -7785,35 +7785,38 @@ html.pk-remote .edge-tiles { display: none; } /* no tiles at the left edge in pr
 .tct .tc-tab { padding: 0; }
 .tct .tc-tab .i { width: 40px; height: 42px; padding: 4px 8px; background: var(--bg-2); } /* as wide as the JAN 15 chip */
 .tct .tc-tab:hover .i { border-color: var(--brand-pink); }
-.tct-dot { /* today's statement is open: a pink dot on the lower corner of the chip (the colour of the edge, never red);
-               the "!" keeps the upper corner, both can show (placement: Delia) */
+/* folded: two calm, separate signals on the corners of the chip, both in the pink of the edge (never red), each with
+ * a ring in the box colour so it lifts off the chip's border; no motion (placement: Delia).
+ *   .tct-mark  top right: a topic stands out (until seen) - a small "!" badge, the one that says "look here"
+ *   .tct-dot   bottom right: today's statement is open - a plain small dot, the everyday reminder */
+.tct-dot {
     position: absolute;
-    bottom: -5px;
-    right: -5px;
-    width: 12px;
-    height: 12px;
-    box-sizing: border-box;
+    bottom: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    box-sizing: content-box;
     border: 2px solid var(--bg-3);
     border-radius: 50%;
     background: var(--brand-pink);
 }
 .tct-dot[hidden] { display: none; }
-.tct-mark { /* step 4: a topic stands out (not seen yet) - a small "!" in the same pink, top right */
+.tct-mark {
     position: absolute;
-    top: -7px;
-    right: -7px;
+    top: -6px;
+    right: -6px;
     display: grid;
     place-items: center;
-    width: 18px;
-    height: 18px;
-    box-sizing: border-box;
+    width: 15px;
+    height: 15px;
+    box-sizing: content-box;
     border: 2px solid var(--bg-3);
     border-radius: 50%;
     background: var(--brand-pink);
     color: var(--bg);
     font-family: var(--font);
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 700;
     line-height: 1;
 }
 .tct-mark[hidden] { display: none; }
