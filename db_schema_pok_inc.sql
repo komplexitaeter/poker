@@ -1744,8 +1744,8 @@ set @b180_sql = if((select count(1) from information_schema.columns
   'alter table pok_teams_tbl
      add column teamcheck_unlocked_at timestamp null default null comment ''B-180: 3x3x3 reached, null = locked'',
      add column teamcheck_on tinyint not null default 1 comment ''B-180: team switch Team-Check (once unlocked)'',
-     add column teamcheck_progress varchar(60) character set ascii collate ascii_bin null default null
-       comment ''B-180: progress while locked, JSON {day, rounds, days}'',
+     add column teamcheck_progress varchar(100) character set ascii collate ascii_bin null default null
+       comment ''B-180: progress while locked, JSON {day, rounds, days, f}'',
      algorithm = instant',
   'select ''already done'' as b180_teams');
 prepare b180_stmt from @b180_sql;
@@ -1772,3 +1772,28 @@ select column_name, column_type, is_nullable, column_default from information_sc
    from TEAMCHECK_COUNT_FROM (2026-12-16, api/lib_teamcheck.php) count. The former block "B-180 teamcheck backfill" is
    gone (on staging it ran and unlocked 0 boards: nothing to undo). A progress stored before (teamcheck_progress without
    "f") is computed again by the code; no SQL needed. */
+
+/* B-180 progress length: pok_teams_tbl.teamcheck_progress grows by "f" (the count-from day, {"day":"YYYY-MM-DD","rounds":n,
+   "days":n,"f":"YYYY-MM-DD"}, up to 59 characters): varchar(60) leaves no room, a longer value would fail the update of
+   New round in strict mode (HTTP 500). Now varchar(100), same character set, collation and comment as the block
+   "B-180 teamcheck" (which creates it with 100 now). ONLY where "B-180 teamcheck" ran with varchar(60) (staging); on a
+   fresh run of that block it does nothing. Idempotent (only while shorter than 100), in place without lock (ascii: the
+   length byte stays one byte).
+   Run only this block: sed -n '/^\/\* B-180 progress length/,/^\/\* end B-180 progress length/p' db_schema_pok_inc.sql */
+select column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_progress';
+set session lock_wait_timeout = 5;
+set @b180_len_sql = if((select ifnull(max(character_maximum_length), 100) from information_schema.columns
+                         where table_schema = database() and table_name = 'pok_teams_tbl'
+                           and column_name = 'teamcheck_progress') < 100,
+  'alter table pok_teams_tbl
+     modify teamcheck_progress varchar(100) character set ascii collate ascii_bin null default null
+       comment ''B-180: progress while locked, JSON {day, rounds, days, f}'',
+     algorithm = inplace, lock = none',
+  'select ''already done'' as b180_progress_length');
+prepare b180_len_stmt from @b180_len_sql;
+execute b180_len_stmt;
+deallocate prepare b180_len_stmt;
+select column_type from information_schema.columns
+ where table_schema = database() and table_name = 'pok_teams_tbl' and column_name = 'teamcheck_progress';
+/* end B-180 progress length */
