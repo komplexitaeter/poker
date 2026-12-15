@@ -7965,7 +7965,7 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 
 /* ---------- B-180: the Team-Check in the board settings (teamcheck_badge.js) ----------
  * The badge as something earned (Andreas): a medal (#i-tcbadge in board.html: Komplexitaeter yellow, blue and pink
- * with the dark outline of the card drawings) on a plaque. Locked: everything in greys and quiet (the medal greyed by
+ * with the dark outline of the card drawings) on a plaque. Locked: medal and plaque in greys and quiet (the medal greyed by
  * filter, the plaque plain). Unlocked: the medal in colour, a thin band in the brand colours on top of the plaque and
  * the flag as a pink chip. The days as mini cards (.tcb-days): done = filled, today = filling up from the bottom with
  * its rounds (--tcb-fill 0..1), open = dashed; each day in its brand colour as soon as it is done (Andreas).
@@ -8020,7 +8020,6 @@ html.pk-remote #teamcheck_tile { display: none; } /* presenter mode switches wit
 
 .tcb-days { display: flex; gap: 6px; margin: var(--space-2) 0 6px; }
 .tcb-day {
-    --tcb-c: var(--muted);
     box-sizing: border-box;
     width: 16px;
     height: 23px;
