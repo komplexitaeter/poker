@@ -772,7 +772,7 @@ Vorschlag: Fehlt `action` und ist `card` gesetzt, gilt `play` (eindeutig); ohne 
 nur mit card). Klein, Ben; Test in `mcp.spec.ts`.
 
 ### B-180 Team-Check als ständiger Begleiter (Satz des Tages, Freischaltung 3×3×3)
-Status: im Sprint (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
+Status: auf `release` (Schritte 1–4, #421–#426), Test auf Staging, dann Rollout mit B-181 (Andreas, 2026-12-15: „legt los“). Quelle: Briefing der Website „Agile Poker: Team-Check als ständiger Begleiter“
 (Stand 2026-12-15) und Datei `teamcheck.json` (`schema: kx-teamcheck/1`, 10 Themen, 81 Sätze); Briefing gilt als
 Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Grundsätze (aus dem Briefing):** verdient (Freischaltung), ständiger Begleiter (immer an derselben Stelle, ein Satz
