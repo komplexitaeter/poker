@@ -832,9 +832,9 @@ Anregung, die Entscheidungen hier gehen vor. Ersetzt B-178, sobald live.
 - **Schnitt (Vorschlag):** (1) Daten und Freischaltung ohne Oberfläche (Tabellen, 3×3×3 rückwirkend 60 Tage,
   `teamcheck.json`, Admin-Funktion in `stats.php`); (2) Badge, Schalter und Toast im Menü; (3) Satz des Tages
   (Kachel, Endpunkt ohne UID); (4) Stand, „wer macht mit“, Themen-Links; B-178 entfernen.
-- **Offen:** Platz auf dem Handy; Kachel-Symbol und Texte mit Rita. Name des Badges: Vorschlag der Website „Team-Check“
-  (Abschnitt in der Datenschutzerklärung heißt so).
-- **Website (2026-12-15):** `teamcheck-v2.json` mit Deutsch und Englisch geliefert (noch einzuspielen);
+- **Offen:** Platz auf dem Handy; Kachel-Symbol und Texte mit Rita. Name des Badges: „Team-Check“ in beiden Sprachen
+  (Andreas 2026-12-15, wie Website und Datenschutzerklärung).
+- **Website (2026-12-15):** `teamcheck-v2.json` mit Deutsch und Englisch geliefert (geprüft: gleiche IDs und Sätze, kommt mit Schritt 3);
   Datenschutztext steht auf /datenschutz/ („Team-Check“, „Löschung“). Nach B-181 der Website Bescheid geben („gekürzte
   IP-Adresse“). Deutsche Sätze nie nur in der App ändern (Quelle `data.json` der Website, neue Datei kommt von dort);
   englische Sätze darf Rita ändern, dann Website informieren; App-Texte (Kachel, Toast, Danke) frei.
