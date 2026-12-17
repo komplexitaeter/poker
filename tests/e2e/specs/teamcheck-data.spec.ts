@@ -1,4 +1,4 @@
-import { test, expect, APIRequestContext } from '@playwright/test';
+import { test, expect, APIRequestContext, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { asUser, gotoStats } from './helpers';
 
@@ -243,4 +243,77 @@ test('stats.php Team-Check: choose a board, unlock, lock again, generate and del
   await section.getByRole('button', { name: 'Delete answers' }).click();
   await expect(page.locator('#tc_msg')).toHaveText(`${answers} answers deleted.`);
   await expect(page.locator('[data-tc="answers"]')).toHaveText('0');
+});
+
+type Funnel = Record<'started' | 'days_1' | 'days_2' | 'days_3' | 'unlocked' | 'unlocked_off' | 'unlocked_7d', number>;
+const FUNNEL_KEYS = ['started', 'days_1', 'days_2', 'days_3', 'unlocked', 'unlocked_off', 'unlocked_7d'] as const;
+
+/** the unlock funnel of stats.php (tab Team-Check); a missing row (days_3 is only shown when > 0) counts 0 */
+async function funnel(page: Page): Promise<Funnel> {
+  await page.goto('/stats.php?tab=teamcheck');
+  await expect(page.locator('table.tc-funnel')).toBeVisible();
+  const out = {} as Funnel;
+  for (const key of FUNNEL_KEYS) {
+    const cell = page.locator(`[data-tcf="${key}"]`);
+    out[key] = (await cell.count()) === 0 ? 0 : Number((await cell.textContent())!.replace(/\s/g, ''));
+  }
+  return out;
+}
+
+test('stats.php Team-Check: unlock funnel - counts only, by the stored progress of real counting rounds', async ({ page, request }) => {
+  // started: 1 counting round; 1 day: 3 rounds today; 2 days: 3 rounds yesterday and 3 today
+  const started = await board(request, 'TC Funnel S', 3);
+  await round(request, started);
+  const day1 = await board(request, 'TC Funnel D1', 3);
+  for (let i = 0; i < 3; i++) await round(request, day1);
+  const day2 = await board(request, 'TC Funnel D2', 3);
+  for (const back of [1, 0]) {
+    for (let i = 0; i < 3; i++) await round(request, day2);
+    if (back > 0) moveRecentRounds(day2, back);
+  }
+  // unlocked and switched off
+  const off = await board(request, 'TC Funnel Off', 1);
+  sql(`update pok_teams_tbl set teamcheck_unlocked_at = current_timestamp, teamcheck_on = 0 where id = '${off.t}'`);
+  // a board with rounds but none counting (2 players): not in the funnel
+  const two = await board(request, 'TC Funnel Two', 2);
+  await round(request, two);
+
+  await gotoStats(page, '/stats.php?tab=teamcheck');
+  await expect(page.locator('section.teamcheck')).not.toContainText(started.t); // no board ids, only counts
+
+  // the share of one board: the funnel with its state minus the funnel without it (other tests may run at the same
+  // time: compare two reads close together and try again if something else moved)
+  const share = async (without: string, back: string): Promise<Partial<Funnel>> => {
+    let diff: Partial<Funnel> = {};
+    await expect(async () => {
+      sql(without);
+      const a = await funnel(page);
+      sql(back);
+      const b = await funnel(page);
+      diff = {};
+      for (const key of FUNNEL_KEYS) if (b[key] !== a[key]) diff[key] = b[key] - a[key];
+      // nothing else moved meanwhile: the same two states read again give the same numbers
+      sql(without);
+      const a2 = await funnel(page);
+      sql(back);
+      const b2 = await funnel(page);
+      expect(a2).toEqual(a);
+      expect(b2).toEqual(b);
+    }).toPass({ timeout: 20_000 });
+    return diff;
+  };
+  const progressOf = (b: Board) => sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`);
+  const toggle = (b: Board) => {
+    const json = progressOf(b);
+    expect(json).toMatch(/^\{[0-9A-Za-z":,.-]+\}$/); // safe to put back below
+    return share(`update pok_teams_tbl set teamcheck_progress = null where id = '${b.t}'`,
+                 `update pok_teams_tbl set teamcheck_progress = '${json}' where id = '${b.t}'`);
+  };
+  expect(await toggle(started)).toEqual({ started: 1 });
+  expect(await toggle(day1)).toEqual({ days_1: 1 });
+  expect(await toggle(day2)).toEqual({ days_2: 1 });
+  expect(await toggle(two)).toEqual({});
+  expect(await share(`update pok_teams_tbl set teamcheck_unlocked_at = null where id = '${off.t}'`,
+                     `update pok_teams_tbl set teamcheck_unlocked_at = current_timestamp where id = '${off.t}'`))
+    .toEqual({ unlocked: 1, unlocked_off: 1, unlocked_7d: 1 });
 });

@@ -1245,6 +1245,7 @@ if ($auth_user !== null) try {   // not logged in: login form only, no query
         // B-180: the chosen board (session) and the content file; no listing of boards (team ids are keys)
         $tc_team = $_SESSION['tc_team'] ?? null;
         $data['tc_state'] = is_string($tc_team) ? teamcheck_admin_state($link, $tc_team) : null;
+        $data['tc_funnel'] = teamcheck_admin_funnel($link);
         $data['tc_team'] = is_string($tc_team) && $data['tc_state'] !== null ? $tc_team : null;
         $data['tc_msg'] = $_SESSION['tc_msg'] ?? null;
         if ($data['tc_msg'] !== null) {   // the message of the last action once
@@ -2131,6 +2132,31 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         <p class="note">Unlock: <?= TEAMCHECK_UNLOCK_DAYS ?> days (Europe/Berlin) with at least <?= TEAMCHECK_UNLOCK_ROUNDS ?> revealed rounds of at least <?= TEAMCHECK_UNLOCK_PLAYERS ?> player cards, every day from <?= h(TEAMCHECK_COUNT_FROM) ?> on (no window). Content: <?= $content === null ? '<strong>teamcheck.json is broken (see the PHP log)</strong>'
             : h(count($content['topics']) . ' topics, ' . count($content['statements']) . ' statements (version ' . $content['version'] . ')') ?>.
             Evaluation: <?= h(TEAMCHECK_MIN_PERSONS . ' persons and ' . TEAMCHECK_MIN_TOPICS . ' evaluable topics (' . TEAMCHECK_MIN_TOPIC_ANSWERS . ' answers with a value each), half-life ' . TEAMCHECK_HALF_LIFE_DAYS . ' days, topics from ' . TEAMCHECK_SHOW_MIN . ', "!" from ' . TEAMCHECK_THRESHOLD . ', max ' . TEAMCHECK_MAX_TOPICS . ' topics') ?>.</p>
+<?php if ($data['tc_funnel'] !== null) {
+        $f = $data['tc_funnel'];
+        $funnel = array(
+            array('started', 'Played, never a full day (a day with fewer rounds does not carry over)', $f['started']),
+            array('days_1', '1 day done', $f['days_1']),
+            array('days_2', '2 days done', $f['days_2']),
+        );
+        if ($f['days_3'] > 0) $funnel[] = array('days_3', '3 days done, unlocks with the next counting round', $f['days_3']);
+        $funnel[] = array('unlocked', 'Unlocked', $f['unlocked']);
+        $funnel[] = array('unlocked_off', '… of those switched off', $f['unlocked_off']);
+        $funnel[] = array('unlocked_7d', '… unlocked in the last 7 days', $f['unlocked_7d']);
+?>
+        <h3>Unlock funnel</h3>
+        <div class="table-wrap">
+        <table class="tc-funnel">
+            <thead><tr><th>stage</th><th class="num">boards</th></tr></thead>
+            <tbody>
+<?php   foreach ($funnel as [$key, $label, $n]) { ?>
+            <tr><td><?= h($label) ?></td><td class="num" data-tcf="<?= h($key) ?>"><?= h(fmt_num((float)$n)) ?></td></tr>
+<?php   } ?>
+            </tbody>
+        </table>
+        </div>
+        <p class="note">Locked boards by the progress they store with every counting round (what their badge shows); a board that has not played a counting round since <?= h(TEAMCHECK_COUNT_FROM) ?> is not counted.</p>
+<?php } ?>
 <?php if ($data['tc_msg'] !== null) { ?>
         <p class="note" id="tc_msg"><strong><?= h($data['tc_msg']) ?></strong></p>
 <?php } ?>

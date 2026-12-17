@@ -369,6 +369,42 @@ function teamcheck_admin_state(mysqli $link, string $t): ?array
             'active_week' => max($numbers['active_week'], $numbers['answered_week'])];
 }
 
+/*
+ * The unlock funnel for stats.php (counts only, no board ids): from the progress the boards store themselves
+ * (pok_teams_tbl.teamcheck_progress, written by every counting round with the rule of teamcheck_progress_compute(),
+ * days in Europe/Berlin in PHP) - the same value the badge shows, and no scan of the rounds (constant cost however
+ * many rounds pile up; one pass over pok_teams_tbl). Only progress of the current rule (marker "f") counts.
+ * started: at least 1 counting round, no full day yet (the rounds of the day of the last counting round);
+ * days_1 / days_2 / days_3: locked with that many full days (3 = unlocks with its next counting round, e.g. locked
+ * again in stats.php); unlocked: total, of those switched off, unlocked in the last 7 days. null without the schema.
+ */
+function teamcheck_admin_funnel(mysqli $link): ?array
+{
+    $days = "json_extract(teamcheck_progress, '$.days')";
+    $current = "teamcheck_unlocked_at is null and json_unquote(json_extract(teamcheck_progress, '$.f')) = ?";
+    try {
+        $sql = $link->prepare("select /*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */
+                                      ifnull(sum($current and $days = 0 and json_extract(teamcheck_progress, '$.rounds') >= 1), 0) started
+                                     ,ifnull(sum($current and $days = 1), 0) days_1
+                                     ,ifnull(sum($current and $days = 2), 0) days_2
+                                     ,ifnull(sum($current and $days >= " . TEAMCHECK_UNLOCK_DAYS . "), 0) days_3
+                                     ,ifnull(sum(teamcheck_unlocked_at is not null), 0) unlocked
+                                     ,ifnull(sum(teamcheck_unlocked_at is not null and teamcheck_on = 0), 0) unlocked_off
+                                     ,ifnull(sum(teamcheck_unlocked_at >= current_timestamp - interval 7 day), 0) unlocked_7d
+                                 from pok_teams_tbl
+                                where teamcheck_progress is not null or teamcheck_unlocked_at is not null");
+        $marker = teamcheck_progress_marker();
+        $sql->bind_param('ssss', $marker, $marker, $marker, $marker);
+        $sql->execute();
+        $row = $sql->get_result()->fetch_assoc();
+        $sql->close();
+        return array_map('intval', $row);
+    } catch (mysqli_sql_exception $e) {
+        if (!is_missing_schema_error($e)) throw $e;
+        return null;
+    }
+}
+
 /* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again with the
    next counting round of the board - dao.php never unlocks) */
 function teamcheck_admin_set_unlocked(mysqli $link, string $t, bool $unlock): void
