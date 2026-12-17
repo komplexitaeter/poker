@@ -2135,7 +2135,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
 <?php if ($data['tc_funnel'] !== null) {
         $f = $data['tc_funnel'];
         $funnel = array(
-            array('started', 'Started (counting rounds, no full day yet)', $f['started']),
+            array('started', 'Played, never a full day (a day with fewer rounds does not carry over)', $f['started']),
             array('days_1', '1 day done', $f['days_1']),
             array('days_2', '2 days done', $f['days_2']),
         );
