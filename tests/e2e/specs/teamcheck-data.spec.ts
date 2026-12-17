@@ -292,8 +292,13 @@ test('stats.php Team-Check: unlock funnel - counts only, by the stored progress 
       const b = await funnel(page);
       diff = {};
       for (const key of FUNNEL_KEYS) if (b[key] !== a[key]) diff[key] = b[key] - a[key];
-      const c = await funnel(page);
-      expect(c).toEqual(b); // nothing else moved meanwhile
+      // nothing else moved meanwhile: the same two states read again give the same numbers
+      sql(without);
+      const a2 = await funnel(page);
+      sql(back);
+      const b2 = await funnel(page);
+      expect(a2).toEqual(a);
+      expect(b2).toEqual(b);
     }).toPass({ timeout: 20_000 });
     return diff;
   };
