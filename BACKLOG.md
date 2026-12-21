@@ -389,7 +389,7 @@ Offen fürs Planning: Nachrichtenformat (Aktivieren, `blocked`-Echo), Anzeige f�
 Verhalten alter Clients.
 
 ### B-182 Mehr Fische durch Empfehlung (Referral)
-Status: Idee (Andreas, 2026-12-21). Statt (oder neben) dem Kauf (B-172) verdient man Fische, indem man Agile Poker
+Status: Idee, so nicht umsetzen (Andreas, 2026-12-21: bleibt als Notiz im Backlog). Statt (oder neben) dem Kauf (B-172) verdient man Fische, indem man Agile Poker
 empfiehlt: Reichweite als Währung.
 - Jede Person (nicht das Team, damit man individuell etwas davon hat) bekommt einen eigenen **Empfehlungslink** mit
   eigenem Code (nie die UID, B-152).
