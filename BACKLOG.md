@@ -388,6 +388,21 @@ waren zu kompliziert; das Schild mit Abprall-Animation „brauchen wir auf jeden
 Offen fürs Planning: Nachrichtenformat (Aktivieren, `blocked`-Echo), Anzeige für den Schild-Besitzer (aktiv / verbraucht),
 Verhalten alter Clients.
 
+### B-182 Mehr Fische durch Empfehlung (Referral)
+Status: Idee (Andreas, 2026-12-21). Statt (oder neben) dem Kauf (B-172) verdient man Fische, indem man Agile Poker
+empfiehlt: Reichweite als Währung.
+- Jede Person (nicht das Team, damit man individuell etwas davon hat) bekommt einen eigenen **Empfehlungslink** mit
+  eigenem Code (nie die UID, B-152).
+- Jede Runde mit **3 oder mehr Spielern** (aufgedeckt, Regel wie beim Team-Check) auf einem Board, das **über den Link
+  angelegt** wurde, gibt dem Besitzer des Links **+1 Fisch**.
+- Die Fische landen in einem **Wallet mit Code wie in B-172** (Backup ohne Login, gegen den Verlust bei gelöschtem
+  Browser-Cache); Abbuchung wie dort: erst Tageskontingent (B-139), dann 1 Token je Wurf. Verdienen und Kaufen nutzen
+  dasselbe Wallet.
+- Vorschlag Ort: Reaktions-Menü, wenn das Tageskontingent aufgebraucht ist („Get more fish: recommend Agile Poker“).
+Offen fürs Refinement: Obergrenze (z. B. je geworbenem Board und Tag), Eigenwerbung (Runden, in denen der Link-Besitzer
+selbst mitspielt, zählen nicht?), nur neu angelegte Boards oder auch Beitritte, Statistik in `stats.php` (Boards über
+Empfehlung), Datenschutztext.
+
 ### B-172 Supporter-Tokens mit Wallet-Codes (Creem)
 Status: Idee (Andreas, 2026-12-11), **ersetzt B-146** (Abo). Richtung, nicht wörtlich: Token-Pakete über Creem
 (Merchant of Record) kaufen; jeder Kauf ist ein Wallet mit teilbarem Code (Team-Kaffeekasse, Backup ohne Login);
