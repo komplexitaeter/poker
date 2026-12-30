@@ -2144,7 +2144,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         $funnel[] = array('unlocked_off', '… of those switched off', $f['unlocked_off']);
         $funnel[] = array('unlocked_7d', '… unlocked in the last 7 days', $f['unlocked_7d']);
         $funnel[] = array('unlocked_answers', '… with answers', $f['unlocked_answers']);
-        $funnel[] = array('unlocked_assessed', '… with a first assessment (' . TEAMCHECK_MIN_PERSONS . '+ persons, '
+        $funnel[] = array('unlocked_assessed', '… with enough answers for a full assessment (' . TEAMCHECK_MIN_PERSONS . '+ persons, '
             . TEAMCHECK_MIN_TOPICS . '+ topics with ' . TEAMCHECK_MIN_TOPIC_ANSWERS . '+ answers)', $f['unlocked_assessed']);
 ?>
         <h3>Unlock funnel</h3>
