@@ -2143,6 +2143,9 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
         $funnel[] = array('unlocked', 'Unlocked', $f['unlocked']);
         $funnel[] = array('unlocked_off', '… of those switched off', $f['unlocked_off']);
         $funnel[] = array('unlocked_7d', '… unlocked in the last 7 days', $f['unlocked_7d']);
+        $funnel[] = array('unlocked_answers', '… with answers', $f['unlocked_answers']);
+        $funnel[] = array('unlocked_assessed', '… with a first assessment (' . TEAMCHECK_MIN_PERSONS . '+ persons, '
+            . TEAMCHECK_MIN_TOPICS . '+ topics with ' . TEAMCHECK_MIN_TOPIC_ANSWERS . '+ answers)', $f['unlocked_assessed']);
 ?>
         <h3>Unlock funnel</h3>
         <div class="table-wrap">
@@ -2155,6 +2158,7 @@ $cards_conf = $tab === 'live' ? json_decode((string)file_get_contents(__DIR__ . 
             </tbody>
         </table>
         </div>
+        <p class="note" id="tc_week">Answers in the last <?= TEAMCHECK_ACTIVE_DAYS ?> days (all boards): <strong data-tcf="answers_week"><?= h(fmt_num((float)$f['answers_week'])) ?></strong> from <strong data-tcf="persons_week"><?= h(fmt_num((float)$f['persons_week'])) ?></strong> persons (different answer keys; the same person on two boards counts twice).</p>
         <p class="note">Locked boards by the progress they store with every counting round (what their badge shows); a board that has not played a counting round since <?= h(TEAMCHECK_COUNT_FROM) ?> is not counted.</p>
 <?php } ?>
 <?php if ($data['tc_msg'] !== null) { ?>

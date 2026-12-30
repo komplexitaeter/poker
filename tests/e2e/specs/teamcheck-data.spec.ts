@@ -1,5 +1,8 @@
 import { test, expect, APIRequestContext, Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join as joinPath } from 'node:path';
 import { asUser, gotoStats } from './helpers';
 
 /**
@@ -245,8 +248,9 @@ test('stats.php Team-Check: choose a board, unlock, lock again, generate and del
   await expect(page.locator('[data-tc="answers"]')).toHaveText('0');
 });
 
-type Funnel = Record<'started' | 'days_1' | 'days_2' | 'days_3' | 'unlocked' | 'unlocked_off' | 'unlocked_7d', number>;
-const FUNNEL_KEYS = ['started', 'days_1', 'days_2', 'days_3', 'unlocked', 'unlocked_off', 'unlocked_7d'] as const;
+const FUNNEL_KEYS = ['started', 'days_1', 'days_2', 'days_3', 'unlocked', 'unlocked_off', 'unlocked_7d',
+  'unlocked_answers', 'unlocked_assessed', 'answers_week', 'persons_week'] as const;
+type Funnel = Record<typeof FUNNEL_KEYS[number], number>;
 
 /** the unlock funnel of stats.php (tab Team-Check); a missing row (days_3 is only shown when > 0) counts 0 */
 async function funnel(page: Page): Promise<Funnel> {
@@ -283,7 +287,10 @@ test('stats.php Team-Check: unlock funnel - counts only, by the stored progress 
 
   // the share of one board: the funnel with its state minus the funnel without it (other tests may run at the same
   // time: compare two reads close together and try again if something else moved)
-  const share = async (without: string, back: string): Promise<Partial<Funnel>> => {
+  // only the keys asked for (the answers of the last days move with every answer of any test: left out unless asked)
+  const BOARD_KEYS = FUNNEL_KEYS.filter(key => key !== 'answers_week' && key !== 'persons_week');
+  const share = async (without: string, back: string, keys: readonly (keyof Funnel)[] = BOARD_KEYS): Promise<Partial<Funnel>> => {
+    const pick = (f: Funnel) => Object.fromEntries(keys.map(key => [key, f[key]]));
     let diff: Partial<Funnel> = {};
     await expect(async () => {
       sql(without);
@@ -291,15 +298,15 @@ test('stats.php Team-Check: unlock funnel - counts only, by the stored progress 
       sql(back);
       const b = await funnel(page);
       diff = {};
-      for (const key of FUNNEL_KEYS) if (b[key] !== a[key]) diff[key] = b[key] - a[key];
+      for (const key of keys) if (b[key] !== a[key]) diff[key] = b[key] - a[key];
       // nothing else moved meanwhile: the same two states read again give the same numbers
       sql(without);
       const a2 = await funnel(page);
       sql(back);
       const b2 = await funnel(page);
-      expect(a2).toEqual(a);
-      expect(b2).toEqual(b);
-    }).toPass({ timeout: 20_000 });
+      expect(pick(a2)).toEqual(pick(a));
+      expect(pick(b2)).toEqual(pick(b));
+    }).toPass({ timeout: 30_000 });
     return diff;
   };
   const progressOf = (b: Board) => sql(`select teamcheck_progress from pok_teams_tbl where id = '${b.t}'`);
@@ -316,4 +323,57 @@ test('stats.php Team-Check: unlock funnel - counts only, by the stored progress 
   expect(await share(`update pok_teams_tbl set teamcheck_unlocked_at = null where id = '${off.t}'`,
                      `update pok_teams_tbl set teamcheck_unlocked_at = current_timestamp where id = '${off.t}'`))
     .toEqual({ unlocked: 1, unlocked_off: 1, unlocked_7d: 1 });
+
+  // after the unlock: answers (each its own person unless given), straight into the table
+  const content = JSON.parse(readFileSync(joinPath(__dirname, '../../../teamcheck.json'), 'utf8'));
+  const statementsOf = (topic: string): string[] =>
+    content.probleme.find((p: { id: string }) => p.id === topic).aussagen.map((a: { id: string }) => safe(a.id));
+  const hash = () => randomBytes(32).toString('hex');
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date()); // Berlin, YYYY-MM-DD
+  expect(today).toMatch(/^\d{4}-\d\d-\d\d$/);
+  const answersSql = (b: Board, list: { topic: string; value: number | null; daysAgo?: number; person?: string }[]) => {
+    const used: Record<string, number> = {};
+    const rows = list.map(a => {
+      const ids = statementsOf(a.topic);
+      const id = ids[(used[a.topic] = (used[a.topic] ?? -1) + 1) % ids.length];
+      return `('${b.t}', date_sub('${today}', interval ${a.daysAgo ?? 0} day), '${a.person ?? hash()}', '${id}', ${a.value ?? 'null'})`;
+    });
+    return `insert into pok_teamcheck_answers_tbl (team_id, answer_date, person_hash, statement_id, value) values ${rows.join(',')}`;
+  };
+  const insertAnswers = (b: Board, list: Parameters<typeof answersSql>[1]) => sql(answersSql(b, list));
+  const unlockToggle = (b: Board) => share(`update pok_teams_tbl set teamcheck_unlocked_at = null where id = '${b.t}'`,
+    `update pok_teams_tbl set teamcheck_unlocked_at = current_timestamp where id = '${b.t}'`);
+  const unlocked = async (name: string) => {
+    const b = await board(request, name, 1);
+    sql(`update pok_teams_tbl set teamcheck_unlocked_at = current_timestamp, teamcheck_on = 1 where id = '${b.t}'`);
+    return b;
+  };
+  const many = (topic: string, value: number | null, n: number, daysAgo = 10) =>
+    Array.from({ length: n }, () => ({ topic, value, daysAgo }));
+
+  // enough: 9 persons, 3 topics with 3 answers with a value each (old answers: not in the last days)
+  const enough = await unlocked('TC Funnel Enough');
+  insertAnswers(enough, [...many('ziele', 2, 3), ...many('fokus', 1, 3), ...many('team', 0, 3)]);
+  expect(await unlockToggle(enough)).toEqual({ unlocked: 1, unlocked_7d: 1, unlocked_answers: 1, unlocked_assessed: 1 });
+  // not enough: 2 topics with values, the third only "makes no sense" - answers, no first assessment
+  const thin = await unlocked('TC Funnel Thin');
+  insertAnswers(thin, [...many('ziele', 2, 3), ...many('fokus', 1, 3), ...many('team', null, 3)]);
+  expect(await unlockToggle(thin)).toEqual({ unlocked: 1, unlocked_7d: 1, unlocked_answers: 1 });
+  // not enough: 3 topics, but only 2 persons
+  const pair = await unlocked('TC Funnel Pair');
+  const [p1, p2] = [hash(), hash()];
+  insertAnswers(pair, ['ziele', 'fokus', 'team'].flatMap(topic => [0, 1, 2].map(day =>
+    ({ topic, value: 3, daysAgo: 10 + day + (topic === 'ziele' ? 0 : topic === 'fokus' ? 3 : 6), person: day % 2 ? p2 : p1 }))));
+  expect(await unlockToggle(pair)).toEqual({ unlocked: 1, unlocked_7d: 1, unlocked_answers: 1 });
+
+  // the last days, all boards (locked ones too): 3 answers of 2 persons today and 6 days ago; 7 days ago is out
+  const recent = await board(request, 'TC Funnel Week', 1);
+  const [r1, r2] = [hash(), hash()];
+  const week = [
+    { topic: 'ziele', value: 2, daysAgo: 0, person: r1 }, { topic: 'ziele', value: 1, daysAgo: 0, person: r2 },
+    { topic: 'fokus', value: null, daysAgo: 6, person: r1 }, { topic: 'team', value: 3, daysAgo: 7, person: r2 },
+  ];
+  expect(await share(`delete from pok_teamcheck_answers_tbl where team_id = '${recent.t}'`, answersSql(recent, week), FUNNEL_KEYS))
+    .toEqual({ answers_week: 3, persons_week: 2 });
+  await expect(page.locator('section.teamcheck')).not.toContainText(recent.t);
 });

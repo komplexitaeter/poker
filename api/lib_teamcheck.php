@@ -398,11 +398,60 @@ function teamcheck_admin_funnel(mysqli $link): ?array
         $sql->execute();
         $row = $sql->get_result()->fetch_assoc();
         $sql->close();
-        return array_map('intval', $row);
+        return array_map('intval', $row) + teamcheck_admin_funnel_answers($link);
     } catch (mysqli_sql_exception $e) {
         if (!is_missing_schema_error($e)) throw $e;
         return null;
     }
+}
+
+/*
+ * After the unlock (teamcheck_admin_funnel()): unlocked boards with answers, and of those with a first assessment
+ * (TEAMCHECK_MIN_PERSONS persons and TEAMCHECK_MIN_TOPICS evaluable topics, i.e. topics with at least
+ * TEAMCHECK_MIN_TOPIC_ANSWERS answers with a value - the rule of teamcheck_evaluate(), statements unknown to
+ * teamcheck.json left out; a board showing a topic before it has that many topics is not counted); answers and
+ * different persons of the last TEAMCHECK_ACTIVE_DAYS days (Berlin) on all boards. Counts only.
+ * Reads: the unlocked boards (the pass over pok_teams_tbl) and their answers by primary key range, grouped per board
+ * and statement (at most boards x statements rows, not per answer); the last days by the key answer_date.
+ */
+function teamcheck_admin_funnel_answers(mysqli $link): array
+{
+    $hint = "/*+ MAX_EXECUTION_TIME(" . TEAMCHECK_ADMIN_MAX_MS . ") */";
+    $persons = [];
+    $sql = $link->prepare("select $hint t.id team, count(distinct a.person_hash) persons
+                             from pok_teams_tbl t join pok_teamcheck_answers_tbl a on a.team_id = t.id
+                            where t.teamcheck_unlocked_at is not null
+                            group by t.id");
+    $sql->execute();
+    foreach ($sql->get_result()->fetch_all(MYSQLI_ASSOC) as $r) $persons[$r['team']] = (int)$r['persons'];
+    $sql->close();
+    $content = teamcheck_content();
+    $valued = []; // team => topic => answers with a value
+    $sql = $link->prepare("select $hint t.id team, a.statement_id, count(a.value) n
+                             from pok_teams_tbl t join pok_teamcheck_answers_tbl a on a.team_id = t.id
+                            where t.teamcheck_unlocked_at is not null
+                            group by t.id, a.statement_id");
+    $sql->execute();
+    foreach ($sql->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+        $topic = $content['statements'][$r['statement_id']]['topic'] ?? null;
+        if ($topic === null) continue;
+        $valued[$r['team']][$topic] = ($valued[$r['team']][$topic] ?? 0) + (int)$r['n'];
+    }
+    $sql->close();
+    $assessed = 0;
+    foreach ($persons as $team => $n) {
+        $evaluable = array_filter($valued[$team] ?? [], fn(int $v): bool => $v >= TEAMCHECK_MIN_TOPIC_ANSWERS);
+        if ($n >= TEAMCHECK_MIN_PERSONS && count($evaluable) >= TEAMCHECK_MIN_TOPICS) $assessed++;
+    }
+    $from = (new DateTimeImmutable(teamcheck_day(time())))->modify('-' . (TEAMCHECK_ACTIVE_DAYS - 1) . ' days')->format('Y-m-d');
+    $sql = $link->prepare("select $hint count(1) answers, count(distinct person_hash) persons
+                             from pok_teamcheck_answers_tbl where answer_date >= ?");
+    $sql->bind_param('s', $from);
+    $sql->execute();
+    $week = $sql->get_result()->fetch_assoc();
+    $sql->close();
+    return ['unlocked_answers' => count($persons), 'unlocked_assessed' => $assessed,
+            'answers_week' => (int)$week['answers'], 'persons_week' => (int)$week['persons']];
 }
 
 /* unlock now ($unlock true) or lock again (unlocked_at and the stored progress null: badge and toast again with the
